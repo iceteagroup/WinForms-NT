@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.Reflection;
+using System.Reflection.Metadata;
+using System.Reflection.PortableExecutable;
 using System.Text.Json.Nodes;
 using WinFormsNT.Mcp;
 
@@ -12,8 +14,11 @@ namespace WinFormsNT.Run;
 internal static class McpLauncher
 {
     /// <summary>
-    ///  Whether an application is built on WinForms-NT: its folder carries WinForms-NT's System.Windows.Forms (no
-    ///  public key token; Microsoft's is b77a5c561934e089 and is never next to a framework-dependent application).
+    ///  Whether an application is built on WinForms-NT: its folder carries WinForms-NT's System.Windows.Forms. Since
+    ///  1.0.0-preview.8 it has the name and key of Microsoft's (b77a5c561934e089), and since it carries upstream's
+    ///  assembly version also its version: it is told by its platform interface, System.Windows.Forms.Platform.IPlatform,
+    ///  which Microsoft's has none of (a self-contained Windows build carries Microsoft's). Older, unsigned builds have it
+    ///  too.
     /// </summary>
     public static bool IsWinFormsNTApplication(string applicationPath)
     {
@@ -25,10 +30,26 @@ internal static class McpLauncher
 
         try
         {
-            byte[]? token = AssemblyName.GetAssemblyName(forms).GetPublicKeyToken();
-            return token is null || token.Length == 0;
+            using FileStream stream = File.OpenRead(forms);
+            using var pe = new PEReader(stream);
+            if (!pe.HasMetadata)
+            {
+                return false;
+            }
+
+            MetadataReader reader = pe.GetMetadataReader();
+            foreach (TypeDefinitionHandle handle in reader.TypeDefinitions)
+            {
+                TypeDefinition type = reader.GetTypeDefinition(handle);
+                if (reader.StringComparer.Equals(type.Name, "IPlatform") && reader.StringComparer.Equals(type.Namespace, "System.Windows.Forms.Platform"))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
-        catch (Exception ex) when (ex is BadImageFormatException or FileLoadException or IOException)
+        catch (Exception ex) when (ex is BadImageFormatException or InvalidOperationException or IOException or UnauthorizedAccessException)
         {
             return false;
         }

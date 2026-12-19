@@ -34,6 +34,15 @@
     <!-- SDM and the copied WinForms sources produce documentation/style warnings we do not act on yet. -->
     <NoWarn>$(NoWarn);CS1591;CS1573;CS0618;CS0612;SYSLIB5005;SYSLIB5002</NoWarn>
   </PropertyGroup>
+  <!--
+    The assemblies of WinForms-NT (src/) carry the assembly version of dotnet/winforms main, 12.0.0.0, as WPF-NT's and
+    MAUI-NT's assemblies carry upstream's: an application or library compiled against Microsoft's System.Windows.Forms
+    (4.0.0.0 to 12.0.0.0) binds to it with the default binder, which refuses an assembly older than the reference
+    (docs/BINARY-COMPAT.md). The package version (1.0.0-preview.N) is separate. Tests, samples and tools keep 1.0.0.0.
+  -->
+  <PropertyGroup Condition="'$(AssemblyVersion)' == '' and $([MSBuild]::MakeRelative('$(MSBuildThisFileDirectory)', '$(MSBuildProjectDirectory)').StartsWith('src'))">
+    <AssemblyVersion>12.0.0.0</AssemblyVersion>
+  </PropertyGroup>
   <!-- Friend assemblies are signed with the same key (an InternalsVisibleTo item can give another Key). -->
   <ItemDefinitionGroup>
     <InternalsVisibleTo>

@@ -29,7 +29,7 @@
     <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
     <!-- The version scheme of the WinForms-NT package. tools/pack-runner.sh passes -p:RunnerVersion: a property of
          its own, since -p:Version would also become the version of every referenced project (System.Windows.Forms
-         keeps its assembly version 1.0.0.0). -->
+         keeps its assembly version 12.0.0.0). -->
     <Version Condition="'$(RunnerVersion)' != ''">$(RunnerVersion)</Version>
     <Version Condition="'$(RunnerVersion)' == ''">1.0.0-dev</Version>
   </PropertyGroup>

@@ -60,6 +60,14 @@
   </PropertyGroup>
 
   <!--
+    The file version of the WinForms-NT assemblies stays WinForms-NT's own (VersionPrefix): only the assembly version
+    follows upstream (Directory.Build.props), as in WPF-NT and MAUI-NT. The SDK would otherwise copy the assembly version.
+  -->
+  <PropertyGroup Condition="'$(FileVersion)' == '' and '$(AssemblyVersion)' == '12.0.0.0' and $([MSBuild]::MakeRelative('$(RepoRoot)', '$(MSBuildProjectDirectory)').StartsWith('src'))">
+    <FileVersion>$(VersionPrefix).0</FileVersion>
+  </PropertyGroup>
+
+  <!--
     API coverage: dotnet build src/System.Windows.Forms -p:ApiCheck=true
     RS0017 warnings list the .NET 10 Windows Forms public APIs that are not implemented yet; RS0016 the extra ones.
     tools/api-status.sh summarizes them.

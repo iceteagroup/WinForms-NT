@@ -7,7 +7,7 @@ namespace WinFormsNT.Run;
 /// <summary>
 ///  The context a compiled application runs in. Assemblies are found by simple name; versions and public key tokens
 ///  of the references are not compared (a reference to System.Windows.Forms, Version=8.0.0.0,
-///  PublicKeyToken=b77a5c561934e089 binds to WinForms-NT's unsigned System.Windows.Forms 1.0.0.0):
+///  PublicKeyToken=b77a5c561934e089 binds to WinForms-NT's System.Windows.Forms whatever its version):
 ///  1. the compat directory: WinForms-NT, SDM, the facades, the packages of the Windows Desktop framework;
 ///  2. the launcher's runtime (Microsoft.NETCore.App), also when a self-contained application carries its own copy;
 ///  3. the application: its deps.json (AssemblyDependencyResolver), then its folder.

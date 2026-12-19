@@ -1,0 +1,38 @@
+# VbNotes (Visual Basic, net9.0-windows, application framework): My.Application runs the splash screen and the
+# startup form; the form uses My.Computer, My.User, My.Settings, MsgBox and InputBox.
+
+expect-title VbNotes - 3 notes
+expect NotesList Items.Count 3
+expect-text InfoLabel VbNotes 2.1.0.0 by WinForms-NT samples
+expect-text InfoLabel Splash shown
+expect-text InfoLabel Startup: 1 argument(s)
+expect-text StatusLabel Author: anonymous
+# ApplyApplicationDefaults set the default font (Tahoma, an alias where it is not installed).
+expect NotesForm Font.Size 9
+wait 500
+expect-no-form SplashForm
+shot $OUT/vbnotes-main.png
+
+# InputBox (Microsoft.VisualBasic.Core calls into Microsoft.VisualBasic.Forms by reflection).
+click AddButton
+expect-form VBInputBox
+set TextBox Written through InputBox
+shot $OUT/vbnotes-inputbox.png
+click OKButton
+expect-title VbNotes - 4 notes
+expect-text NoteBox Written through InputBox
+
+# MsgBox with Yes/No.
+click DeleteButton
+wait 300
+shot $OUT/vbnotes-msgbox.png
+click Yes
+expect-title VbNotes - 3 notes
+
+# My.Computer.Clipboard, My.Computer.FileSystem, My.Application.Log.
+select NotesList 1
+click CopyButton
+expect-text StatusLabel Copied: Call the bank
+menu File > Save notes
+expect-text StatusLabel Saved 3 notes to vbnotes.txt
+menu File > Exit

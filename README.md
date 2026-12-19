@@ -1,98 +1,320 @@
-# Windows Forms
+# WinForms-NT
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://github.com/dotnet/winforms/blob/main/LICENSE.TXT)
+**Website, samples and docs: [winforms-nt.org](https://winforms-nt.org)**
 
-Windows Forms (WinForms) is a UI framework for building Windows desktop applications. It is a .NET wrapper over Windows user interface libraries, such as User32 and GDI+. It also offers controls and other functionality that is unique to Windows Forms.
+Windows Forms for Windows, macOS, Linux, Android, iOS and the browser (WebAssembly): the Windows Forms controls and
+API, rewritten without any native operating system call or window message. Everything is C#; all drawing is done by
+[System.Drawing.Managed](https://github.com/iceteagrouplab/System.Drawing.Managed) (SDM).
 
-Windows Forms also provides one of the most productive ways to create desktop applications based on the visual designer provided in Visual Studio. It enables drag-and-drop of visual controls and other similar functionality that make it easy to build desktop applications.
+- **Target framework:** .NET, the plain netX.0 target framework (not netX.0-windows).
+- **API:** source compatible with the System.Windows.Forms API of .NET. Members that only make sense with native
+  windows (Handle, WndProc, Message, CreateParams, NativeWindow...) are kept and marked obsolete
+  (WFNT0001).
+- **Platforms:** a platform backend puts the managed surfaces on screen and delivers input. The controls never
+  see it. Backends: Win32 (native Windows, the default there), AppKit (native macOS, the default there), Wayland
+  (native Linux and FreeBSD Wayland sessions, the default there), X11 (native Linux and FreeBSD with an X
+  display, XWayland included, the default there), SDL3 (the fallback everywhere), Android, iOS/iPadOS, the browser
+  (WebAssembly, see [docs/WASM.md](docs/WASM.md)), remote (the application on a server, shown in a web browser:
+  winforms-nt serve, see [docs/REMOTE.md](docs/REMOTE.md)), and Headless (tests, CI, server-side rendering).
+  WINFORMS\_NT\_PLATFORM (Win32, Mac, Wayland, X11, Sdl, Remote, Headless... in any case, or a third-party
+  backend's type) overrides the choice; headless is chosen only without a display
+  ([docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), "Choosing the platform").
+- **Drop-in assembly:** the main assembly is named System.Windows.Forms, so a .NET application references it
+  instead of the Windows-only Windows Desktop runtime. "NT" only remains in the project name, in the
+  \*.NT.cs partial files and the NT/ folder (WinForms-NT code next to files kept close to dotnet/winforms, to make
+  upstream merges easy), and in internal NT\* names.
 
-## Windows Forms Out-Of-Process Designer
+Source code copied from [dotnet/winforms](https://github.com/dotnet/winforms) keeps its MIT license header.
 
-For information about the WinForms Designer supporting the .NET runtime and the changes between the .NET Framework Designer (supporting .NET Framework up to version 4.8.1) vs. the .NET Designer (supporting .NET 6, 7, 8, 9+), please see [Windows Forms Designer Documentation](https://learn.microsoft.com/dotnet/desktop/winforms/controls-design/designer-differences-framework?view=netdesktop-8.0).
+![The Northwind dashboard sample on Windows](docs/images/northwind/windows-light-overview.png)
 
-**Important:** As a Third Party Control Vendor, when you migrate controls from .NET Framework to .NET, your control libraries _at runtime_ are expected to work as before in the context of the respective new TFM (special modernization or security changes in the TFM kept aside, but those are rare breaking changes). Depending on the richness of your control's design-time support, the migration of control designers from .NET Framework to .NET might need to take a series of areas with breaking changes into account. The provided link points out additional resources which help in that migration process.
+| macOS, dark | Linux | Browser |
+|---|---|---|
+| ![macOS](docs/images/northwind/macos-dark-overview.png) | ![Linux](docs/images/northwind/linux-light-orders.png) | ![Browser](docs/images/northwind/browser-light-dialog.png) |
 
-## Relationship to .NET Framework
+| iPad | iPhone, dark | Android |
+|---|---|---|
+| ![iPad](docs/images/northwind/ipad-light-overview.png) | ![iPhone](docs/images/northwind/iphone-dark-overview.png) | ![Android](docs/images/northwind/android-light-orders.png) |
 
-This codebase is a fork of the Windows Forms code in the .NET Framework 4.8. 
-We started the migration process by targeting .NET Core 3.0, when we've strived to bring the two runtimes to a parity. Since then, we've done a number of changes, including [breaking changes](https://docs.microsoft.com/dotnet/core/compatibility/winforms), which diverged the two. For more information about breaking changes, see the [Porting guide][porting-guidelines].
+One code base, every platform: the Northwind dashboard sample (samples/NorthwindDashboard), in light and dark, on
+Windows, macOS, Linux, iPad, iPhone, Android phones and tablets and in the browser. All the pictures:
+[docs/NORTHWIND-SHOTS.md](docs/NORTHWIND-SHOTS.md).
 
-## The bar for innovation and new features
+## Designer
 
-WinForms is a technology which was originally introduced as a part of .NET Framework 1.0 on February 13th, 2002. It's primary focus was and is to be a Rapid Application Tool for Windows based Apps, and that principal sentiment has not changed over the years. WinForms at the time addressed developer's requests for
+WinForms-NT comes with a brand new visual form designer for **Visual Studio**, **VS Code** (Windows, Linux and macOS)
+and **Rider** (Windows, Linux and macOS). Download the extensions and the plugin from
+[winforms-nt.org](https://winforms-nt.org). The designer is open source, also MIT licensed:
+[github.com/iceteagroup/WinForms-NT-Designer](https://github.com/iceteagroup/WinForms-NT-Designer).
 
-* A framework for stable, monolithic Line of Business Apps, even with extremely complicated and complex domain-specific workflows
-* The ability to easily provide rich user interfaces
-* A safe and - over the first 3 versions of .NET Framework - increasingly performant way to communicate across process boundaries via various Windows Communication Services, or access on-site databases via ADO.NET providers.
-* A very easy to use, visual what-you-see-is-what-you-get designer, which requires little ramp-up time, and was primarily focused to support 96 DPI resolution-based, pixel-coordinated drag & drop design strategies.
-* A flexible, .NET reflection-based Designer extensibility model, utilizing the .NET Component Model.
-* Visual Controls and Components, which provide their own design-time functionality through Control Designers
+## Use it
 
-Over time, and with a growing need to address working scenarios with multi-monitor, high resolution monitors, significantly more powerful hardware, and much more, WinForms has continued to be modernized.
+The quickest start is the project templates: `dotnet new install IceTeaGroup.WinForms-NT.Templates`, then `dotnet new winforms-nt -n MyApp`
+(add `--browser`, `--android`, `--ios`, `--ui markup` or `--theme windows11` as needed). The pack also has library, UI test, form,
+user control, theme and PDF viewer templates; see [templates/README.md](templates/README.md).
 
-And then there is the evolution of Windows: When new versions of Windows introduce new or change existing APIs or technologies - WinForms needs to keep up and adjust their APIs accordingly.
+WinForms-NT is one NuGet package, **IceTeaGroup.WinForms-NT** (the packages are published under the IceTeaGroup.* prefix on nuget.org,
+formerly WinForms-NT, WinForms-NT.Runner and WinForms-NT.Templates). A project made by dotnet new winforms builds for Windows, macOS and
+Linux with a package reference to it, a plain .NET target framework (net10.0, not net10.0-windows) and UseWindowsForms gone. The
+version floats to the newest one unless you pin it:
 
-And  **that** is still the primary motivation for once to modernize and innovate, but also the bar to reach for potential innovation areas we either need or want to consider:
+```xml
+<Project Sdk="Microsoft.NET.Sdk">
 
-* Areas, where for example for security concerns, the Windows team needed to take an depending area out-of-proc, and we see and extreme performance hit in WinForms Apps running under a new Service Pack or a new Windows Version
-* New features to comply with updated industry standards for accessibility.
-* HighDPI and per Monitor V2-Scenarios.
-* Picking up changed or extended Win32 Control functionality, to keep controls in WinForms working the way the Windows team wants them to be used.
-* Addressing Performance and Security issues
-* Introducing ways to support asynchronous calls interatively, to enable apps to pick up migration paths via Windows APIs projection/Windows Desktop Bridge, enable scenarios for async WebAPI, SignalR, Azure Function, etc. calls, so WinForms backends can modernized and even migrated to the cloud.
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
 
-What would not make the bar: 
-* New functionality which modern Desktop UIs like WPF or WinUI clearly have already
-* Functionality, which would "stretch" a Windows Desktop App to be a mobile, Multi-Media or IoT app.
-* Domain-specific custom controls, which are already provided by the vast variety of third party control vendors
+  <ItemGroup>
+    <PackageReference Include="IceTeaGroup.WinForms-NT" Version="*-*" />
+  </ItemGroup>
 
-**A note about Visual Basic**: Visual Basic .NET developers make up about 20% of WinForms developers. We welcome changes that are specific to VB if they address a bug in a customer-facing scenario. Issues and PRs should describe the customer-facing scenario and, if possible, include images showing the problem before and after the proposed changes. Due to limited bandwidth, we cannot prioritize VB-specific changes that are solely for correctness or code cleanliness. However, VB remains important to us, and we aim to fix any critical issues that arise.
+</Project>
+```
 
-## Please note
+```csharp
+namespace WinFormsApp;
 
-:warning: This repository contains only implementations for Windows Forms for [.NET platform](https://github.com/dotnet/core).<br />
-It does not contain either:
-* The .NET Framework variant of Windows Forms. Issues with .NET Framework, including Windows Forms, should be filed on the [Developer Community](https://developercommunity.visualstudio.com/spaces/61/index.html) or [Product Support](https://support.microsoft.com/contactus?ws=support) websites. They should not be filed on this repository.
-* The Windows Forms Designer implementations. Issues with the Designer can be filed via VS Feedback tool (top right-hand side icon in Visual Studio) or be filed in this repo using the Windows Forms out-of-process designer issue template.
+static class Program
+{
+    [STAThread]
+    static void Main()
+    {
+        ApplicationConfiguration.Initialize();
+        Application.Run(new Form1());
+    }
+}
+```
 
-# How can I contribute?
+The package brings what Microsoft's Windows Forms SDK does, without Windows: the global usings System.Drawing and
+System.Windows.Forms (with ImplicitUsings), and ApplicationConfiguration.Initialize() generated from
+ApplicationHighDpiMode, ApplicationDefaultFont, ApplicationVisualStyles and ApplicationUseCompatibleTextRendering.
 
-We welcome contributions! Many people all over the world have helped make this project better.
+- **Android, iOS:** &lt;TargetFramework&gt;net10.0-android&lt;/TargetFramework&gt; (or net10.0-ios) with OutputType Exe, or
+  both next to the desktop: &lt;TargetFrameworks&gt;net10.0;net10.0-android&lt;/TargetFrameworks&gt; and dotnet build -f
+  net10.0-android. On the phone the main form comes from an activity derived from WinFormsActivity (iOS: an application delegate derived
+  from WinFormsApplicationDelegate) instead of Main ([docs/MOBILE-NATIVE.md](docs/MOBILE-NATIVE.md)).
+- **Browser:** the package is also an MSBuild project SDK, which makes the page for you: &lt;Project
+  Sdk="IceTeaGroup.WinForms-NT/1.0.0-preview.2"&gt; (or Sdk="IceTeaGroup.WinForms-NT" with the version in global.json "msbuild-sdks"), add
+  &lt;RuntimeIdentifier&gt;browser-wasm&lt;/RuntimeIdentifier&gt; and run dotnet publish -c Release:
+  bin/Release/net10.0/publish/wwwroot is the page, for any static web server. The same Program.cs runs in Chrome
+  and Edge; an async Task Main with await Application.RunAsync(new Form1()) runs in every browser. Needs the
+  wasm-tools workload ([docs/WASM.md](docs/WASM.md)).
+- **Linux web views:** WebBrowser and WebView2 need WebKitGTK 6.0 on X11 (Ubuntu, Debian:
+  sudo apt install libwebkitgtk-6.0-4, not installed by default on Ubuntu 24.04; Fedora: webkitgtk6.0; Arch:
+  webkitgtk-6.0) or WPE WebKit 2.0 (WINFORMS\_NT\_WEBVIEW=wpe, and on Wayland: libwpewebkit-2.0-1,
+  libwpebackend-fdo-1.0-1). Without them the rest of the application runs; EnsureCoreWebView2Async throws
+  WebView2RuntimeNotFoundException naming the missing library and the standard error says how to install it
+  ([docs/WEBBROWSER.md](docs/WEBBROWSER.md)).
 
-* [Contributing][contributing] explains what kinds of changes we welcome
-* [Developer Guide][developer-guide] explains how to build and test
-* [Get Up and Running with Windows Forms .NET][getting-started] explains how to get started building Windows Forms applications.
+The project SDK works for desktop and mobile projects too (&lt;Project Sdk="IceTeaGroup.WinForms-NT/1.0.0-preview.2"&gt;, no
+PackageReference; WinExe becomes Exe on Android and iOS by itself). Details:
+[docs/PACKAGING.md](docs/PACKAGING.md).
 
+## Fluent markup
 
-## How to Engage, Contribute, and Provide Feedback
+Forms can also be written as C# expressions, in the style of C# Markup, without a designer file: chained methods for
+every property, collection and event of the controls (the modern ones included), grid cells, alignment, bindings to a
+data context, styles and themes, in the namespace System.Windows.Forms.Markup. WPF NT and MAUI NT have the same
+methods. See [docs/MARKUP.md](docs/MARKUP.md) and samples/FluentMarkup.
 
-Some of the best ways to contribute are to try things out, file bugs, join in design conversations, and fix issues.
+```csharp
+new TableLayoutPanel()
+    .DockFill()
+    .Columns(Auto, Star)
+    .Children(
+        new Label().Text("Name").Cell(0, 0).CenterVertical(),
+        new TextBox().Bind(nameof(Customer.Name)).Cell(0, 1).FillHorizontal())
+    .DataContext(customer);
+```
 
-* The [contributing guidelines][contributing] and the more general [.NET contributing guide][net-contributing] define contributing rules.
-* The [Developer Guide][developer-guide] defines the setup and workflow for working on this repository.
-* If you have a question or have found a bug, [file an issue](https://github.com/dotnet/winforms/issues/new?template=bug_report.md).
-* Use [daily builds][developer-guide] if you want to contribute and stay up to date with the team.
+## Layout
 
-## Reporting security issues
+| Path | Content |
+|---|---|
+| src/System.Windows.Forms | The controls (namespace System.Windows.Forms), including the modern controls in Modern/ ([docs/MODERN.md](docs/MODERN.md)), the DataRepeater ([docs/DATAREPEATER.md](docs/DATAREPEATER.md)) and the managed rich text editor ([docs/RICHTEXTBOX.md](docs/RICHTEXTBOX.md)), audio and video (MediaPlayer, MediaPlayerView: captions, streams, tracks, system media controls, picture in picture; [docs/MEDIA.md](docs/MEDIA.md)), CSS-style animations of controls and windows (System.Windows.Forms.Animation, [docs/ANIMATIONS.md](docs/ANIMATIONS.md)), fluent markup (System.Windows.Forms.Markup, [docs/MARKUP.md](docs/MARKUP.md)), the window manager, the theme engine, the headless platform |
+| src/System.Windows.Forms.Design | The type editors of the PropertyGrid, as dotnet/winforms' System.Windows.Forms.Design: see [docs/DESIGNER.md](docs/DESIGNER.md) |
+| src/System.Windows.Forms.Win32 | The native Windows platform (Win32, GDI, IMM32, OLE), see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#win32-backend) |
+| src/System.Windows.Forms.X11 | The native X11 platform (Xlib, MIT-SHM, XInput 2, XIM, RandR, selections, XDND, StatusNotifierItem tray), see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#x11-backend) |
+| src/System.Windows.Forms.Wayland | The native Wayland platform (xdg-shell toplevels and popups, wl_shm, fractional scales, xkbcommon keys, text-input v3, touch and tablets, cursor shapes, the clipboard, PRIMARY selection and drag and drop, screen capture, the StatusNotifierItem tray), see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#wayland-backend) |
+| src/System.Windows.Forms.Sdl | The SDL3 desktop platform (the fallback) |
+| src/Shared/Linux | Linux code compiled into the three Linux backends (Wayland, X11, SDL3): the AT-SPI2 bridge (screen readers) and its D-Bus client, the GStreamer media backend |
+| src/Shared/Apple | The AVFoundation media backend, compiled into the macOS and iOS backends |
+| src/System.Windows.Forms.Mac | The native macOS platform (AppKit), see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#macos-backend-appkit) |
+| src/System.Windows.Forms.Android | The Android platform (WinFormsActivity) |
+| src/System.Windows.Forms.Browser | The browser platform (WebAssembly): canvases in a page, DOM input, modal loops through JSPI or the asynchronous API, see [docs/WASM.md](docs/WASM.md) |
+| src/System.Windows.Forms.Remote | The remote platform: the application on a server, shown in a web browser over a WebSocket (client/: the page and its scripts; Transport/: the HTTP, the frames, the keys of the pages), served to many browsers by winforms-nt serve, Windows builds included; see [docs/REMOTE.md](docs/REMOTE.md) |
+| src/System.Windows.Forms.iOS | The iOS/iPadOS platform (WinFormsApplicationDelegate), see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#ios) |
+| src/System.Windows.Forms.WebView.\* | WebBrowser engines: Linux (WebKitGTK on X11, WPE WebKit offscreen on Wayland), Windows (WebView2), macOS (WKWebView); Android and iOS host their system web views in their backends; see [docs/WEBBROWSER.md](docs/WEBBROWSER.md) |
+| src/System.Windows.Forms.WebView2 | The WebView2 control, source compatible with Microsoft's Microsoft.Web.WebView2.WinForms/Core API, on the same engines, see [docs/WEBVIEW2.md](docs/WEBVIEW2.md) |
+| tests/System.Windows.Forms.Tests | Headless tests (they write screenshots under bin/.../screenshots) |
+| tests/System.Windows.Forms.Win32.Tests | Win32 backend tests (platform-neutral parts everywhere, real windows on Windows) |
+| tests/System.Windows.Forms.UpstreamTests | dotnet/winforms' own unit tests run against WinForms-NT, see [docs/HARDENING.md](docs/HARDENING.md) |
+| samples/AllControls | Every public control and component in one window: large generated data sets, dynamic actions, headless screenshots and a smoke run (see below) |
+| samples/FluentMarkup | A customer editor and a small dashboard written in fluent markup: layout, bindings, styles, themes and the modern controls in one expression, no designer file: [docs/MARKUP.md](docs/MARKUP.md) |
+| samples/ThemeGallery | One page of controls in every built-in theme, with a theme picker; --shots renders them all headless: [docs/THEME-GALLERY.md](docs/THEME-GALLERY.md) |
+| samples/ThemeBuilder | A theme editor: a built-in base theme plus overrides (palette, metrics, fonts, animations, parts), with a live preview of every control, saved as a theme file: [docs/THEME-BUILDER.md](docs/THEME-BUILDER.md) |
+| samples/Gallery, samples/Gallery.Android, samples/Gallery.iOS | A sample application (desktop, Android, iOS), with a media player demo playing the generated clips of samples/Media |
+| samples/Gallery.Browser, samples/AllControls.Browser, samples/NorthwindDashboard.Browser | The Gallery, AllControls and the Northwind dashboard in a web page (WebAssembly, AOT or interpreter); tools/browser: publish, serve and the headless-browser smoke tests |
+| samples/OxyPlot.Browser | OxyPlot's Windows Forms example browser in a web page, OxyPlot's sources compiled unchanged from a git submodule (git submodule update --init samples/OxyPlot.Browser/oxyplot; not in the solution) |
+| samples/NorthwindDashboard, samples/NorthwindDashboard.Android, samples/NorthwindDashboard.iOS, samples/NorthwindDashboard.Browser | The Wisej.NET Northwind dashboard rebuilt with the modern controls (desktop, Android, iOS, browser), light and dark; the same screens on every platform: [docs/NORTHWIND-SHOTS.md](docs/NORTHWIND-SHOTS.md) (tools/shots, the Screenshots workflow) |
+| samples/RelayCrm | The Relay CRM of [MatteoITG/Modernization-Test](https://github.com/MatteoITG/Modernization-Test) (its Wisej.NET 4.2 version) rebuilt with the standard and the modern controls: every page and dialog, the same data and logic, light and dark: [samples/RelayCrm/README.md](samples/RelayCrm/README.md) |
+| samples/WebBrowserDemo | WebBrowser with the script bridge |
+| samples/WebView2Demo | The WebView2 control used as with Microsoft's package (messages, host objects, capture) |
+| tools/winforms-nt, tools/binary-compat, tests/binary-compat | winforms-nt, the runner of compiled Windows Forms applications (the .NET tool package IceTeaGroup.WinForms-NT.Runner, built by tools/pack-runner.sh): the launcher, the facade generator and API diff tool, the compat directory, and the sample applications with their scripted runs. Outside WinFormsNT.slnx (they need Microsoft's reference assemblies, downloaded by tools/binary-compat/fetch-refpacks.sh). User guide: [docs/RUNNER.md](docs/RUNNER.md); design: [docs/BINARY-COMPAT.md](docs/BINARY-COMPAT.md) |
+| tools/winforms-nt/Serve, tests/remote | winforms-nt serve, the broker of the remote backend (the page, one process per browser on a Unix domain socket, sessions that survive a lost connection, the token, TLS, limits), and its end-to-end tests (AllControls, drops, web views, keys, an unmodified Windows build; Playwright): [docs/REMOTE.md](docs/REMOTE.md) |
+| mcp, tests/mcp | The MCP agent inside WinForms-NT and its protocol: an AI agent (or winforms-nt mcp on the command line) sees and drives running applications on every backend, headless included: windows, control trees, properties, screenshots, mouse and keyboard, dialogs, exceptions, scripts. Design and use: [docs/MCP.md](docs/MCP.md) |
+| tools | Porting tools (see [docs/PORTING.md](docs/PORTING.md)); tools/ios: the iOS simulator smoke run of CI; tools/markup-gen.sh: regenerates the generated fluent markup methods ([docs/MARKUP.md](docs/MARKUP.md)) |
 
-Security issues and bugs should be reported privately via email to the Microsoft Security Response Center (MSRC) <secure@microsoft.com>. You should receive a response within 24 hours. If for some reason you do not, please follow up via email to ensure we received your original message. Further information, including the MSRC PGP key, can be found in the [Security TechCenter](https://www.microsoft.com/msrc/faqs-report-an-issue). Also see info about related [Microsoft .NET Core and ASP.NET Core Bug Bounty Program](https://www.microsoft.com/msrc/bounty-dot-net-core).
+## In the browser (WebAssembly)
 
-## Code of Conduct
+WinForms-NT also runs in a web page, compiled to WebAssembly ([docs/WASM.md](docs/WASM.md)). An
+unmodified application (Application.Run, ShowDialog, MessageBox.Show) runs in Chrome and Edge 137 and later; one
+written with the asynchronous calls (await Application.RunAsync(form), await dialog.ShowDialogAsync(),
+await MessageBox.ShowAsync(...)) runs in every browser and, unchanged, on the desktop and on phones:
 
-This project uses the [.NET Foundation Code of Conduct](https://dotnetfoundation.org/code-of-conduct) to define expected conduct in our community. Instances of abusive, harassing, or otherwise unacceptable behavior may be reported by contacting a project maintainer at conduct@dotnetfoundation.org.
+```bash
+dotnet workload install wasm-tools
+tools/browser/publish.sh samples/AllControls.Browser aot /tmp/allcontrols   # or interp (faster build, slower run)
+tools/browser/serve.py /tmp/allcontrols/wwwroot 8090                        # open http://127.0.0.1:8090/ in Chrome or Edge
+# Windows without Python: dotnet tool install -g dotnet-serve, then dotnet serve -d <wwwroot> -p 8080 -b (docs/WASM.md)
+tools/browser/smoke.sh                                                      # headless-browser smoke tests (Playwright)
+```
+
+An application of your own builds its page with the project SDK and &lt;RuntimeIdentifier&gt;browser-wasm&lt;/RuntimeIdentifier&gt;
+([Use it](#use-it)). OxyPlot's Windows Forms example browser runs there too, its sources compiled unchanged from a submodule: [samples/OxyPlot.Browser](samples/OxyPlot.Browser/README.md).
+
+![The Northwind dashboard in Chromium, compiled to WebAssembly (dark theme)](docs/images/northwind/browser-dark-overview.png)
+
+## On a server, shown in a browser
+
+The remote backend runs the application on a server, unchanged, one process per browser, and shows it in a web page:
+the page gets the pixels of its windows and sends back the mouse, the keyboard, IME text, touch, the clipboard and
+files ([docs/REMOTE.md](docs/REMOTE.md)). Modal dialogs work as on the desktop, and a browser that reloads comes back
+to its running instance. winforms-nt serve serves compiled Windows builds and WinForms-NT applications alike:
+
+```bash
+winforms-nt serve path/to/App.exe                       # http://127.0.0.1:8080/: every browser gets its own instance
+winforms-nt serve --host 0.0.0.0 --token auto --cert site.pfx path/to/App.dll
+tests/remote/run.sh                                     # the end-to-end tests (Playwright and Chromium)
+```
+
+## Build
+
+```bash
+git clone https://github.com/iceteagroup/WinForms-NT
+dotnet test tests/System.Windows.Forms.Tests
+dotnet test tests/System.Windows.Forms.Win32.Tests
+bash tools/upstream-tests/sync.sh && dotnet test tests/System.Windows.Forms.UpstreamTests
+dotnet run --project samples/Gallery
+```
+
+Solutions:
+
+- WinFormsNT.slnx: the libraries, tests and desktop samples. It needs no mobile workload (CI builds it).
+- WinFormsNT.Mobile.slnx: the iOS and Android libraries and samples. It needs the ios and android workloads; in
+  Visual Studio on Windows, pair with a Mac to build for iOS. Open this one for the mobile samples: Visual Studio
+  restores only the projects of the open solution (otherwise NU1105).
+
+**All controls.** samples/AllControls puts every public control and component of WinForms-NT in one window
+(Win32, macOS, X11, SDL3 and headless): a TabControl of 17 pages, each built on its first selection, with seeded data
+sets (10,000 bound orders and a million virtual rows in DataGridView, 100,000 virtual ListView items, thousands of tree
+nodes, AutoComplete entries, cards, tasks and appointments) and dynamic actions everywhere (add, remove, move, edit,
+filter, sort, undo, live timers), a theme switcher, a right-to-left toggle, a command palette (Ctrl+K) and a status
+strip with the counts of the page. Not included: the abstract base classes and the obsolete .NET Framework controls
+(DataGrid, StatusBar, ToolBar, MainMenu, ContextMenu), which throw PlatformNotSupportedException as upstream.
+
+```bash
+dotnet run --project samples/AllControls                     # the desktop backend of the platform
+WINFORMS_NT_PLATFORM=headless dotnet run --project samples/AllControls -- --shot docs/images/allcontrols [--scale 1.5]
+WINFORMS_NT_PLATFORM=headless dotnet run --project samples/AllControls -- --smoke   # exit code 1 on failure
+dotnet run --project samples/AllControls -- --theme windows11-dark --rtl --tab 4 --small
+```
+
+| Tab | Content |
+|---|---|
+| Buttons & Input | Button (every FlatStyle, images), CheckBox, RadioButton, NumericUpDown, DomainUpDown, TrackBar, ProgressBar, HScrollBar/VScrollBar, Label, LinkLabel, ToolTip, Enabled/Visible toggles |
+| Text | TextBox (every mode, AutoComplete over 3,600 entries), MaskedTextBox, RichTextBox with a long formatted RTF document (find, bold, undo, toolbar, zoom) |
+| Lists & Combos | ListBox (5,000 owner-drawn items: filter, sort, add, remove, move), CheckedListBox, multi-column ListBox, ComboBox in every style |
+| ListView | 3,000 files in every view with groups, sorting, check boxes, label editing, added columns; a virtual list of 100,000 items |
+| DataGridView | 10,000 orders in a DataTable through a BindingSource and BindingNavigator (every column type, filters, validation, computed columns, revert); 1,000,000 virtual rows; the modern columns |
+| Trees | A lazy organization tree of 3,000 people (check boxes, drag and drop, search), an endless lazy folder tree, a Splitter |
+| Data binding | Master/detail BindingSources, formatted and parsed simple bindings, IEditableObject undo, ErrorProvider, PropertyGrid, ComponentEditorForm |
+| DataRepeater | The 5,000 people of a BindingSource as items cloned from a template of bound controls (BindingNavigator, add, delete, horizontal list, headers, highlight; a button per item); a virtual list of 1,000,000 rows |
+| Containers & Layout | FlowLayoutPanel, TableLayoutPanel, nested SplitContainers, Splitter, Panel (AutoScroll, Anchor, limits), GroupBox, nested TabControls (every alignment and appearance), a UserControl |
+| Menus & Toolbars | ToolStripContainer with MenuStrip, ToolStrips (every item type, overflow), StatusStrip, ContextMenuStrip, a ToolStripDropDown hosting a MonthCalendar |
+| Date & Time | MonthCalendar, DateTimePicker in every format, a live clock, a countdown Timer, world clocks |
+| Modern: Visual | KpiPanel, SegmentedButton, ChartView (every chart type, live data), MeterBar, RadialGauge, Sparkline, HeatmapCalendar, ChipLabel, ChipGroup, Avatar, AvatarGroup, EmptyState |
+| Modern: Workflow | Stepper, ApprovalTrail, Timeline, ActionCard, ActionCardList (2,000 cards), QueryBuilder over 5,000 deals, DiffViewer, DropZone, CommandPalette |
+| Modern: Planning | KanbanBoard, GanttView, SchedulerView, OrgChart, MapView |
+| Media, Web & Images | MediaPlayerView, MediaPlayer, WebBrowser, WebView2, PictureBox in every size mode, ImageList |
+| Dialogs & Components | Common dialogs, MessageBox, TaskDialog, ThreadExceptionDialog, a modal form, ErrorProvider, HelpProvider, ToolTip, NotifyIcon, Timer, BackgroundWorker, Animator, MDI, WindowChrome, a tool window |
+| Printing | PrintPreviewControl with a multi-page report, PrintDialog, PageSetupDialog, PrintPreviewDialog |
+
+![AllControls: the DataGridView tab (headless)](docs/images/allcontrols/datagridview.png)
+
+**Animations.** Controls, forms, menus and tooltips animate like CSS: panel.Animate("fade-in 300ms ease-out"),
+button.Animate(Animations.Shake), sidebar.AnimateTo("Width", 0, TimeSpan.FromMilliseconds(250)), @keyframes
+rules, lists of animations, an Animator extender for the designer (show, hide, hover, click animations), the opening
+and closing animations of the windows of each theme (Windows 11, macOS, GNOME, Material, iOS), frames paced by the
+display and the system's reduce motion setting; see [docs/ANIMATIONS.md](docs/ANIMATIONS.md).
+
+**Custom title bars.** form.WindowChrome = new WindowChrome { CaptionHeight = 40 } extends the client area over the
+caption and borders as WPF's WindowChrome: tabs, a search box or a toolbar in the title bar
+(WindowChrome.SetIsHitTestVisibleInChrome), the theme's caption buttons, border and rounded corners drawn over the
+content, native moving, resizing, Aero Snap and snap layouts; SystemCommands for the application's own caption
+buttons; see [docs/WINDOWCHROME.md](docs/WINDOWCHROME.md).
+
+**Running compiled applications: winforms-nt.** The runner starts a Windows Forms application compiled for
+Windows (net6.0-windows and later, .dll or .exe, C# or Visual Basic), unmodified, on WinForms-NT:
+
+```bash
+dotnet tool install -g IceTeaGroup.WinForms-NT.Runner --prerelease   # the command is winforms-nt
+winforms-nt run path/to/App.exe                          # run it
+winforms-nt run --check path/to/App.exe                  # what it needs that is missing (P/Invokes into Windows...), without running it
+winforms-nt run --shot app.png path/to/App.exe           # a picture of its windows, also without a display
+```
+
+The application binds to WinForms-NT's System.Windows.Forms, and through generated type-forwarding facades to SDM
+for System.Drawing.Common. The user guide is [docs/RUNNER.md](docs/RUNNER.md): installing, every option, the
+script language of unattended runs, what works and what does not (P/Invoke into Windows libraries, window messages,
+COM, WPF), troubleshooting, use in CI. How it works, the API diff against Microsoft's assemblies and the
+applications that were run are in [docs/BINARY-COMPAT.md](docs/BINARY-COMPAT.md). Tested on Linux (headless and
+X11); macOS and Windows not yet.
+
+![OxyPlot's Windows Forms example browser, built for Windows (net8.0-windows), running unmodified on Linux](docs/images/binary-compat/oxyplot-runner-heatmap.png)
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how it works, [docs/STATUS.md](docs/STATUS.md) for what is
+ported and [docs/LOCALIZATION.md](docs/LOCALIZATION.md) for the languages and how applications localize.
+
+## The NT family
+
+| Project | What it is | Website | Source |
+|---|---|---|---|
+| SystemDrawing-NT | System.Drawing, fully managed: the drawing engine under the other three | [system-drawing.org](https://system-drawing.org) | [iceteagrouplab/System.Drawing.Managed](https://github.com/iceteagrouplab/System.Drawing.Managed) |
+| **WinForms-NT** (this repository) | Windows Forms on every platform | [winforms-nt.org](https://winforms-nt.org) | [iceteagroup/WinForms-NT](https://github.com/iceteagroup/WinForms-NT) |
+| WPF-NT | WPF on every platform | [wpf-nt.org](https://wpf-nt.org) | [iceteagroup/WPF-NT](https://github.com/iceteagroup/WPF-NT) |
+| MAUI-NT | .NET MAUI on every platform, every control drawn | [maui-nt.org](https://maui-nt.org) | [iceteagroup/MAUI-NT](https://github.com/iceteagroup/MAUI-NT) |
+
+Tools for each framework:
+
+| | WinForms-NT | WPF-NT | MAUI-NT |
+|---|---|---|---|
+| Visual designer | [WinForms-NT-Designer](https://github.com/iceteagroup/WinForms-NT-Designer) | [WPF-NT-Designer](https://github.com/iceteagroup/WPF-NT-Designer) | [MAUI-NT-Designer](https://github.com/iceteagroup/MAUI-NT-Designer) |
+| PDF viewer | [WinForms-NT.PdfViewer](https://github.com/iceteagroup/WinForms-NT.PdfViewer) | [WPF-NT.PdfViewer](https://github.com/iceteagroup/WPF-NT.PdfViewer) | [MAUI-NT.PdfViewer](https://github.com/iceteagroup/MAUI-NT.PdfViewer) |
+
+Benchmarks of the drawing engine: [SDM-Benchmarks](https://github.com/iceteagroup/SDM-Benchmarks).
+
+## Authors
+
+Created by **Gianluca Pivato** ([Ice Tea Group](https://iceteagroup.com)), developed together with **Claude**
+(Anthropic's AI model). See [AUTHORS.md](AUTHORS.md).
 
 ## License
 
-.NET (including the Windows Forms repository) is licensed under the [MIT license](LICENSE.TXT).
-
-## .NET Foundation
-
-.NET Windows Forms is a [.NET Foundation](https://www.dotnetfoundation.org/projects) project.<br />
-See the [.NET home repository](https://github.com/Microsoft/dotnet) to find other .NET-related projects.
-
-[contributing]: CONTRIBUTING.md
-[developer-guide]: docs/developer-guide.md
-[getting-started]: docs/getting-started.md
-[net-contributing]: https://github.com/dotnet/runtime/blob/master/CONTRIBUTING.md
-[porting-guidelines]: docs/porting-guidelines.md
-
+MIT, Copyright (c) Ice Tea Group LLC: see [LICENSE.txt](LICENSE.txt). Source code copied from
+[dotnet/winforms](https://github.com/dotnet/winforms) keeps its MIT license header; third-party notices are in
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

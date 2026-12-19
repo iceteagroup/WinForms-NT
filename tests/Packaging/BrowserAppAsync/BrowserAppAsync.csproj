@@ -1,0 +1,19 @@
+<Project Sdk="IceTeaGroup.WinForms-NT">
+
+  <!--
+    ../WinFormsApp's form with top-level statements and an asynchronous Main (await Application.RunAsync), as a web
+    page: runs in every browser, also without JavaScript Promise Integration (Safari, Firefox; docs/WASM.md, "Two modes").
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../WinFormsApp/Form1.cs;../WinFormsApp/Form1.Designer.cs" />
+  </ItemGroup>
+
+</Project>

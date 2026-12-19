@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The native macOS (AppKit) backend of WinForms-NT: NSWindow and NSView created through the Objective-C runtime
+    binding of System.Windows.Forms.WebView.Mac (objc_msgSend function pointers, run-time classes). The target framework
+    stays net10.0 (no net10.0-macos workload), so a desktop application keeps one build for every OS: this backend is
+    chosen on macOS, Win32 on Windows, SDL3 on Linux (see NTPlatform).
+  -->
+  <PropertyGroup>
+    <AssemblyName>System.Windows.Forms.Mac</AssemblyName>
+    <RootNamespace>System.Windows.Forms.Platform.Mac</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ReferencesSdm>true</ReferencesSdm>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NoWarn>$(NoWarn);WFNT0001;CA1416</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../System.Windows.Forms/System.Windows.Forms.csproj" />
+    <ProjectReference Include="../System.Windows.Forms.WebView.Mac/System.Windows.Forms.WebView.Mac.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Audio and video through AVFoundation, shared with the iOS backend (docs/MEDIA.md). -->
+    <Compile Include="../Shared/Apple/**/*.cs" LinkBase="Apple" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="System.Windows.Forms.Tests" />
+    <InternalsVisibleTo Include="MacSmoke" />
+  </ItemGroup>
+</Project>

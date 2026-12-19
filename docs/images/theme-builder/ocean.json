@@ -1,0 +1,21 @@
+{
+  "name": "ocean",
+  "base": "windows11-light",
+  "palette": {
+    "Accent": "#0D9488",
+    "Highlight": "@Accent",
+    "ChartView.Primary": "@Accent",
+    "KpiPanel.Primary": "@Accent",
+    "RadialGauge.Primary": "@Accent",
+    "MeterBar.Primary": "@Accent",
+    "Sparkline.Primary": "@Accent",
+    "SegmentedButton.Primary": "@Accent",
+    "ChipLabel.Primary": "@Accent",
+    "ChipLabel.PrimarySoft": "#CCFBF1",
+    "KanbanBoard.Primary": "@Accent",
+    "KanbanBoard.Tag.Primary": "@Accent",
+    "GanttView.Bar.Primary": "@Accent",
+    "Stepper.Primary": "@Accent"
+  },
+  "metrics": { "Window.CornerRadius": 12 }
+}

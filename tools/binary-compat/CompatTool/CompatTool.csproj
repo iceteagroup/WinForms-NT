@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The tools of the binary compatibility layer (docs/BINARY-COMPAT.md):
+      facades   writes the type-forwarding assemblies (System.Drawing.Common, System.Windows.Forms.Primitives...)
+      apidiff   lists the public API of Microsoft's reference assemblies that WinForms-NT + SDM do not provide
+      refs      prints the assembly references of a compiled application
+    Only System.Reflection.Metadata: no assembly is loaded for execution.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>compat-tool</AssemblyName>
+    <RootNamespace>WinFormsNT.BinaryCompat</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+</Project>

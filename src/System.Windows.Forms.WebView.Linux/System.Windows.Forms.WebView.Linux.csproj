@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Linux web engine host of WinForms-NT: WebKitGTK 6.0 (GTK 4) through P/Invoke. Loaded by the SDL platform
+    (SdlPlatform.CreateWebView) when present next to the application; the core assembly never references it.
+    Runtime packages (Debian/Ubuntu): libwebkitgtk-6.0-4 (pulls libgtk-4-1, libjavascriptcoregtk-6.0-1).
+  -->
+  <PropertyGroup>
+    <AssemblyName>System.Windows.Forms.WebView.Linux</AssemblyName>
+    <RootNamespace>System.Windows.Forms.Platform.WebKit</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ReferencesSdm>true</ReferencesSdm>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NoWarn>$(NoWarn);WFNT0001;CA1416</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../System.Windows.Forms/System.Windows.Forms.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="System.Windows.Forms.Tests" />
+  </ItemGroup>
+
+</Project>

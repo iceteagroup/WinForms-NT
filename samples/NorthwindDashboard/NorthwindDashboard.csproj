@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Wisej.NET Northwind Dashboard (wisej.net-northwinddashboard) rebuilt as a WinForms-NT desktop application:
+    the same data, views and session state, drawn with the WinForms-NT modern controls and a "northwind" theme.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>NorthwindDashboard</RootNamespace>
+    <ReferencesSdm>true</ReferencesSdm>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <NoWarn>$(NoWarn);WFNT0001;WFO5001;CA1416</NoWarn>
+    <!-- Controls that are on the branch (the views keep the code of the pending ones behind #if). -->
+    <DefineConstants>$(DefineConstants)</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/System.Windows.Forms/System.Windows.Forms.csproj" />
+    <!-- Desktop backends: Win32 on Windows, AppKit on macOS, Wayland on a Wayland session (WAYLAND_DISPLAY), X11 with an X display, SDL3 elsewhere (WINFORMS_NT_PLATFORM=win32|mac|wayland|x11|sdl overrides the choice). -->
+    <ProjectReference Include="../../src/System.Windows.Forms.Sdl/System.Windows.Forms.Sdl.csproj" />
+    <ProjectReference Include="../../src/System.Windows.Forms.X11/System.Windows.Forms.X11.csproj" />
+    <ProjectReference Include="../../src/System.Windows.Forms.Wayland/System.Windows.Forms.Wayland.csproj" />
+    <ProjectReference Include="../../src/System.Windows.Forms.Win32/System.Windows.Forms.Win32.csproj" />
+    <ProjectReference Include="../../src/System.Windows.Forms.Mac/System.Windows.Forms.Mac.csproj" />
+  </ItemGroup>
+
+  <!-- Northwind data, country outlines, the theme and the icons are embedded resources. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Data/northwind.json" LogicalName="NorthwindDashboard.Data.northwind.json" />
+    <EmbeddedResource Include="Data/countries.geojson" LogicalName="NorthwindDashboard.Data.countries.geojson" />
+    <EmbeddedResource Include="Data/responsive-profiles.json" LogicalName="NorthwindDashboard.Data.responsive-profiles.json" />
+    <EmbeddedResource Include="Themes/northwind.json" LogicalName="NorthwindDashboard.Themes.northwind.json" />
+    <EmbeddedResource Include="Themes/northwind-dark.json" LogicalName="NorthwindDashboard.Themes.northwind-dark.json" />
+    <EmbeddedResource Include="Assets/**/*.svg" LogicalName="NorthwindDashboard.Assets.%(Filename)%(Extension)" />
+    <None Include="Data/LICENSE-northwind.txt" />
+    <!-- Inter 4.1 (SIL OFL 1.1; the files and the license are in samples/NorthwindDashboard.Browser/fonts): registered by
+         Nw at startup, so that the dashboard draws with the font of the live app wherever it runs. -->
+    <EmbeddedResource Include="../NorthwindDashboard.Browser/fonts/Inter-*.ttf" LogicalName="NorthwindDashboard.Fonts.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

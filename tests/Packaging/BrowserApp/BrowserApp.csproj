@@ -1,0 +1,22 @@
+<Project Sdk="IceTeaGroup.WinForms-NT">
+
+  <!--
+    The desktop application of ../WinFormsApp as a web page (docs/PACKAGING.md "Browser", docs/WASM.md): the same
+    sources, the RuntimeIdentifier browser-wasm, and the version of the SDK from global.json ("msbuild-sdks"). The SDK
+    generates the entry point that runs Main in the page; the page, winforms-nt.js and the fonts come from the package.
+      dotnet publish tests/Packaging/BrowserApp -c Release
+      tools/browser/serve.py tests/Packaging/BrowserApp/bin/Release/net10.0/publish/wwwroot
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../WinFormsApp/*.cs" />
+  </ItemGroup>
+
+</Project>

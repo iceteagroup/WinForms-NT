@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Device.PushNotifications: APNs registration (development server). Simulator builds only (Gallery.iOS.csproj):
+	     a device build needs a provisioning profile with the Push Notifications capability, which signs this entitlement
+	     (production for App Store and TestFlight builds). -->
+	<key>aps-environment</key>
+	<string>development</string>
+	<!-- The entitlements of the SDK's default file, which the build no longer adds once the app has its own: without
+	     them the Keychain refuses Device.SecureStorage (errSecMissingEntitlement). -->
+	<key>application-identifier</key>
+	<string>$(AppIdentifierPrefix)$(CFBundleIdentifier)</string>
+	<key>keychain-access-groups</key>
+	<array>
+		<string>$(AppIdentifierPrefix)$(CFBundleIdentifier)</string>
+	</array>
+</dict>
+</plist>

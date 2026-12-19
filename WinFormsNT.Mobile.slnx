@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/System.Windows.Forms/System.Windows.Forms.csproj" />
+    <Project Path="src/System.Windows.Forms.Mcp/System.Windows.Forms.Mcp.csproj" />
+    <Project Path="src/System.Windows.Forms.iOS/System.Windows.Forms.iOS.csproj" />
+    <Project Path="src/System.Windows.Forms.Android/System.Windows.Forms.Android.csproj" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/Gallery.iOS/Gallery.iOS.csproj" />
+    <Project Path="samples/NorthwindDashboard.iOS/NorthwindDashboard.iOS.csproj" />
+    <Project Path="samples/Gallery.Android/Gallery.Android.csproj" />
+    <Project Path="samples/NorthwindDashboard.Android/NorthwindDashboard.Android.csproj" />
+  </Folder>
+</Solution>

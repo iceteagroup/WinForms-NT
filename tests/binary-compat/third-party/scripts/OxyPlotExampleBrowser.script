@@ -1,0 +1,15 @@
+# OxyPlot's Windows Forms example browser: select examples in the tree; the PlotView draws them with System.Drawing.
+expect-title OxyPlot.WindowsForms Example Browser
+shot $OUT/OxyPlotExampleBrowser.png
+select type:TreeView 0/0
+wait 700
+shot $OUT/OxyPlotExampleBrowser-plot1.png
+select type:TreeView 5/1
+wait 700
+shot $OUT/OxyPlotExampleBrowser-plot2.png
+select type:TreeView 21/0
+wait 700
+shot $OUT/OxyPlotExampleBrowser-plot3.png
+select type:TreeView 6/0
+wait 700
+shot $OUT/OxyPlotExampleBrowser-plot4.png

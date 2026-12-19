@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The WinForms-NT side of the X11 interoperability check (run.sh): clipboard and drag and drop with other X clients
+    (xclip, a GTK 3 application) through the SDL3 backend, under Xvfb.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <ReferencesSdm>true</ReferencesSdm>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <NoWarn>$(NoWarn);WFNT0001;WFO5001</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/System.Windows.Forms/System.Windows.Forms.csproj" />
+    <ProjectReference Include="../../src/System.Windows.Forms.Sdl/System.Windows.Forms.Sdl.csproj" />
+    <ProjectReference Include="../../src/System.Windows.Forms.X11/System.Windows.Forms.X11.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="System.Drawing" />
+    <Using Include="System.Windows.Forms" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,29 @@
+{
+  "profiles": {
+    "Company.WinFormsApp1": {
+      "commandName": "Project"
+    },
+    "Headless (MCP on)": {
+      "commandName": "Project",
+      "environmentVariables": {
+        "WINFORMS_NT_PLATFORM": "headless",
+        "WINFORMS_NT_MCP": "1"
+      }
+    },
+    "Remote (browser)": {
+      "commandName": "Project",
+      "environmentVariables": {
+        "WINFORMS_NT_PLATFORM": "remote",
+        "WINFORMS_NT_REMOTE": "127.0.0.1:8090"
+      },
+      "launchBrowser": true,
+      "launchUrl": "http://127.0.0.1:8090/"
+    },
+    "MCP on": {
+      "commandName": "Project",
+      "environmentVariables": {
+        "WINFORMS_NT_MCP": "1"
+      }
+    }
+  }
+}

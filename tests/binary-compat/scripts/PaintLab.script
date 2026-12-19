@@ -1,0 +1,31 @@
+# PaintLab (C#, net8.0-windows): GDI+ drawing through System.Drawing.Common's names, served by SDM.
+
+expect-title PaintLab
+wait 300
+shot $OUT/paintlab-shapes.png
+# A real click on the canvas: GraphicsPath.IsVisible finds the shape under the pointer.
+click shapesCanvas
+expect-title PaintLab - clicked
+
+select tabs 1
+wait 300
+shot $OUT/paintlab-text.png
+
+select tabs 2
+wait 300
+shot $OUT/paintlab-images.png
+
+# Owner-drawn list box and combo box, a button with a Region.
+select tabs 3
+select colorList 4
+expect-text statusLabel Selected SteelBlue #4682B4
+click roundButton
+expect-text statusLabel Round button clicked 1 time(s)
+wait 200
+shot $OUT/paintlab-ownerdraw.png
+
+# PrintPreviewControl renders the PrintPage handler.
+select tabs 4
+wait 800
+shot $OUT/paintlab-printpreview.png
+close

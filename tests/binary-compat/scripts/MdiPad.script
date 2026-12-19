@@ -1,0 +1,57 @@
+# MdiPad (C#, net10.0-windows): started with sample.txt on the command line.
+
+expect-title MdiPad - [sample.txt]
+expect MainForm MdiChildren.Length 1
+expect-text editor The quick brown fox
+shot $OUT/mdipad-main.png
+
+# A second and a third document, typed into with real key events, then tiled.
+click newButton
+expect MainForm MdiChildren.Length 2
+expect MainForm ActiveMdiChild.Text Untitled 1
+type hello mdi
+expect MainForm ActiveMdiChild.Text Untitled 1*
+expect MainForm ActiveMdiChild.Editor.Text hello mdi
+menu File > New
+expect MainForm MdiChildren.Length 3
+menu Window > Tile vertically
+wait 200
+shot $OUT/mdipad-tiled.png
+
+# The Window menu lists the children (MdiWindowListItem); the child's menu is merged into the parent's.
+menu Window
+wait 200
+shot $OUT/mdipad-window-menu.png
+key Escape
+menu Document > Upper case
+expect-title MdiPad - [Untitled 2
+
+# The modeless Find tool window searches the active document.
+menu Window > Cascade
+menu Window > 1 sample.txt
+expect-title MdiPad - [sample.txt]
+menu Edit > Find
+expect-form FindForm
+set findBox quick
+click findNextButton
+expect-text statusText Found
+expect MainForm ActiveMdiChild.Editor.SelectedText quick
+shot $OUT/mdipad-find.png
+click closeButton
+
+# Print preview of the active document (PrintDocument drawn through SDM's printing).
+menu File > Print preview
+expect-form PrintPreviewDialog
+wait 600
+shot $OUT/mdipad-preview.png
+close PrintPreviewDialog
+expect-no-form PrintPreviewDialog
+
+# Closing a modified child asks (MessageBox with Yes/No/Cancel).
+menu Window > Close all
+wait 300
+shot $OUT/mdipad-save-prompt.png
+click No
+wait 300
+expect MainForm MdiChildren.Length 0
+menu File > Exit

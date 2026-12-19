@@ -1,0 +1,87 @@
+name: macOS
+
+# The native macOS backend (src/System.Windows.Forms.Mac) on a real Mac: the smoke program (tools/mac-smoke) drives a
+# form with AppKit events, then Gallery and NorthwindDashboard run on the backend for a screenshot. macOS minutes count
+# 10x on private repositories: the job runs when the backend, the smoke program or this workflow change, and on demand.
+# Run on demand only (Actions > workflow > Run workflow), not on every push.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  appkit:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build
+        run: |
+          dotnet build tools/mac-smoke -nologo -v q
+          dotnet build samples/Gallery -nologo -v q
+          dotnet build samples/NorthwindDashboard -nologo -v q
+
+      - name: Smoke
+        timeout-minutes: 5
+        run: |
+          mkdir -p shots
+          dotnet tools/mac-smoke/bin/Debug/net10.0/MacSmoke.dll "$PWD/shots/smoke.png"
+
+      # AVFoundation (docs/MEDIA.md): the media demo plays samples/Media/bars.mp4; the window's surface must show the
+      # SMPTE bars; the headless test decodes it as well.
+      - name: Media (AVFoundation)
+        if: always()
+        timeout-minutes: 8
+        run: |
+          mkdir -p shots
+          WINFORMS_NT_PLATFORM=mac dotnet samples/Gallery/bin/Debug/net10.0/Gallery.dll --media-smoke "$PWD/shots/media-mac.png"
+          dotnet test tests/System.Windows.Forms.Tests -nologo --filter "FullyQualifiedName~MediaBackendTests"
+
+      # The media features with AVFoundation (docs/MEDIA.md, Verification): sidecar captions, a stream through the
+      # AVAssetResourceLoader delegate, Now Playing and the remote commands, AVKit's picture in picture (logged: a CI
+      # runner may refuse it), the balance tap and the progress.
+      - name: Media features (AVFoundation, Now Playing, AVKit)
+        if: always()
+        timeout-minutes: 5
+        run: WINFORMS_NT_PLATFORM=mac dotnet samples/Gallery/bin/Debug/net10.0/Gallery.dll --media-features-smoke
+
+      - name: Samples on the AppKit backend
+        if: always()
+        timeout-minutes: 5
+        run: |
+          mkdir -p shots
+          for app in Gallery NorthwindDashboard; do
+            WINFORMS_NT_PLATFORM=mac dotnet samples/$app/bin/Debug/net10.0/$app.dll > shots/$app.log 2>&1 &
+            pid=$!
+            sleep 25
+            screencapture -x shots/$app.png || echo "screencapture failed"
+            kill $pid 2>/dev/null || true
+            wait $pid 2>/dev/null || true
+            echo "--- $app log"
+            cat shots/$app.log
+          done
+
+      - name: Screenshots in the log
+        if: always()
+        run: |
+          for png in shots/*.png; do
+            [ -f "$png" ] || continue
+            small="${png%.png}-small.png"
+            sips -Z 1200 "$png" --out "$small" > /dev/null
+            echo "BEGIN-PNG $(basename "$png")"
+            base64 -i "$small" | fold -w 120
+            echo "END-PNG $(basename "$png")"
+          done
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac-screenshots
+          path: shots/

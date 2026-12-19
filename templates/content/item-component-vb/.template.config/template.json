@@ -1,0 +1,43 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Ice Tea Group",
+  "classifications": [
+    "WinForms NT"
+  ],
+  "identity": "IceTeaGroup.WinFormsNT.Component.VisualBasic",
+  "groupIdentity": "IceTeaGroup.WinFormsNT.Component",
+  "name": "WinForms NT Component",
+  "description": "A component (Component1.vb, Component1.Designer.vb): a non-visual part that sits in the designer's component tray.",
+  "shortName": "winforms-nt-component",
+  "defaultName": "Component1",
+  "sourceName": "Component1",
+  "preferDefaultName": true,
+  "tags": {
+    "language": "VB",
+    "type": "item"
+  },
+  "symbols": {
+    "HostIdentifier": {
+      "type": "bind",
+      "binding": "HostIdentifier"
+    }
+  },
+  "primaryOutputs": [
+    {
+      "path": "Component1.vb"
+    }
+  ],
+  "postActions": [
+    {
+      "id": "editor",
+      "condition": "(HostIdentifier != \"dotnetcli\" && HostIdentifier != \"dotnetcli-preview\")",
+      "description": "Opens the main file in the editor.",
+      "manualInstructions": [],
+      "actionId": "84C0DA21-51C8-4541-9940-6CA19AF04EE6",
+      "args": {
+        "files": "0"
+      },
+      "continueOnError": true
+    }
+  ]
+}

@@ -1,90 +1,43 @@
 <Project>
-
-  <Import Project="Sdk.props" Sdk="Microsoft.DotNet.Arcade.Sdk" />
-  <Import Project="$(RepositoryEngineeringDir)Analyzer.props" />
-  <Import Project="$(RepositoryEngineeringDir)FacadeAssemblies.props" />
-  <Import Project="$(RepositoryEngineeringDir)ApiCompatibility\PublicApiAnalyzer.props" />
-  <Import Project="$(RepositoryEngineeringDir)Test.props" Condition="'$(IsTestProject)' == 'true'"/>
-
   <PropertyGroup>
-    <Product>Microsoft&#xAE; .NET</Product>
-    <Copyright>$(CopyrightNetFoundation)</Copyright>
-    <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageProjectUrl>https://github.com/dotnet/winforms</PackageProjectUrl>
-    <NetFxTFM>net481</NetFxTFM>
-    <CheckForOverflowUnderflow>false</CheckForOverflowUnderflow>
-    <LangVersion Condition="'$(LangVersion)' == ''">preview</LangVersion>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <GenerateDocumentationFile>True</GenerateDocumentationFile>
-    <PublishWindowsPdb>false</PublishWindowsPdb>
-
-    <DefaultAppHostRuntimeIdentifier Condition="'$(TargetArchitecture)'!=''">win-$(TargetArchitecture)</DefaultAppHostRuntimeIdentifier>
-  </PropertyGroup>
-
-  <PropertyGroup Condition="'$(BuildingInsideVisualStudio)' == 'true'">
-    <!-- There is no need to validate packages while iterating inside VS. -->
-    <EnablePackageValidation>false</EnablePackageValidation>
-  </PropertyGroup>
-
-  <!--
-    Set assembly version to align with major and minor version, as for the patches and revisions should be manually
-    updated per assembly if it is serviced.
-
-    Note, any components that aren't exposed as references in the targeting pack (like analyzers/generators) those should rev
-    so that they can exist SxS, as the compiler relies on different version to change assembly version for caching purposes.
-    -->
-  <PropertyGroup Condition="'$(IsAnalyzerProject)' != 'true'">
-    <AssemblyVersion>$(MajorVersion).$(MinorVersion).0.0</AssemblyVersion>
-  </PropertyGroup>
-
-  <!-- SDK flipped to 'true' by default https://github.com/dotnet/sdk/pull/12720 -->
-  <PropertyGroup>
-    <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
-  </PropertyGroup>
-
-  <!-- Allow SourceLink to work for strongly types resource files (SR) by embedding generated files into the PDBs -->
-  <PropertyGroup>
-    <EmbedUntrackedSources>true</EmbedUntrackedSources>
-  </PropertyGroup>
-
-  <!-- For the purposes of generating code coverage as part of the build -->
-  <PropertyGroup Condition="'$(Coverage)' == 'true'">
-    <!-- Coverlet's PDB check cannot handle deterministic source paths https://github.com/tonerdo/coverlet/issues/363 -->
-    <DeterministicSourcePaths>false</DeterministicSourcePaths>
-
-    <!-- Note: CoverletOutput references $(TargetDir) so it is set in Directory.Build.targets -->
-
-    <!-- https://github.com/tonerdo/coverlet/issues/618 -->
-    <IncludeTestAssembly>true</IncludeTestAssembly>
-
-    <CollectCoverage Condition="'$(CollectCoverage)' == '' and '$(IsTestProject)' == 'true' and '$(TargetFramework)' != ''">true</CollectCoverage>
-
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Deterministic>true</Deterministic>
+    <RepoRoot>$(MSBuildThisFileDirectory)</RepoRoot>
+    <!-- The assemblies' copyright (AssemblyCopyright) and that of the packages packed by the SDK (the runner). -->
+    <Copyright>Copyright (c) Ice Tea Group LLC</Copyright>
+    <!-- The package readmes link docs/images with relative paths (they show on GitHub wherever the repository is);
+         the copy packed for nuget.org, which needs absolute addresses, points them here. -->
+    <WinFormsNTImagesUrl>https://raw.githubusercontent.com/iceteagroup/WinForms-NT/main/docs/images/</WinFormsNTImagesUrl>
+    <!-- System.Drawing.Managed (SDM): the IceTeaGroup.SystemDrawing-NT package on nuget.org. Never pinned: the newest
+         version, prereleases included (*-*); ResolveSdmVersion (Directory.Build.targets)
+         gives the version the restore resolved. -->
+    <SdmPackageId>IceTeaGroup.SystemDrawing-NT</SdmPackageId>
+    <SdmVersion>*-*</SdmVersion>
     <!--
-      coverlet.msbuild 8.0.0 splits its task assemblies by MSBuild host: under 'dotnet build' (MSBuildRuntimeType ==
-      'Core') it loads tasks\net8.0\coverlet.core.dll, which references System.Runtime, Version=8.0.0.0. The
-      instrumenter copies its tracker type out of that assembly into the assembly under test, so the injected
-      Coverlet.Core.Instrumentation.Tracker.* type carries the same reference. .NET Framework cannot resolve
-      System.Runtime 8.0.0.0, so the tracker's type initializer throws TypeInitializationException at test time.
-      Instrument .NET (Core) targets only.
-
-      Upstream bug: https://github.com/coverlet-coverage/coverlet/issues/1818. Later releases are not yet a way out:
-      8.0.1 reports no .NET Framework coverage at all (coverlet #1842), and 10.0.1 regressed with a different
-      TypeInitializationException on net481 (coverlet #2009). Tracked by https://github.com/dotnet/winforms/issues/15030.
+      Every assembly is public-signed with the key of Microsoft's Windows Forms assemblies (the ECMA key, token
+      b77a5c561934e089), as WPF-NT keeps the key of Microsoft's WPF: System.Windows.Forms has the identity applications were
+      built against, and System.Drawing.Managed (SDM) can give its internals to WinForms-NT (InternalsVisibleTo names the
+      friend's public key). ECMA.PublicKey.snk is that public key; public signing needs no private key. The runtime does not
+      check strong-name signatures, and binding does not compare key tokens (docs/BINARY-COMPAT.md). Libraries compiled
+      against an unsigned WinForms-NT (1.0.0-preview.7 and earlier) must be rebuilt: the compiler matches the key.
     -->
-    <CollectCoverage Condition="'$(TargetFramework)' == 'net481'">false</CollectCoverage>
-
-    <SingleHit>true</SingleHit>
-    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
-    <CoverletOutputFormat>opencover</CoverletOutputFormat>
-    <Include></Include>
-    <Exclude></Exclude>
-    <!-- Exclude anything tagged with ExcludeFromCodeCoverage !!Avoid using this!! -->
-    <ExcludeByAttribute>ExcludeFromCodeCoverage</ExcludeByAttribute>
-    <ExcludeByFile />
+    <SignAssembly>true</SignAssembly>
+    <PublicSign>true</PublicSign>
+    <AssemblyOriginatorKeyFile>$(MSBuildThisFileDirectory)ECMA.PublicKey.snk</AssemblyOriginatorKeyFile>
+    <WinFormsPublicKey>00000000000000000400000000000000</WinFormsPublicKey>
+    <!-- Satellite resource assemblies (Resources/SR.<culture>.resx) are compiled with csc, as dotnet build does, also under
+         Visual Studio's MSBuild: al.exe cannot public-sign and fails with AL1078 on the public-only key. -->
+    <GenerateSatelliteAssembliesForCore>true</GenerateSatelliteAssembliesForCore>
+    <!-- SDM and the copied WinForms sources produce documentation/style warnings we do not act on yet. -->
+    <NoWarn>$(NoWarn);CS1591;CS1573;CS0618;CS0612;SYSLIB5005;SYSLIB5002</NoWarn>
   </PropertyGroup>
-
-  <PropertyGroup>
-    <TestRunnerName>XUnitV3</TestRunnerName>
-  </PropertyGroup>
-
+  <!-- Friend assemblies are signed with the same key (an InternalsVisibleTo item can give another Key). -->
+  <ItemDefinitionGroup>
+    <InternalsVisibleTo>
+      <Key>$(WinFormsPublicKey)</Key>
+    </InternalsVisibleTo>
+  </ItemDefinitionGroup>
 </Project>

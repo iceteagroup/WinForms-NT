@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The WebView2 control of WinForms-NT: source compatible with Microsoft.Web.WebView2.WinForms.WebView2 and the commonly
+    used part of Microsoft.Web.WebView2.Core (CoreWebView2, CoreWebView2Environment, CoreWebView2Settings, event args),
+    with the same namespaces, running on the web engine of each platform (IPlatformWebView: WebView2 on Windows,
+    WKWebView on macOS, WebKitGTK on Linux, the headless engine in tests). An application ports by replacing the
+    Microsoft.Web.WebView2 package reference with a reference to this assembly. No native code. See docs/WEBVIEW2.md.
+  -->
+  <PropertyGroup>
+    <AssemblyName>System.Windows.Forms.WebView2</AssemblyName>
+    <RootNamespace>Microsoft.Web.WebView2</RootNamespace>
+    <ReferencesSdm>true</ReferencesSdm>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NoWarn>$(NoWarn);WFNT0001</NoWarn>
+    <!-- The XML documentation goes into the NuGet package (packaging/WinForms-NT.nuspec). -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../System.Windows.Forms/System.Windows.Forms.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="System.Windows.Forms.Tests" />
+  </ItemGroup>
+
+</Project>

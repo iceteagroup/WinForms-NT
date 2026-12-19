@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The theme builder: a standalone WinForms-NT application that creates and edits theme files (docs/THEMES.md).
+    A theme is a built-in base theme plus overrides (palette, metrics, fonts, animations, parts); every change is
+    applied at once to the whole application, so the preview on the right (and the builder itself) shows it.
+    With WINFORMS_NT_PLATFORM=headless, -shots <folder> renders the builder in a few sample themes (docs/THEME-BUILDER.md).
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <ReferencesSdm>true</ReferencesSdm>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <NoWarn>$(NoWarn);WFNT0001;WFO5001</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/System.Windows.Forms/System.Windows.Forms.csproj" />
+    <!-- Desktop backends: Win32 on Windows, AppKit on macOS, Wayland on a Wayland session (WAYLAND_DISPLAY), X11 with an X display, SDL3 elsewhere. -->
+    <ProjectReference Include="../../src/System.Windows.Forms.Sdl/System.Windows.Forms.Sdl.csproj" />
+    <ProjectReference Include="../../src/System.Windows.Forms.X11/System.Windows.Forms.X11.csproj" />
+    <ProjectReference Include="../../src/System.Windows.Forms.Wayland/System.Windows.Forms.Wayland.csproj" />
+    <ProjectReference Include="../../src/System.Windows.Forms.Win32/System.Windows.Forms.Win32.csproj" />
+    <ProjectReference Include="../../src/System.Windows.Forms.Mac/System.Windows.Forms.Mac.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The line art icons of the theme gallery (dark strokes: adapted in dark themes). -->
+    <Compile Include="../ThemeGallery/Icons.cs" Link="Icons.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="System.Drawing" />
+    <Using Include="System.Windows.Forms" />
+  </ItemGroup>
+
+</Project>

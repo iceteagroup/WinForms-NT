@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "winforms-nt": {
+      "type": "stdio",
+      "command": "winforms-nt",
+      "args": [ "mcp" ]
+    }
+  }
+}

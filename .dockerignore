@@ -1,0 +1,5 @@
+# The build context of deploy/Dockerfile: the sources only.
+.git
+**/bin
+**/obj
+artifacts

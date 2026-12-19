@@ -1,0 +1,74 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Northwind Dashboard sample on Android: the same source files as samples/NorthwindDashboard (all but its desktop
+    Program.cs and Shots.cs) on the System.Windows.Forms.Android backend. Any orientation: the responsive profiles
+    (Phone/Tablet/Default) follow the screen width in dp.
+      dotnet build samples/NorthwindDashboard.Android -p:AndroidSdkDirectory=/opt/android-sdk -p:RuntimeIdentifier=android-x64
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <SupportedOSPlatformVersion>24</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>NorthwindAndroid</AssemblyName>
+    <RootNamespace>NorthwindDashboard</RootNamespace>
+    <ApplicationId>org.winformsnt.northwind</ApplicationId>
+    <ApplicationTitle>Northwind</ApplicationTitle>
+    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>0.1</ApplicationDisplayVersion>
+    <ReferencesSdm>true</ReferencesSdm>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <NoWarn>$(NoWarn);WFNT0001;WFO5001;CA1416;XA1006;CS8632</NoWarn>
+    <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
+  </PropertyGroup>
+  <!--
+    Debug: the JIT, not the Mono interpreter. The Android SDK defaults Debug builds to UseInterpreter=true (for Hot
+    Reload), and the interpreter paints about 4 times slower than the JIT: a tap took seconds on a
+    phone (docs/MOBILE-NATIVE.md, "Debug builds"). The debugger works the same; C# Hot Reload needs the interpreter, so
+    it is unavailable unless the build sets UseInterpreter=true (dotnet build -p:UseInterpreter=true).
+  -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug' and '$(UseInterpreter)' == ''">
+    <UseInterpreter>false</UseInterpreter>
+  </PropertyGroup>
+  <!--
+    Release: every assembly compiled ahead of time with LLVM. The default build precompiles only a startup profile and
+    JIT-compiles the rest at run time, which leaves the drawing engine slow (SDM README, "Android and iOS (Mono)").
+    AOT requires trimming: TrimMode=partial trims only the framework assemblies marked trimmable, not WinForms, SDM or
+    the application, which use reflection.
+  -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <RunAOTCompilation>true</RunAOTCompilation>
+    <AndroidEnableProfiledAot>false</AndroidEnableProfiledAot>
+    <EnableLLVM>true</EnableLLVM>
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>partial</TrimMode>
+    <!-- One ABI (phones are arm64): the AOT compilation runs once per ABI, and all four take many minutes. For an x64
+         emulator: -p:RuntimeIdentifier=android-x64. -->
+    <RuntimeIdentifiers>android-arm64</RuntimeIdentifiers>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/System.Windows.Forms/System.Windows.Forms.csproj" />
+    <ProjectReference Include="../../src/System.Windows.Forms.Android/System.Windows.Forms.Android.csproj" />
+  </ItemGroup>
+
+  <!-- The dashboard sources (not its desktop entry point and screenshot mode). -->
+  <ItemGroup>
+    <Compile Include="../NorthwindDashboard/**/*.cs" Exclude="../NorthwindDashboard/Program.cs;../NorthwindDashboard/Shots.cs;../NorthwindDashboard/bin/**;../NorthwindDashboard/obj/**" LinkBase="Dashboard" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="../NorthwindDashboard/Data/northwind.json" LogicalName="NorthwindDashboard.Data.northwind.json" />
+    <EmbeddedResource Include="../NorthwindDashboard/Data/countries.geojson" LogicalName="NorthwindDashboard.Data.countries.geojson" />
+    <EmbeddedResource Include="../NorthwindDashboard/Data/responsive-profiles.json" LogicalName="NorthwindDashboard.Data.responsive-profiles.json" />
+    <EmbeddedResource Include="../NorthwindDashboard/Themes/northwind.json" LogicalName="NorthwindDashboard.Themes.northwind.json" />
+    <EmbeddedResource Include="../NorthwindDashboard/Themes/northwind-dark.json" LogicalName="NorthwindDashboard.Themes.northwind-dark.json" />
+    <EmbeddedResource Include="../NorthwindDashboard/Assets/**/*.svg" LogicalName="NorthwindDashboard.Assets.%(Filename)%(Extension)" />
+    <!-- Inter 4.1 (SIL OFL 1.1; the files and the license are in samples/NorthwindDashboard.Browser/fonts): registered by
+         Nw at startup, so that the dashboard draws with the font of the live app wherever it runs. -->
+    <EmbeddedResource Include="../NorthwindDashboard.Browser/fonts/Inter-*.ttf" LogicalName="NorthwindDashboard.Fonts.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

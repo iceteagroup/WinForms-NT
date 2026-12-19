@@ -1,0 +1,51 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Every public control and component of WinForms-NT in one window: a TabControl whose pages are built on first
+    selection, with large generated data sets (seeded, so screenshots are stable) and dynamic actions everywhere.
+    The shot option saves a picture of every tab (headless); the smoke option runs the dynamic
+    actions of every tab and exits non-zero on failure.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>AllControls</RootNamespace>
+    <ReferencesSdm>true</ReferencesSdm>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NoWarn>$(NoWarn);WFNT0001;WFO5001;CA1416</NoWarn>
+  </PropertyGroup>
+
+  <!-- The sample has its own "shot" option: the script options WinForms-NT reads from every application's command
+       line (docs/RUNNER.md) are turned off. -->
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.Windows.Forms.Scripts.IsSupported" Value="false" Trim="true" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/System.Windows.Forms/System.Windows.Forms.csproj" />
+    <!-- The type editors of the PropertyGrid (the Binding page). -->
+    <ProjectReference Include="../../src/System.Windows.Forms.Design/System.Windows.Forms.Design.csproj" />
+    <!-- The WebView2 control (Microsoft.Web.WebView2.WinForms), on the web engines below. -->
+    <ProjectReference Include="../../src/System.Windows.Forms.WebView2/System.Windows.Forms.WebView2.csproj" />
+    <!-- Desktop backends: Win32 on Windows, AppKit on macOS, Wayland on a Wayland session (WAYLAND_DISPLAY), X11 with an X display, SDL3 elsewhere (WINFORMS_NT_PLATFORM=win32|mac|wayland|x11|sdl|headless overrides the choice). -->
+    <ProjectReference Include="../../src/System.Windows.Forms.Sdl/System.Windows.Forms.Sdl.csproj" />
+    <ProjectReference Include="../../src/System.Windows.Forms.X11/System.Windows.Forms.X11.csproj" />
+    <ProjectReference Include="../../src/System.Windows.Forms.Wayland/System.Windows.Forms.Wayland.csproj" />
+    <ProjectReference Include="../../src/System.Windows.Forms.Win32/System.Windows.Forms.Win32.csproj" />
+    <ProjectReference Include="../../src/System.Windows.Forms.Mac/System.Windows.Forms.Mac.csproj" />
+    <!-- The web engine hosts of WebBrowser and WebView2 (each only runs on its platform). -->
+    <ProjectReference Include="../../src/System.Windows.Forms.WebView.Windows/System.Windows.Forms.WebView.Windows.csproj" />
+    <ProjectReference Include="../../src/System.Windows.Forms.WebView.Mac/System.Windows.Forms.WebView.Mac.csproj" />
+    <ProjectReference Include="../../src/System.Windows.Forms.WebView.Linux/System.Windows.Forms.WebView.Linux.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The generated clips of the media page (SMPTE bars, a tone; docs/MEDIA.md). -->
+    <None Include="../Media/*" Link="Media/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="System.Drawing" />
+    <Using Include="System.Windows.Forms" />
+  </ItemGroup>
+
+</Project>

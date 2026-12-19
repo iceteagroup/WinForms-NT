@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+
+  <!--
+    The Gallery's main form in a web page, as WebAssembly (docs/WASM.md). Needs the wasm-tools workload:
+      dotnet publish samples/Gallery.Browser -c Release                            # compiled ahead of time (AOT)
+      dotnet publish samples/Gallery.Browser -c Release -p:RunAOTCompilation=false # the interpreter
+    then serve bin/Release/net10.0/publish/wwwroot (tools/browser/serve.py) and open it in a browser with JavaScript
+    Promise Integration (Chrome and Edge 137+, Firefox 139+).
+  -->
+  <PropertyGroup>
+    <AssemblyName>GalleryBrowser</AssemblyName>
+    <RootNamespace>GalleryBrowser</RootNamespace>
+    <ReferencesSdm>true</ReferencesSdm>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NoWarn>$(NoWarn);WFNT0001;WFO5001;CA1416</NoWarn>
+  </PropertyGroup>
+
+  <Import Project="../Browser.Common.props" />
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/System.Windows.Forms/System.Windows.Forms.csproj" />
+    <ProjectReference Include="../../src/System.Windows.Forms.Browser/System.Windows.Forms.Browser.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The Gallery's forms (not its desktop Main, smoke runs and screenshots). -->
+    <Compile Include="../Gallery/MainForm.cs;../Gallery/CustomTitleBarDemo.cs;../Gallery/MdiDemo.cs;../Gallery/MediaDemo.cs;../Gallery/RichTextDemo.cs" LinkBase="Gallery" />
+    <Compile Include="../Gallery.Android/AnimationsPage.cs" Link="Gallery/AnimationsPage.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="System.Drawing" />
+    <Using Include="System.Windows.Forms" />
+  </ItemGroup>
+
+  <Import Project="../../src/System.Windows.Forms.Browser/build/System.Windows.Forms.Browser.targets" />
+
+</Project>

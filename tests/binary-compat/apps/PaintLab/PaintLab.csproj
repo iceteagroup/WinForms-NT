@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Owner-drawn controls and GDI+ drawing: paths, brushes, pens, transforms, text, images, regions, printing. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Product>PaintLab</Product>
+  </PropertyGroup>
+
+</Project>

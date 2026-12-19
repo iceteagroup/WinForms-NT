@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+
+  <!--
+    AllControls (every public control and component of WinForms-NT) in a web page, as WebAssembly: the stress test of
+    the browser backend (docs/WASM.md). Same build as samples/Gallery.Browser:
+      dotnet publish samples/AllControls.Browser -c Release [-p:RunAOTCompilation=false]
+    Page options (query string): ?tab=n, ?smoke (the dynamic actions of every tab), ?tour (every tab in turn).
+  -->
+  <PropertyGroup>
+    <AssemblyName>AllControlsBrowser</AssemblyName>
+    <RootNamespace>AllControlsBrowser</RootNamespace>
+    <StartupObject>AllControlsBrowser.BrowserProgram</StartupObject>
+    <ReferencesSdm>true</ReferencesSdm>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NoWarn>$(NoWarn);WFNT0001;WFO5001;CA1416</NoWarn>
+  </PropertyGroup>
+
+  <Import Project="../Browser.Common.props" />
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/System.Windows.Forms/System.Windows.Forms.csproj" />
+    <!-- The type editors of the PropertyGrid (the Binding page). -->
+    <ProjectReference Include="../../src/System.Windows.Forms.Design/System.Windows.Forms.Design.csproj" />
+    <ProjectReference Include="../../src/System.Windows.Forms.WebView2/System.Windows.Forms.WebView2.csproj" />
+    <ProjectReference Include="../../src/System.Windows.Forms.Browser/System.Windows.Forms.Browser.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="../AllControls/**/*.cs" Exclude="../AllControls/obj/**;../AllControls/bin/**" LinkBase="AllControls" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="System.Drawing" />
+    <Using Include="System.Windows.Forms" />
+  </ItemGroup>
+
+  <Import Project="../../src/System.Windows.Forms.Browser/build/System.Windows.Forms.Browser.targets" />
+
+</Project>

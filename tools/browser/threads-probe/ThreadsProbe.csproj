@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+
+  <!--
+    The other threading model of docs/WASM.md ("Threading"), probed without WinForms: .NET's multithreaded WebAssembly
+    runtime (WasmEnableThreads, the wasm-experimental workload), where Main runs on a worker (the "deputy" thread) and
+    can block. Checks whether a message loop blocked on that thread still receives the page's events, and what a
+    synchronous call to the page's JavaScript (a present) costs from there.
+      dotnet workload install wasm-experimental
+      dotnet publish tools/browser/threads-probe -c Release -o /tmp/probe
+      tools/browser/serve.py /tmp/probe/wwwroot 8310 (with the isolate option, in the background)
+      node tools/browser/run.js http://127.0.0.1:8310/ (wait for PROBE-DONE)
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <WasmEnableThreads>true</WasmEnableThreads>
+    <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <StaticWebAssetFingerprintPattern Include="JS" Pattern="*.js" Expression="#[.{fingerprint}]!" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="labelName.Text" xml:space="preserve">
+    <value>Kunden&amp;name:</value>
+  </data>
+  <data name="textName.Location" type="System.Drawing.Point, System.Drawing">
+    <value>130, 12</value>
+  </data>
+  <data name="textName.Size" type="System.Drawing.Size, System.Drawing">
+    <value>318, 23</value>
+  </data>
+  <data name="checkNewsletter.Location" type="System.Drawing.Point, System.Drawing">
+    <value>130, 44</value>
+  </data>
+  <data name="checkNewsletter.Text" xml:space="preserve">
+    <value>&amp;Newsletter abonnieren</value>
+  </data>
+  <data name="groupPayment.Size" type="System.Drawing.Size, System.Drawing">
+    <value>436, 80</value>
+  </data>
+  <data name="groupPayment.Text" xml:space="preserve">
+    <value>Zahlungsart</value>
+  </data>
+  <data name="radioInvoice.Text" xml:space="preserve">
+    <value>Auf &amp;Rechnung</value>
+  </data>
+  <data name="radioCard.Text" xml:space="preserve">
+    <value>&amp;Kreditkarte</value>
+  </data>
+  <data name="buttonOK.Location" type="System.Drawing.Point, System.Drawing">
+    <value>262, 170</value>
+  </data>
+  <data name="buttonOK.Size" type="System.Drawing.Size, System.Drawing">
+    <value>90, 26</value>
+  </data>
+  <data name="buttonCancel.Location" type="System.Drawing.Point, System.Drawing">
+    <value>358, 170</value>
+  </data>
+  <data name="buttonCancel.Size" type="System.Drawing.Size, System.Drawing">
+    <value>90, 26</value>
+  </data>
+  <data name="buttonCancel.Text" xml:space="preserve">
+    <value>Abbrechen</value>
+  </data>
+  <data name="$this.ClientSize" type="System.Drawing.Size, System.Drawing">
+    <value>460, 208</value>
+  </data>
+  <data name="$this.Text" xml:space="preserve">
+    <value>Kunde</value>
+  </data>
+</root>

@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The native Wayland platform of WinForms-NT (docs/ARCHITECTURE.md, "Wayland backend"): xdg-shell toplevels and popups
+    (client-side decorations: WinForms-NT draws its own chrome), wl_shm double buffers in memfds with damage and frame
+    callbacks, integer buffer scales or fractional scales through wp_fractional_scale_v1 and wp_viewporter, the seat's
+    pointer (smooth scrolling) and keyboard (libxkbcommon keymaps, compose and repeat), zwp_text_input_v3 compositions,
+    cursor shapes (wp_cursor_shape_v1, else libwayland-cursor), the wl_data_device clipboard (text), wl_output and
+    xdg-output screens, and the desktop portal's color scheme. libwayland-client, libwayland-cursor and libxkbcommon are
+    loaded at run time through source-generated LibraryImports, and the protocols are described by hand (no scanner):
+    the assembly loads where Wayland is missing (NTPlatform then falls back to X11 or SDL3).
+  -->
+  <PropertyGroup>
+    <AssemblyName>System.Windows.Forms.Wayland</AssemblyName>
+    <RootNamespace>System.Windows.Forms.Platform.Wayland</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ReferencesSdm>true</ReferencesSdm>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NoWarn>$(NoWarn);WFNT0001;CA1416;CA2020</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../System.Windows.Forms/System.Windows.Forms.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The keysym tables of the X11 backend (pure): Wayland keymaps are XKB keymaps with the same keysyms and keycodes.
+         Its few Xlib mask constants come from Shared/X11InputMasks.cs. -->
+    <Compile Include="../System.Windows.Forms.X11/X11Input.cs" Link="Shared/X11Input.cs" />
+    <!-- The MIME types of the clipboard (pure), shared with the SDL3 and X11 backends. -->
+    <Compile Include="../System.Windows.Forms.Sdl/SdlDataFormats.cs" Link="Shared/SdlDataFormats.cs" />
+    <!-- The pure helpers of XDND (key states, the effect a modifier proposes), shared with the SDL3 and X11 backends. -->
+    <Compile Include="../System.Windows.Forms.Sdl/Xdnd.cs" Link="Shared/Xdnd.cs" />
+    <!-- The AT-SPI2 bridge (screen readers), its managed D-Bus client and the GStreamer media backend, shared with the
+         X11 and SDL3 backends. Tests reach this assembly's copies through the "WaylandBackend" extern alias. -->
+    <Compile Include="../Shared/Linux/**/*.cs" LinkBase="Linux" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="System.Windows.Forms.Tests" />
+  </ItemGroup>
+
+</Project>

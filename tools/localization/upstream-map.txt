@@ -1,0 +1,16 @@
+# WinForms-NT strings whose text comes from a form of dotnet/winforms (its .resx and xlf translations): the
+# translations are taken from that form's xlf file. Format: SRName = xlf base name # trans-unit id.
+# SR names PrintPreviewDialog_<id>_<property> map to PrintPreviewDialog # <id>.<property> without being listed.
+NTMdiWindowDialog_OK = mdiwindowdialog # okButton.Text
+NTMdiWindowDialog_Cancel = mdiwindowdialog # cancelButton.Text
+NTMdiWindowDialog_Title = mdiwindowdialog # $this.Text
+NTCollectionEditor_Add = CollectionEditor # addButton.Text
+NTCollectionEditor_Remove = CollectionEditor # removeButton.Text
+NTCollectionEditor_MoveUp = CollectionEditor # upButton.AccessibleName
+NTCollectionEditor_MoveDown = CollectionEditor # downButton.AccessibleName
+NTCollectionEditor_OK = CollectionEditor # okButton.Text
+NTCollectionEditor_Cancel = CollectionEditor # cancelButton.Text
+NTStringCollectionEditor_Title = StringCollectionEditor # $this.Text
+NTStringCollectionEditor_Instruction = StringCollectionEditor # instruction.Text
+NTStringCollectionEditor_OK = StringCollectionEditor # okButton.Text
+NTStringCollectionEditor_Cancel = StringCollectionEditor # cancelButton.Text

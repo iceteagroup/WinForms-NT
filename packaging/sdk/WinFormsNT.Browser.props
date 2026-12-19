@@ -1,0 +1,53 @@
+<!-- Copyright (c) Ice Tea Group LLC. Licensed under the MIT license. -->
+<Project>
+  <!--
+    The WinForms-NT project SDK for a web page (docs/WASM.md, docs/PACKAGING.md "Browser"): imported by Sdk.targets when
+    the project's RuntimeIdentifier is browser-wasm,
+
+      <Project Sdk="IceTeaGroup.WinForms-NT/<version>">
+        <PropertyGroup>
+          <OutputType>WinExe</OutputType>
+          <TargetFramework>net10.0</TargetFramework>
+          <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>     (or: dotnet publish -r browser-wasm)
+        </PropertyGroup>
+      </Project>
+
+    before Microsoft.NET.Sdk's targets. The project then builds as a Microsoft.NET.Sdk.WebAssembly application: that
+    SDK's props are imported here (after the project's own properties), its targets after Microsoft.NET.Sdk's. The
+    browser backend links its native wait into dotnet.native.wasm: the wasm-tools workload is needed, also for the
+    interpreter (docs/WASM.md).
+  -->
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk.WebAssembly" />
+
+  <PropertyGroup>
+    <!-- A web page is a console-style executable to the WebAssembly SDK. -->
+    <OutputType>Exe</OutputType>
+    <AllowUnsafeBlocks Condition="'$(AllowUnsafeBlocks)' == ''">true</AllowUnsafeBlocks>
+    <SatelliteResourceLanguages Condition="'$(SatelliteResourceLanguages)' == ''">en</SatelliteResourceLanguages>
+    <!-- index.html's import map and preload link are filled in by the WebAssembly SDK. -->
+    <OverrideHtmlAssetPlaceholders Condition="'$(OverrideHtmlAssetPlaceholders)' == ''">true</OverrideHtmlAssetPlaceholders>
+    <!--
+      Trimming as in the browser samples: only the framework is trimmed (TrimMode partial); WinForms-NT and System.Drawing.Managed
+      find what they run by reflection (designers' code, type converters, data binding, themes), so they and the
+      application stay whole. Microsoft's Windows Forms SDK turns data binding and other features off in trimmed
+      applications (feature switches): WinForms-NT does not.
+    -->
+    <TrimMode Condition="'$(TrimMode)' == ''">partial</TrimMode>
+    <SuppressTrimAnalysisWarnings Condition="'$(SuppressTrimAnalysisWarnings)' == ''">true</SuppressTrimAnalysisWarnings>
+    <NoWarn>$(NoWarn);IL2026;IL2104;IL2072;IL2075;IL2067;IL2070;IL3000;CA1416</NoWarn>
+    <!-- Fonts are served as files: precompressed too (the SDK's default patterns have *.otf but not *.ttf). -->
+    <CompressionIncludePatterns>$(CompressionIncludePatterns);**/*.ttf</CompressionIncludePatterns>
+    <!--
+      The entry point. A desktop Main (ApplicationConfiguration.Initialize(); Application.Run(new Form1());) has to run
+      inside the WinForms loop of the page: unless WinFormsNTBrowserGenerateMain=false, the SDK generates the page's
+      entry point (WinFormsNTBrowserProgram, WinFormsNT.Browser.targets), which loads the fonts and runs the
+      application's own Main there, so the project of a desktop application runs in the page as it is. A Main that
+      returns a Task (await Application.RunAsync(...)) runs in every browser; a blocking one (Application.Run) needs
+      JavaScript Promise Integration (Chrome and Edge 137 and later). A StartupObject of the project is a Main written
+      for the page (it calls BrowserApplication itself): then nothing is generated unless WinFormsNTBrowserGenerateMain=true.
+    -->
+    <WinFormsNTBrowserGenerateMain Condition="'$(WinFormsNTBrowserGenerateMain)' == '' And '$(StartupObject)' == ''">true</WinFormsNTBrowserGenerateMain>
+    <_WinFormsNTBrowserUserMain Condition="'$(WinFormsNTBrowserGenerateMain)' == 'true'">$(StartupObject)</_WinFormsNTBrowserUserMain>
+    <StartupObject Condition="'$(WinFormsNTBrowserGenerateMain)' == 'true'">WinFormsNTBrowserProgram</StartupObject>
+  </PropertyGroup>
+</Project>

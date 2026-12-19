@@ -1,0 +1,72 @@
+# CustomerDesk (C#, net8.0-windows, designer-style): run by tests/binary-compat/run.sh through winforms-nt --script.
+# $OUT is replaced by the screenshot folder.
+
+# The form loaded: resources, settings, the CSV bound to the grid through the BindingSource.
+expect-title CustomerDesk - Alfreds Futterkiste
+expect customerGrid Rows.Count 12
+expect countLabel Text 12 customers
+expect-text notesBox Company (applicationSettings): Fabrikam Imports
+expect-text notesBox Icon resource: 32x32
+# The ImageList's ImageStream: a BinaryFormatter stream in the .resx, read without BinaryFormatter on .NET 9+.
+expect-text notesBox Image list: 5 images of 16x16, keys gold.png platinum.png silver.png bronze.png all.png
+expect-text notesBox Executable: CustomerDesk.exe; product CustomerDesk 1.2.0
+shot $OUT/customerdesk-main.png
+
+# Simple bindings: the details tab edits the current customer; the grid and the title follow.
+select tabControl 1
+expect-text nameBox Alfreds Futterkiste
+expect tierCombo Text Gold
+# A point of a control (click-at): the arrow of the tier box opens its list; Escape closes it unchanged.
+click-at tierCombo -8 10
+expect tierCombo DroppedDown True
+key Escape
+expect tierCombo DroppedDown False
+expect activeCheck Checked True
+set nameBox Alfreds Futterkiste GmbH
+click activeCheck
+expect activeCheck Checked False
+shot $OUT/customerdesk-details.png
+select tabControl 0
+expect customerGrid Rows.0.Cells.1.Value Alfreds Futterkiste GmbH
+expect customerGrid Rows.0.Cells.6.Value False
+
+# The tool strip text box filters the list.
+set filterBox ber
+expect customerGrid Rows.Count 3
+set filterBox ""
+expect customerGrid Rows.Count 12
+
+# Menus and modal dialogs.
+menu File
+shot $OUT/customerdesk-menu.png
+menu Help > About CustomerDesk
+expect-form AboutForm
+expect-text versionLabel Drawing: System.Drawing.Managed
+shot $OUT/customerdesk-about.png
+click okButton
+expect-no-form AboutForm
+
+menu Edit > Preferences
+expect-form PreferencesForm
+wait 300
+shot $OUT/customerdesk-preferences.png
+click cancelButton
+expect-no-form PreferencesForm
+
+menu File > Open
+expect-form Open a customer list
+wait 300
+shot $OUT/customerdesk-open.png
+key Escape
+expect-no-form Open a customer list
+
+menu Edit > Accent color
+wait 300
+shot $OUT/customerdesk-color.png
+key Escape
+
+# A new row through the tool strip button.
+click addButton
+expect customerGrid Rows.Count 13
+expect-text nameBox New customer
+menu File > Exit

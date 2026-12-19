@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The macOS web engine host of WinForms-NT: WKWebView (WebKit.framework, part of the OS) through a small hand-written
+    Objective-C runtime binding (objc_msgSend function pointers, run-time delegate classes, blocks). The target framework
+    stays net10.0 (no net10.0-macos workload): it builds on every OS and only runs on macOS. Loaded by the SDL platform
+    (SdlPlatform.CreateWebView) when present next to the application; the core assembly never references it.
+  -->
+  <PropertyGroup>
+    <AssemblyName>System.Windows.Forms.WebView.Mac</AssemblyName>
+    <RootNamespace>System.Windows.Forms.Platform.Cocoa</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ReferencesSdm>true</ReferencesSdm>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NoWarn>$(NoWarn);WFNT0001;CA1416</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../System.Windows.Forms/System.Windows.Forms.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="System.Windows.Forms.Tests" />
+    <!-- The native macOS backend uses the Objective-C runtime binding of this assembly. -->
+    <InternalsVisibleTo Include="System.Windows.Forms.Mac" />
+    <InternalsVisibleTo Include="MacSmoke" />
+  </ItemGroup>
+
+</Project>

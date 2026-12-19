@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- OxyPlot.WindowsForms (PlotView, drawn with System.Drawing) on WinForms-NT: the submodule's
+       Source/OxyPlot.WindowsForms, unchanged. Its own project targets net*-windows with UseWindowsForms; here it
+       compiles against WinForms-NT and System.Drawing.Managed. -->
+  <Import Project="../../OxyPlot.Sources.props" />
+
+  <PropertyGroup>
+    <AssemblyName>OxyPlot.WindowsForms</AssemblyName>
+    <RootNamespace>OxyPlot.WindowsForms</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <ReferencesSdm>true</ReferencesSdm>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(OxyPlotSource)OxyPlot.WindowsForms/**/*.cs" Exclude="$(OxyPlotSource)OxyPlot.WindowsForms/bin/**;$(OxyPlotSource)OxyPlot.WindowsForms/obj/**" LinkBase="OxyPlot.WindowsForms" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../OxyPlot/OxyPlot.csproj" />
+    <ProjectReference Include="../../../../src/System.Windows.Forms/System.Windows.Forms.csproj" />
+  </ItemGroup>
+
+</Project>

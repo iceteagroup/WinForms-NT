@@ -1,0 +1,29 @@
+<!-- Copyright (c) Ice Tea Group LLC. Licensed under the MIT license. -->
+<Project>
+  <!--
+    WinForms-NT as an MSBuild project SDK (docs/PACKAGING.md, "Project SDK"):
+
+      <Project Sdk="IceTeaGroup.WinForms-NT/<version>">           (or <Project Sdk="IceTeaGroup.WinForms-NT"> with the version in global.json "msbuild-sdks")
+        <PropertyGroup>
+          <OutputType>WinExe</OutputType>
+          <TargetFramework>net10.0</TargetFramework>  (net10.0-android, net10.0-ios on mobile)
+          <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>  (optional: the application as a web page)
+        </PropertyGroup>
+      </Project>
+
+    It is Microsoft.NET.Sdk plus what Microsoft.NET.Sdk with UseWindowsForms gives on Windows, without Windows: the
+    WinForms-NT package (an implicit PackageReference to this package, see Sdk.targets), the global usings
+    System.Drawing and System.Windows.Forms, and ApplicationConfiguration.Initialize() generated from the Application*
+    properties. With the RuntimeIdentifier browser-wasm the project builds as a Microsoft.NET.Sdk.WebAssembly application
+    (WinFormsNT.Browser.props and .targets).
+  -->
+  <PropertyGroup>
+    <UsingWinFormsNTSdk>true</UsingWinFormsNTSdk>
+    <_WinFormsNTSdkDir>$(MSBuildThisFileDirectory)</_WinFormsNTSdkDir>
+  </PropertyGroup>
+
+  <!-- The version of this package (WinFormsNTSdkVersion), written when it was packed (packaging/WinForms-NT.Package.csproj). -->
+  <Import Project="$(MSBuildThisFileDirectory)WinFormsNT.Version.props" />
+
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+</Project>

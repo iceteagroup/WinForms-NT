@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+
+  <!--
+    The Northwind Dashboard in a web page, as WebAssembly (docs/WASM.md): the same source files as
+    samples/NorthwindDashboard (all but its desktop Program.cs and Shots.cs), its data, themes and icons embedded, on the browser
+    backend. Same build as samples/Gallery.Browser:
+      dotnet publish samples/NorthwindDashboard.Browser -c Release [-p:RunAOTCompilation=false]
+    Page options (query string): ?view=Sales, ?theme=dark|light|<theme name>, ?tour (every view in turn),
+    ?bench (scroll frame times), ?dialog (opens the order dialog of the last order over the Orders view),
+    ?still (no animations, for screenshots).
+  -->
+  <PropertyGroup>
+    <AssemblyName>NorthwindBrowser</AssemblyName>
+    <RootNamespace>NorthwindDashboard</RootNamespace>
+    <StartupObject>NorthwindDashboard.BrowserProgram</StartupObject>
+    <ReferencesSdm>true</ReferencesSdm>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <NoWarn>$(NoWarn);WFNT0001;WFO5001;CA1416</NoWarn>
+  </PropertyGroup>
+
+  <Import Project="../Browser.Common.props" />
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/System.Windows.Forms/System.Windows.Forms.csproj" />
+    <ProjectReference Include="../../src/System.Windows.Forms.Browser/System.Windows.Forms.Browser.csproj" />
+  </ItemGroup>
+
+  <!-- The dashboard sources (not its desktop entry point and screenshot mode). -->
+  <ItemGroup>
+    <Compile Include="../NorthwindDashboard/**/*.cs" Exclude="../NorthwindDashboard/Program.cs;../NorthwindDashboard/Shots.cs;../NorthwindDashboard/bin/**;../NorthwindDashboard/obj/**" LinkBase="Dashboard" />
+  </ItemGroup>
+
+  <!-- Northwind data, country outlines, the themes and the icons: embedded, as in the desktop and mobile builds. -->
+  <ItemGroup>
+    <EmbeddedResource Include="../NorthwindDashboard/Data/northwind.json" LogicalName="NorthwindDashboard.Data.northwind.json" />
+    <EmbeddedResource Include="../NorthwindDashboard/Data/countries.geojson" LogicalName="NorthwindDashboard.Data.countries.geojson" />
+    <EmbeddedResource Include="../NorthwindDashboard/Data/responsive-profiles.json" LogicalName="NorthwindDashboard.Data.responsive-profiles.json" />
+    <EmbeddedResource Include="../NorthwindDashboard/Themes/northwind.json" LogicalName="NorthwindDashboard.Themes.northwind.json" />
+    <EmbeddedResource Include="../NorthwindDashboard/Themes/northwind-dark.json" LogicalName="NorthwindDashboard.Themes.northwind-dark.json" />
+    <EmbeddedResource Include="../NorthwindDashboard/Assets/**/*.svg" LogicalName="NorthwindDashboard.Assets.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!-- Inter 4.1 (SIL OFL 1.1, rsms/inter), the font of the live app: Regular, SemiBold and Bold, the weights Nw.Font asks
+       for (400, 600, 700), served with the page next to DejaVu Sans and loaded by BrowserProgram before the app starts. -->
+  <ItemGroup>
+    <Content Include="fonts/*.ttf;fonts/Inter-LICENSE.txt" Link="wwwroot/fonts/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <Import Project="../../src/System.Windows.Forms.Browser/build/System.Windows.Forms.Browser.targets" />
+
+</Project>

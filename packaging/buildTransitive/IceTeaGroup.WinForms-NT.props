@@ -1,0 +1,38 @@
+<Project>
+  <!--
+    Android Debug builds: the JIT instead of the Mono interpreter. The Android SDK sets UseInterpreter=true by default in
+    Debug (C# Hot Reload needs it), and under the interpreter the managed drawing engine (System.Drawing.Managed) and the
+    controls run several times slower than under the JIT: a tap took seconds on a phone. This file is imported before the
+    project file and the SDK defaults, so the application decides: set UseInterpreter=true in the project (or pass
+    -p:UseInterpreter=true) to get the interpreter and Hot Reload back; WinFormsNTKeepInterpreter=true leaves the SDK
+    default alone. iOS and the desktop never enable the interpreter by default: false changes nothing there.
+    See docs/MOBILE-NATIVE.md, "Debug builds".
+  -->
+  <PropertyGroup Condition="'$(UseInterpreter)' == '' and '$(AndroidUseInterpreter)' == '' and '$(WinFormsNTKeepInterpreter)' != 'true'">
+    <UseInterpreter>false</UseInterpreter>
+  </PropertyGroup>
+
+  <!--
+    The project capability WinFormsNT: Visual Studio's project system gives it to every project that references the
+    package (directly, through Directory.Build.props or central versions, or transitively). IDE extensions query it to
+    know a winforms-nt project, whose forms open in the WinForms NT designer, from a Microsoft Windows Forms project
+    (UseWindowsForms adds the capability WindowsForms instead).
+  -->
+  <ItemGroup>
+    <ProjectCapability Include="WinFormsNT" />
+  </ItemGroup>
+
+  <!--
+    ApplicationConfiguration.Initialize() (the Main of `dotnet new winforms` projects): the package's source generator
+    (analyzers/dotnet/cs/System.Windows.Forms.NT.Analyzers.dll) reads the properties Microsoft's Windows Forms SDK
+    documents for it (docs/PACKAGING.md, "Project SDK").
+  -->
+  <ItemGroup>
+    <CompilerVisibleProperty Include="ApplicationDefaultFont" />
+    <CompilerVisibleProperty Include="ApplicationHighDpiMode" />
+    <CompilerVisibleProperty Include="ApplicationUseCompatibleTextRendering" />
+    <CompilerVisibleProperty Include="ApplicationVisualStyles" />
+    <!-- Android builds an application's code as a library: the generator knows it is an application by this. -->
+    <CompilerVisibleProperty Include="AndroidApplication" />
+  </ItemGroup>
+</Project>

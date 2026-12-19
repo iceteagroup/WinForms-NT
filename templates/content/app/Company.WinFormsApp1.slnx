@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Company.WinFormsApp1/Company.WinFormsApp1.csproj" />
+  <Project Path="Company.WinFormsApp1.Browser/Company.WinFormsApp1.Browser.csproj" />
+</Solution>

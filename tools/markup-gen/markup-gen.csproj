@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Writes src/System.Windows.Forms/Markup/Generated: the fluent markup setters, collection adders and event
+       helpers of every public control and component (docs/MARKUP.md, "Generated methods").
+       Run: dotnet run (project tools/markup-gen). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <ReferencesSdm>true</ReferencesSdm>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NoWarn>$(NoWarn);WFNT0001;WFO5001</NoWarn>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/System.Windows.Forms/System.Windows.Forms.csproj" />
+  </ItemGroup>
+
+</Project>

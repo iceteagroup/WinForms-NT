@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    An application built on WinForms-NT (net10.0, against src/ like the samples), for tests/binary-compat/run.sh:
+    winforms-nt run starts it as its own process with its own WinForms-NT, and WinForms-NT itself runs the script
+    options passed on its command line (docs/RUNNER.md, "Applications built on WinForms-NT"). Headless only: it
+    references no backend.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <ReferencesSdm>true</ReferencesSdm>
+    <NoWarn>$(NoWarn);WFNT0001;WFO5001</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../../../src/System.Windows.Forms/System.Windows.Forms.csproj" />
+  </ItemGroup>
+
+</Project>

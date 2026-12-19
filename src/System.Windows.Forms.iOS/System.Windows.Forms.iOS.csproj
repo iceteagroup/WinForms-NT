@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The iOS backend of WinForms-NT: an application delegate (WinFormsApplicationDelegate) that hosts the forms of the
+    application in one UIView, renders them at the screen scale, and turns touch, the on-screen keyboard and the UIKit
+    lifecycle into WinForms input. See docs/ARCHITECTURE.md (iOS). Needs macOS with Xcode and the ios workload:
+      dotnet workload install ios
+      dotnet build src/System.Windows.Forms.iOS
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-ios</TargetFramework>
+    <SupportedOSPlatformVersion>15.0</SupportedOSPlatformVersion>
+    <AssemblyName>System.Windows.Forms.iOS</AssemblyName>
+    <RootNamespace>System.Windows.Forms.Platform.iOS</RootNamespace>
+    <ReferencesSdm>true</ReferencesSdm>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);WFNT0001;WFO5001;CA1416;CA1422;CA1418</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../System.Windows.Forms/System.Windows.Forms.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Audio and video through AVFoundation, shared with the macOS backend (docs/MEDIA.md). -->
+    <Compile Include="../Shared/Apple/**/*.cs" LinkBase="Apple" />
+  </ItemGroup>
+
+</Project>

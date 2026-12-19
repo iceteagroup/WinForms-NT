@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Drives the native macOS backend on a real Mac (CI: .github/workflows/mac.yml): a form receives AppKit mouse and key
+    events posted to the application, text through NSTextInputClient, and is moved, resized, maximized and minimized;
+    the clipboard and a popup are checked. Prints PASS/FAIL lines; the exit code is the number of failures.
+      dotnet run -project tools/mac-smoke [screenshot.png]
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>MacSmoke</AssemblyName>
+    <RootNamespace>MacSmoke</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ReferencesSdm>true</ReferencesSdm>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NoWarn>$(NoWarn);WFNT0001;WFO5001;CA1416</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/System.Windows.Forms/System.Windows.Forms.csproj" />
+    <ProjectReference Include="../../src/System.Windows.Forms.Mac/System.Windows.Forms.Mac.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,13 @@
+Id,Name,City,Country,Since,Credit,Active,Tier
+1,Alfreds Futterkiste,Berlin,Germany,2015-03-12,12500.50,true,Gold
+2,Ana Trujillo Emparedados,Mexico D.F.,Mexico,2017-11-02,3400.00,true,Silver
+3,Around the Horn,London,United Kingdom,2012-07-21,8800.75,true,Gold
+4,Berglunds snabbkop,Lulea,Sweden,2019-01-15,950.00,false,Bronze
+5,Blauer See Delikatessen,Mannheim,Germany,2020-09-30,4100.20,true,Silver
+6,Bon app',Marseille,France,2014-05-05,15200.00,true,Platinum
+7,Bottom-Dollar Markets,Tsawassen,Canada,2018-12-24,2750.10,false,Bronze
+8,Cactus Comidas para llevar,Buenos Aires,Argentina,2021-02-11,610.00,true,Bronze
+9,Chop-suey Chinese,Bern,Switzerland,2016-08-19,7300.00,true,Silver
+10,Ernst Handel,Graz,Austria,2011-10-03,22100.90,true,Platinum
+11,Folk och fa HB,Bracke,Sweden,2013-04-27,5400.00,true,Silver
+12,Great Lakes Food Market,Eugene,United States,2022-06-14,1250.00,true,Bronze

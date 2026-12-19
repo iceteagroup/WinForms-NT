@@ -1,0 +1,20 @@
+<Project>
+  <!--
+    Imported by a WinForms-NT application for the browser (Microsoft.NET.Sdk.WebAssembly), docs/WASM.md:
+    - links native/wfnt_browser.c and the Emscripten library wfnt_browser.lib.js into dotnet.native.wasm (the wait that
+      suspends the WebAssembly stack, JSPI): a native build, so the wasm-tools workload is needed (also without AOT);
+    - adds winforms-nt.js to the application's wwwroot.
+  -->
+  <PropertyGroup>
+    <WinFormsNTBrowserDir>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../'))</WinFormsNTBrowserDir>
+    <WasmBuildNative>true</WasmBuildNative>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- WinForms-NT serializes with reflection (the web browser's DOM bridge, themes); the WebAssembly SDK turns it off. -->
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+    <EmccExtraLDFlags>$(EmccExtraLDFlags) --js-library &quot;$(WinFormsNTBrowserDir)native/wfnt_browser.lib.js&quot;</EmccExtraLDFlags>
+  </PropertyGroup>
+  <ItemGroup>
+    <NativeFileReference Include="$(WinFormsNTBrowserDir)native/wfnt_browser.c" />
+    <Content Include="$(WinFormsNTBrowserDir)wwwroot/winforms-nt.js" Link="wwwroot/winforms-nt.js" />
+  </ItemGroup>
+</Project>

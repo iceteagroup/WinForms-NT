@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Loads, measures and draws every installed font family with System.Drawing.Managed, printing each name first, so a
+       font that crashes the process (CI: Windows) is named in the log. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <ReferencesSdm>true</ReferencesSdm>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+</Project>

@@ -1,0 +1,58 @@
+<!-- Copyright (c) Ice Tea Group LLC. Licensed under the MIT license. -->
+<Project>
+  <!-- The WinForms-NT project SDK (see Sdk.props and docs/PACKAGING.md, "Project SDK"). -->
+
+  <PropertyGroup>
+    <!-- A web page (docs/WASM.md): the RuntimeIdentifier browser-wasm, in the project or on the command line. -->
+    <_WinFormsNTIsBrowser Condition="'$(RuntimeIdentifier)' == 'browser-wasm'">true</_WinFormsNTIsBrowser>
+  </PropertyGroup>
+
+  <!--
+    Android and iOS build an application from OutputType Exe only: WinExe (the desktop's, and that of `dotnet new
+    winforms` projects) is Exe there, so that one project serves the desktop and the phone.
+  -->
+  <PropertyGroup Condition="'$(OutputType)' == 'WinExe' And ($(TargetFramework.Contains('-android')) Or $(TargetFramework.Contains('-ios')))">
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <!--
+    WinForms-NT itself: this package as an implicit PackageReference, at the version of the SDK. NuGet then restores it
+    and its dependencies (IceTeaGroup.SystemDrawing-NT, SDL3 for the desktop...) as for any PackageReference and picks the assets of
+    the target framework: lib/net10.0 (the core, every desktop backend and the browser backend), lib/net10.0-android36.0
+    or lib/net10.0-ios26.0 (the core and the mobile backend), and the package's build files apply as for a
+    PackageReference (packaging/buildTransitive). WinFormsNTImplicitPackageReference=false leaves it out; a project that
+    references the package itself keeps its own reference.
+  -->
+  <ItemGroup Condition="'$(WinFormsNTImplicitPackageReference)' != 'false' And '@(PackageReference->AnyHaveMetadataValue('Identity', 'IceTeaGroup.WinForms-NT'))' != 'true'">
+    <PackageReference Include="IceTeaGroup.WinForms-NT" Version="[$(WinFormsNTSdkVersion)]" IsImplicitlyDefined="true" />
+  </ItemGroup>
+
+  <!-- As Microsoft.NET.Sdk.WindowsDesktop does for Windows Forms projects: implicit usings for Windows Forms. -->
+  <ItemGroup Condition="'$(ImplicitUsings)' == 'true' Or '$(ImplicitUsings)' == 'enable'">
+    <Using Include="System.Drawing" />
+    <Using Include="System.Windows.Forms" />
+  </ItemGroup>
+
+  <!--
+    Android: the Android SDK's implicit usings import Android.App, whose Application would make Windows Forms'
+    Application (Application.Run, ApplicationConfiguration) ambiguous next to the System.Windows.Forms using above.
+    (The package's targets already remove Android.Widget.) WinFormsNTKeepAndroidAppUsing=true keeps it.
+  -->
+  <Target Name="_WinFormsNTRemoveAndroidAppUsing" BeforeTargets="GenerateGlobalUsings"
+          Condition="'$(TargetPlatformIdentifier)' == 'android' And '$(WinFormsNTKeepAndroidAppUsing)' != 'true' And ('$(ImplicitUsings)' == 'true' Or '$(ImplicitUsings)' == 'enable')">
+    <ItemGroup>
+      <Using Remove="Android.App" />
+    </ItemGroup>
+  </Target>
+
+  <!--
+    A web page builds as a Microsoft.NET.Sdk.WebAssembly application: its props here (WinFormsNT.Browser.props), its
+    targets after Microsoft.NET.Sdk's.
+  -->
+  <Import Project="$(_WinFormsNTSdkDir)WinFormsNT.Browser.props" Condition="'$(_WinFormsNTIsBrowser)' == 'true'" />
+
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk.WebAssembly" Condition="'$(_WinFormsNTIsBrowser)' == 'true'" />
+
+  <Import Project="$(_WinFormsNTSdkDir)WinFormsNT.Browser.targets" Condition="'$(_WinFormsNTIsBrowser)' == 'true'" />
+</Project>

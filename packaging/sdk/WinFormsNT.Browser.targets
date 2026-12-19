@@ -1,0 +1,149 @@
+<!-- Copyright (c) Ice Tea Group LLC. Licensed under the MIT license. -->
+<Project>
+  <!--
+    The WinForms-NT project SDK for a web page, after the targets of Microsoft.NET.Sdk and Microsoft.NET.Sdk.WebAssembly
+    (docs/WASM.md, docs/PACKAGING.md "Browser"). The browser backend's own build (the native wait linked into
+    dotnet.native.wasm, winforms-nt.js in wwwroot) comes with the package (buildTransitive/IceTeaGroup.WinForms-NT.targets imports
+    buildTransitive/browser/build/System.Windows.Forms.Browser.targets for WebAssembly applications). From the package's
+    buildTransitive/browser/ folder, here:
+
+      template/index.html, main.js   the page, used unless the project has its own wwwroot/index.html (wwwroot/main.js)
+      fonts/                         DejaVu Sans and DejaVu Sans Bold (a page has no system fonts), with their license
+  -->
+  <PropertyGroup>
+    <_WinFormsNTPackageDir>$([System.IO.Path]::GetFullPath('$(_WinFormsNTSdkDir)../'))</_WinFormsNTPackageDir>
+    <WinFormsNTBrowserTemplateDir>$(_WinFormsNTPackageDir)buildTransitive/browser/</WinFormsNTBrowserTemplateDir>
+    <_WinFormsNTBrowserHasIndex Condition="Exists('$(MSBuildProjectDirectory)/wwwroot/index.html')">true</_WinFormsNTBrowserHasIndex>
+    <_WinFormsNTBrowserHasMain Condition="Exists('$(MSBuildProjectDirectory)/wwwroot/main.js')">true</_WinFormsNTBrowserHasMain>
+    <_WinFormsNTBrowserMainFile>$(IntermediateOutputPath)WinFormsNT.BrowserProgram.g.cs</_WinFormsNTBrowserMainFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The page: the package's index.html and main.js unless the project has its own. -->
+    <Content Include="$(WinFormsNTBrowserTemplateDir)template/index.html" Link="wwwroot/index.html" Condition="'$(_WinFormsNTBrowserHasIndex)' != 'true'" />
+    <Content Include="$(WinFormsNTBrowserTemplateDir)template/main.js" Link="wwwroot/main.js" Condition="'$(_WinFormsNTBrowserHasMain)' != 'true'" />
+    <!--
+      Fonts: served from wwwroot/fonts and loaded by the generated entry point before the application starts.
+      System.Drawing.Managed has Liberation Sans and Selawik (for Segoe UI) built in; DejaVu Sans adds symbols and many
+      scripts. A project adds its own (<WinFormsNTBrowserFont Include="Fonts/NotoSansJP-Regular.ttf" />) or leaves the
+      defaults out (WinFormsNTBrowserDefaultFonts=false).
+    -->
+    <WinFormsNTBrowserFont Include="$(WinFormsNTBrowserTemplateDir)fonts/*.ttf" Condition="'$(WinFormsNTBrowserDefaultFonts)' != 'false'" />
+    <Content Include="$(WinFormsNTBrowserTemplateDir)fonts/*.txt" Link="wwwroot/fonts/%(Filename)%(Extension)" Condition="'$(WinFormsNTBrowserDefaultFonts)' != 'false'" />
+    <Content Include="@(WinFormsNTBrowserFont->'%(FullPath)')" Link="wwwroot/fonts/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!--
+    The package's net10.0 folder is the desktop's too: the page gets the core, the browser backend and the WebView2 API
+    (System.Windows.Forms.WebView2), not the desktop backends, their web engine hosts and SDL3.
+  -->
+  <!--
+    Trimming (TrimMode partial): the application assembly stays whole, as the WinForms-NT assemblies do. Its code finds
+    much by reflection (the designer's resources, data binding, type converters), and the generated entry point finds
+    Main by reflection.
+  -->
+  <ItemGroup Condition="'$(PublishTrimmed)' == 'true'">
+    <TrimmerRootAssembly Include="$(AssemblyName)" RootMode="All" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <_WinFormsNTDesktopOnly>;System.Windows.Forms.Win32;System.Windows.Forms.Mac;System.Windows.Forms.X11;System.Windows.Forms.Wayland;System.Windows.Forms.Sdl;System.Windows.Forms.WebView.Windows;System.Windows.Forms.WebView.Mac;System.Windows.Forms.WebView.Linux;</_WinFormsNTDesktopOnly>
+  </PropertyGroup>
+  <Target Name="_WinFormsNTBrowserRemoveDesktopAssets" AfterTargets="ResolvePackageAssets">
+    <ItemGroup>
+      <ResolvedCompileFileDefinitions Remove="@(ResolvedCompileFileDefinitions)"
+        Condition="'%(ResolvedCompileFileDefinitions.NuGetPackageId)' == 'ppy.SDL3-CS' Or '%(ResolvedCompileFileDefinitions.NuGetPackageId)' == 'Microsoft.Web.WebView2' Or ('%(ResolvedCompileFileDefinitions.NuGetPackageId)' == 'IceTeaGroup.WinForms-NT' And $(_WinFormsNTDesktopOnly.Contains(';%(ResolvedCompileFileDefinitions.Filename);')))" />
+      <RuntimeCopyLocalItems Remove="@(RuntimeCopyLocalItems)"
+        Condition="'%(RuntimeCopyLocalItems.NuGetPackageId)' == 'ppy.SDL3-CS' Or '%(RuntimeCopyLocalItems.NuGetPackageId)' == 'Microsoft.Web.WebView2' Or ('%(RuntimeCopyLocalItems.NuGetPackageId)' == 'IceTeaGroup.WinForms-NT' And $(_WinFormsNTDesktopOnly.Contains(';%(RuntimeCopyLocalItems.Filename);')))" />
+      <NativeCopyLocalItems Remove="@(NativeCopyLocalItems)"
+        Condition="'%(NativeCopyLocalItems.NuGetPackageId)' == 'ppy.SDL3-CS' Or '%(NativeCopyLocalItems.NuGetPackageId)' == 'Microsoft.Web.WebView2'" />
+    </ItemGroup>
+  </Target>
+
+  <!--
+    The generated entry point (WinFormsNTBrowserGenerateMain, see WinFormsNT.Browser.props): loads the fonts, then runs
+    the application's Main inside the WinForms loop of the page (BrowserApplication.Run for a Main that returns void or
+    int, BrowserApplication.RunAsync for one that returns a Task). The application's Main is found by reflection: the
+    static Main (or the Main of top-level statements) of the class named by the project's StartupObject, else of any
+    class of the application.
+  -->
+  <Target Name="_WinFormsNTGenerateBrowserMain" BeforeTargets="CoreCompile" DependsOnTargets="PrepareForBuild"
+          Condition="'$(WinFormsNTBrowserGenerateMain)' == 'true'">
+    <PropertyGroup>
+      <_WinFormsNTFontList>@(WinFormsNTBrowserFont->'"fonts/%(Filename)%(Extension)"', ', ')</_WinFormsNTFontList>
+      <_WinFormsNTBrowserMainText><![CDATA[// <auto-generated>
+// The entry point of the page, generated by the WinForms-NT project SDK (WinFormsNTBrowserGenerateMain, docs/WASM.md).
+// </auto-generated>
+#nullable enable
+
+internal static class WinFormsNTBrowserProgram
+{
+    private static async global::System.Threading.Tasks.Task Main(string[] args)
+    {
+        // A page has no system fonts: the fonts the application serves are fetched before it starts.
+        await global::System.Windows.Forms.Platform.Browser.BrowserApplication.LoadFontsAsync(new string[] { $(_WinFormsNTFontList) })%3B
+        global::System.Reflection.MethodInfo main = FindMain("$(_WinFormsNTBrowserUserMain)")%3B
+        object?[]? arguments = main.GetParameters().Length == 0 ? null : new object?[] { args }%3B
+        if (typeof(global::System.Threading.Tasks.Task).IsAssignableFrom(main.ReturnType))
+        {
+            global::System.Windows.Forms.Platform.Browser.BrowserApplication.RunAsync(
+                () => (global::System.Threading.Tasks.Task)Invoke(main, arguments)!)%3B
+        }
+        else
+        {
+            global::System.Windows.Forms.Platform.Browser.BrowserApplication.Run(() => Invoke(main, arguments))%3B
+        }
+    }
+
+    // The exceptions of Main as they are (Application.Run's PlatformNotSupportedException without JSPI is shown on the page).
+    private static object? Invoke(global::System.Reflection.MethodInfo main, object?[]? arguments) =>
+        main.Invoke(null, global::System.Reflection.BindingFlags.DoNotWrapExceptions, null, arguments, null)%3B
+
+    private static global::System.Reflection.MethodInfo FindMain(string startupObject)
+    {
+        global::System.Reflection.Assembly assembly = typeof(WinFormsNTBrowserProgram).Assembly%3B
+        global::System.Type[] types = startupObject.Length > 0
+            ? new[] { assembly.GetType(startupObject, throwOnError: true)! }
+            : assembly.GetTypes()%3B
+        global::System.Reflection.MethodInfo? found = null%3B
+        foreach (global::System.Type type in types)
+        {
+            if (type == typeof(WinFormsNTBrowserProgram) || type.IsGenericTypeDefinition)
+            {
+                continue%3B
+            }
+
+            foreach (global::System.Reflection.MethodInfo method in type.GetMethods(global::System.Reflection.BindingFlags.Static | global::System.Reflection.BindingFlags.Public | global::System.Reflection.BindingFlags.NonPublic | global::System.Reflection.BindingFlags.DeclaredOnly))
+            {
+                if ((method.Name == "Main" || method.Name == "<Main>$") && !method.IsGenericMethodDefinition && IsEntryPoint(method))
+                {
+                    if (found is not null)
+                    {
+                        throw new global::System.InvalidOperationException($"WinForms-NT: the application has more than one Main ({found.DeclaringType}, {type}): set the StartupObject of the project.")%3B
+                    }
+
+                    found = method%3B
+                }
+            }
+        }
+
+        return found ?? throw new global::System.InvalidOperationException("WinForms-NT: the application has no static Main for the page to run.")%3B
+    }
+
+    private static bool IsEntryPoint(global::System.Reflection.MethodInfo method)
+    {
+        global::System.Reflection.ParameterInfo[] parameters = method.GetParameters()%3B
+        global::System.Type returnType = method.ReturnType%3B
+        return (parameters.Length == 0 || (parameters.Length == 1 && parameters[0].ParameterType == typeof(string[])))
+            && (returnType == typeof(void) || returnType == typeof(int)
+                || returnType == typeof(global::System.Threading.Tasks.Task) || returnType == typeof(global::System.Threading.Tasks.Task<int>))%3B
+    }
+}]]></_WinFormsNTBrowserMainText>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(_WinFormsNTBrowserMainFile)" Lines="$(_WinFormsNTBrowserMainText)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <Compile Include="$(_WinFormsNTBrowserMainFile)" />
+      <FileWrites Include="$(_WinFormsNTBrowserMainFile)" />
+    </ItemGroup>
+  </Target>
+</Project>

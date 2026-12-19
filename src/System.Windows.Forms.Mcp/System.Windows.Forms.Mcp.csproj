@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The MCP agent of WinForms-NT (docs/MCP.md): lets an AI agent, or the winforms-nt command line, see and drive a running
+    application through the Model Context Protocol. Agent/ is the agent in the application (Application.EnableMcp, the
+    tools, the script engine of the runner, the bridge for the browser and the phones); Protocol/ is what the agent and
+    its clients share (the registry of running applications, the wire, the catalog of tools), compiled into the clients
+    from here as well (tools/winforms-nt). It works with the internals of System.Windows.Forms (the automation of the
+    controls, the platform, input); System.Windows.Forms reaches it through McpHost, and loads it by name when
+    WINFORMS_NT_MCP or a runner option asks for it in an application that does not call Application.EnableMcp.
+  -->
+  <PropertyGroup>
+    <AssemblyName>System.Windows.Forms.Mcp</AssemblyName>
+    <RootNamespace>System.Windows.Forms.Mcp</RootNamespace>
+    <ReferencesSdm>true</ReferencesSdm>
+    <NoWarn>$(NoWarn);WFNT0001</NoWarn>
+    <!-- The XML documentation goes into the NuGet package (packaging/WinForms-NT.nuspec). -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../System.Windows.Forms/System.Windows.Forms.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="System.Windows.Forms.Tests" />
+    <InternalsVisibleTo Include="WinFormsNT.Compat" />
+  </ItemGroup>
+
+</Project>

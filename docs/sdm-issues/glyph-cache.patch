@@ -1,0 +1,151 @@
+diff --git a/NET/System/Drawing/Engine/Text/Layout/GlyphMaskKey.cs b/NET/System/Drawing/Engine/Text/Layout/GlyphMaskKey.cs
+index 960ead1..0370425 100644
+--- a/NET/System/Drawing/Engine/Text/Layout/GlyphMaskKey.cs
++++ b/NET/System/Drawing/Engine/Text/Layout/GlyphMaskKey.cs
+@@ -15,7 +15,7 @@ internal readonly struct GlyphMaskKey : IEquatable<GlyphMaskKey>
+ 	private readonly float m21;
+ 	private readonly float m22;
+ 	private readonly float bold;
+-	private readonly float pixelsPerEm;
++	private readonly float outlineSize;
+ 	private readonly int packed;
+ 
+ 	/// <summary>Initializes a new instance of the <see cref="GlyphMaskKey"/> struct.</summary>
+@@ -27,11 +27,13 @@ internal readonly struct GlyphMaskKey : IEquatable<GlyphMaskKey>
+ 	/// <param name="subY">The vertical sub-pixel position.</param>
+ 	/// <param name="mode">The rasterization mode.</param>
+ 	/// <param name="hinting">The hinting mode of the outline (<see cref="HintingMode.None"/>: scaled outline).</param>
+-	/// <param name="pixelsPerEm">
+-	/// The size a hinted outline was grid-fitted at (its linear transformation does not include the size); 0 for
+-	/// unhinted outlines.
++	/// <param name="outlineSize">
++	/// The size the cached outline is stored at, which <paramref name="linear"/> does not include: the pixels per em a
++	/// hinted outline was grid-fitted at, or the <see cref="OpenType.GlyphOutlineCache.GetSizeBucket">size bucket</see>
++	/// an unhinted outline is pre-scaled to (0: unscaled, font units). Without it, two sizes whose outlines are
++	/// pre-scaled exactly to their bucket (every multiple of 1/4 px up to 128 ppem: residual scale 1) share a key.
+ 	/// </param>
+-	public GlyphMaskKey(long faceId, int glyph, in Matrix3x2 linear, float bold, byte subX, byte subY, GlyphMaskMode mode, HintingMode hinting = HintingMode.None, float pixelsPerEm = 0)
++	public GlyphMaskKey(long faceId, int glyph, in Matrix3x2 linear, float bold, byte subX, byte subY, GlyphMaskMode mode, HintingMode hinting = HintingMode.None, float outlineSize = 0)
+ 	{
+ 		this.faceId = faceId;
+ 		this.glyph = glyph;
+@@ -40,7 +42,7 @@ internal readonly struct GlyphMaskKey : IEquatable<GlyphMaskKey>
+ 		this.m21 = linear.M21;
+ 		this.m22 = linear.M22;
+ 		this.bold = bold;
+-		this.pixelsPerEm = pixelsPerEm;
++		this.outlineSize = outlineSize;
+ 		this.packed = subX | (subY << 8) | ((int)mode << 16) | ((int)hinting << 24);
+ 	}
+ 
+@@ -48,7 +50,7 @@ internal readonly struct GlyphMaskKey : IEquatable<GlyphMaskKey>
+ 	public bool Equals(GlyphMaskKey other)
+ 		=> this.faceId == other.faceId && this.glyph == other.glyph && this.packed == other.packed
+ 		&& this.m11.Equals(other.m11) && this.m12.Equals(other.m12) && this.m21.Equals(other.m21) && this.m22.Equals(other.m22)
+-		&& this.bold.Equals(other.bold) && this.pixelsPerEm.Equals(other.pixelsPerEm);
++		&& this.bold.Equals(other.bold) && this.outlineSize.Equals(other.outlineSize);
+ 
+ 	/// <inheritdoc/>
+ 	public override bool Equals(object? obj) => obj is GlyphMaskKey other && this.Equals(other);
+@@ -63,7 +65,7 @@ internal readonly struct GlyphMaskKey : IEquatable<GlyphMaskKey>
+ 		h ^= (uint)BitConverter.SingleToInt32Bits(this.m11) * 0x27D4EB2Fu;
+ 		h ^= (uint)BitConverter.SingleToInt32Bits(this.m21) * 0x165667B1u;
+ 		h ^= (uint)(BitConverter.SingleToInt32Bits(this.m12) ^ BitConverter.SingleToInt32Bits(this.m22) ^ BitConverter.SingleToInt32Bits(this.bold));
+-		h ^= (uint)BitConverter.SingleToInt32Bits(this.pixelsPerEm) * 0x9E3779B1u;
++		h ^= (uint)BitConverter.SingleToInt32Bits(this.outlineSize) * 0x9E3779B1u;
+ 		return (int)(h ^ (h >> 15));
+ 	}
+ }
+diff --git a/NET/System/Drawing/Engine/Text/Layout/TextGeometry.Masks.cs b/NET/System/Drawing/Engine/Text/Layout/TextGeometry.Masks.cs
+index 2c6dd91..df1ef80 100644
+--- a/NET/System/Drawing/Engine/Text/Layout/TextGeometry.Masks.cs
++++ b/NET/System/Drawing/Engine/Text/Layout/TextGeometry.Masks.cs
+@@ -105,7 +105,12 @@ internal sealed partial class TextGeometry
+ 				byte subY = (byte)(((qy % Sub) + Sub) % Sub);
+ 				int anchorX = (int)Math.Floor(qx / (double)Sub), anchorY = (int)Math.Floor(qy / (double)Sub);
+ 				Matrix3x2 linear = device with { M31 = 0, M32 = 0 };
+-				var key = new GlyphMaskKey(face.Face.Id, g.Glyph, linear, bold, subX, subY, glyphMode, hinting, hinting != HintingMode.None ? pixelsPerEm : 0);
++
++				// The linear transformation maps the cached outline, which is already scaled: to its size bucket
++				// (unhinted, up to 128 ppem; the residual scale is 1 for every multiple of 1/4 px) or grid-fitted at the
++				// size. The key needs that size too, or "N" at 10 px and at 14 px share a mask.
++				float outlineSize = hinting != HintingMode.None ? pixelsPerEm : GlyphOutlineCache.GetSizeBucket(pixelsPerEm);
++				var key = new GlyphMaskKey(face.Face.Id, g.Glyph, linear, bold, subX, subY, glyphMode, hinting, outlineSize);
+ 				GlyphMask? mask = cache.TryGet(key);
+ 				if (mask is null)
+ 				{
+diff --git a/tests/System.Drawing.Engine.Tests/Text/GlyphMaskCacheTests.cs b/tests/System.Drawing.Engine.Tests/Text/GlyphMaskCacheTests.cs
+index 768f86b..7e4f79f 100644
+--- a/tests/System.Drawing.Engine.Tests/Text/GlyphMaskCacheTests.cs
++++ b/tests/System.Drawing.Engine.Tests/Text/GlyphMaskCacheTests.cs
+@@ -1,6 +1,7 @@
+ // Copyright (c) Ice Tea Group LLC.
+ 
+ using System.Drawing.Engine.Text.Layout;
++using System.Drawing.Engine.Text.OpenType;
+ using System.Numerics;
+ using Xunit;
+ 
+@@ -23,6 +24,62 @@ public class GlyphMaskCacheTests
+ 		Assert.NotEqual(key, new GlyphMaskKey(1, 2, m, 0, 3, 4, GlyphMaskMode.ExactArea));
+ 	}
+ 
++	[Fact]
++	public void KeysDistinguishTheOutlineSize()
++	{
++		// Unhinted outlines up to 128 ppem are cached pre-scaled to a size bucket, so the linear transformation of
++		// two sizes on a quarter pixel is the identity for both: the size must be part of the key.
++		var key = new GlyphMaskKey(1, 2, Matrix3x2.Identity, 0, 3, 4, GlyphMaskMode.BoxFilter, outlineSize: GlyphOutlineCache.GetSizeBucket(10));
++		Assert.NotEqual(key, new GlyphMaskKey(1, 2, Matrix3x2.Identity, 0, 3, 4, GlyphMaskMode.BoxFilter, outlineSize: GlyphOutlineCache.GetSizeBucket(14)));
++	}
++
++	[Theory]
++	[InlineData(10F, 14F)]
++	[InlineData(14F, 10F)]
++	[InlineData(12F, 16F)]
++	public void MaskedTextIsDrawnAtItsSizeAfterAnotherSize(float first, float second)
++	{
++		// A face of its own, so no other test has cached masks for it.
++		OpenTypeFace face = FontFile.Load(FindArial()).GetFace(0);
++		var layoutFace = new LayoutFace(face, false, false);
++
++		// Masks are cached per eighth of a pixel of the glyph origin: draw the first size at every sub-pixel position
++		// so the second size lands on one the first size used.
++		for (int i = 0; i < GlyphMaskCache.Subpixels; i++)
++		{
++			for (int j = 0; j < GlyphMaskCache.Subpixels; j++)
++			{
++				MaskOf(layoutFace, first, (float)i / GlyphMaskCache.Subpixels, (float)j / GlyphMaskCache.Subpixels);
++			}
++		}
++
++		GlyphMask drawn = MaskOf(layoutFace, second, 0, 0);
++		GlyphMask expected = MaskOf(new LayoutFace(FontFile.Load(FindArial()).GetFace(0), false, false), second, 0, 0);
++		Assert.Equal(expected.Height, drawn.Height);
++		Assert.Equal(expected.Width, drawn.Width);
++		Assert.Equal(expected.Coverage, drawn.Coverage);
++	}
++
++	private static GlyphMask MaskOf(LayoutFace face, float pixelsPerEm, float x, float y)
++	{
++		var layout = new TextLayout();
++		layout.Run("N", new LayoutFont(face, pixelsPerEm, false, false, null), new RectangleF(x, y, 0, 0), TextLayoutFormat.Default);
++		var geometry = new TextGeometry();
++		geometry.BuildMaskedFill(layout, Matrix3x2.Identity, null, GlyphMaskMode.BoxFilter);
++		return Assert.Single(geometry.Placements).Mask;
++	}
++
++	private static string FindArial()
++	{
++		string? dir = AppContext.BaseDirectory;
++		while (dir is not null && !File.Exists(Path.Combine(dir, "Resources", "Arial.ttf")))
++		{
++			dir = Path.GetDirectoryName(dir);
++		}
++
++		return Path.Combine(dir!, "Resources", "Arial.ttf");
++	}
++
+ 	[Fact]
+ 	public void StaysUnderItsByteCapAndEvictsLeastRecentlyUsed()
+ 	{

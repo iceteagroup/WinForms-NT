@@ -1,0 +1,393 @@
+// Copyright (c) Ice Tea Group LLC. Licensed under the MIT license.
+//
+// The built-in "gnome-light" theme: the GNOME (libadwaita, GNOME 46/47) Adwaita look. Header bar with a centered
+// bold title and round gray buttons on the right, rounded window corners (metrics Window.Gnome and
+// Window.CornerRadius), filled flat buttons, the #3584E4 accent, overlay-style scroll bars. Same metrics as
+// windows11-light, so layouts do not change. Shapes derive from react-light.
+{
+  "name": "gnome-light",
+  "base": "react-light",
+  "dark": false,
+  "info": {
+    "ColorScheme": "Light",
+    "DisplayName": "GNOME Adwaita (light)",
+    "Description": "WinForms-NT built-in theme: the GNOME libadwaita look (light)."
+  },
+  "palette": {
+    "ActiveBorder": "#DCDCDD",
+    "ActiveCaption": "#EBEBED",
+    "ActiveCaptionText": "#303034",
+    "AppWorkspace": "#EBEBED",
+    "Control": "#FAFAFA",
+    "ControlDark": "#DCDCDD",
+    "ControlDarkDark": "#929295",
+    "ControlLight": "#FAFAFA",
+    "ControlLightLight": "#FFFFFF",
+    "ControlText": "#303034",
+    "Desktop": "#3584E4",
+    "GrayText": "#929295",
+    "Highlight": "#3584E4",
+    "HighlightText": "#FFFFFF",
+    "HotTrack": "#3584E4",
+    "InactiveBorder": "#DCDCDD",
+    "InactiveCaption": "#EBEBED",
+    "InactiveCaptionText": "#9A9A9D",
+    "Info": "#2E2E33",
+    "InfoText": "#FFFFFF",
+    "Menu": "#FFFFFF",
+    "MenuText": "#303034",
+    "ScrollBar": "#FAFAFA",
+    "Window": "#FFFFFF",
+    "WindowFrame": "#DCDCDD",
+    "WindowText": "#303034",
+    "ButtonFace": "#FAFAFA",
+    "ButtonHighlight": "#FFFFFF",
+    "ButtonShadow": "#C5C5C7",
+    "GradientActiveCaption": "#EBEBED",
+    "GradientInactiveCaption": "#EBEBED",
+    "MenuBar": "#FAFAFA",
+    "MenuHighlight": "#3584E4",
+    "Accent": "#3584E4",
+    "AccentDark": "#1C71D8",
+    "AccentLight": "#CDE0F8",
+    "AccentHover": "#E8F0FC",
+    "Muted": "#E6E6E7",
+    "MutedText": "#77777B",
+    "Ring": "#9AC1F1",
+    "Button.Face": "#E6E6E7",
+    "Button.Border": "#E6E6E7",
+    "Button.HotFace": "#DCDCDE",
+    "Button.HotBorder": "#DCDCDE",
+    "Button.PressedFace": "#CDCDD0",
+    "Button.PressedBorder": "#CDCDD0",
+    "Button.DisabledFace": "#F0F0F0",
+    "Button.DisabledBorder": "#F0F0F0",
+    "Button.Text": "#303034",
+    "Button.DisabledText": "#A8A8AA",
+    "Button.DefaultFace": "#3584E4",
+    "Button.DefaultBorder": "#3584E4",
+    "Button.DefaultText": "#FFFFFF",
+    "Button.DefaultHotFace": "#4A90E7",
+    "Check.Fill": "#FFFFFF",
+    "Check.Border": "#B9B9BB",
+    "Check.Glyph": "#FFFFFF",
+    "Check.HotBorder": "#9C9C9F",
+    "Check.HotGlyph": "#FFFFFF",
+    "Check.PressedFill": "#E6E6E7",
+    "Check.PressedBorder": "#9C9C9F",
+    "Check.PressedGlyph": "#FFFFFF",
+    "Check.DisabledFill": "#F6F6F6",
+    "Check.DisabledBorder": "#DCDCDD",
+    "Check.DisabledGlyph": "#FFFFFF",
+    "Switch.Fill": "#DCDCDD",
+    "Switch.Border": "#DCDCDD",
+    "Switch.Thumb": "#FFFFFF",
+    "Switch.ThumbBorder": "#0000001F",
+    "Switch.HotFill": "#D1D1D2",
+    "Switch.HotThumb": "#FFFFFF",
+    "Switch.PressedFill": "#BCBCBE",
+    "Switch.DisabledFill": "#EBEBEC",
+    "Switch.DisabledBorder": "#EBEBEC",
+    "Switch.DisabledThumb": "#FFFFFF",
+    "Switch.OnFill": "#3584E4",
+    "Switch.OnHotFill": "#4A90E7",
+    "Switch.OnPressedFill": "#2A6CC0",
+    "Switch.OnThumb": "#FFFFFF",
+    "Switch.OnDisabledFill": "#9AC2F2",
+    "Switch.OnDisabledThumb": "#FFFFFF",
+    "Check.CheckedFill": "#3584E4",
+    "Check.CheckedBorder": "#3584E4",
+    "Check.CheckedHotFill": "#4A90E7",
+    "Check.CheckedDisabledFill": "#A9C9F3",
+    "Radio.CheckedFill": "#3584E4",
+    "Radio.CheckedBorder": "#3584E4",
+    "Radio.Dot": "#FFFFFF",
+    "Radio.DisabledDot": "#FFFFFF",
+    "GroupBox.Border": "#DCDCDD",
+    "GroupBox.Text": "#303034",
+    "Edit.ReadOnlyFill": "#F4F4F5",
+    "Edit.Border": "#D3D3D5",
+    "Edit.BorderHot": "#BDBDC0",
+    "Edit.BorderFocused": "#3584E4",
+    "Edit.BorderDisabled": "#E6E6E7",
+    "ComboBox.Glyph": "#303034",
+    "ComboBox.GlyphDisabled": "#B9B9BB",
+    "ScrollBar.Track": "#FAFAFA",
+    "ScrollBar.Thumb": "#C2C2C4",
+    "ScrollBar.ThumbHot": "#929295",
+    "ScrollBar.ThumbPressed": "#7A7A7D",
+    "ScrollBar.Arrow": "#929295",
+    "ScrollBar.ArrowDisabled": "#DCDCDD",
+    "ScrollBar.ArrowHotBack": "#FAFAFA",
+    "ScrollBar.ArrowPressedBack": "#FAFAFA",
+    "ScrollBar.ArrowPressed": "#303034",
+    "Progress.Track": "#DDDDDF",
+    "Progress.Border": "#DDDDDF",
+    "Progress.Fill": "#3584E4",
+    "Progress.Error": "#E01B24",
+    "Progress.Paused": "#E5A50A",
+    "TrackBar.Track": "#DDDDDF",
+    "TrackBar.TrackBorder": "#DDDDDF",
+    "TrackBar.Fill": "#3584E4",
+    "TrackBar.ThumbFill": "#FFFFFF",
+    "TrackBar.ThumbBorder": "#B9B9BB",
+    "TrackBar.ThumbHotFill": "#FFFFFF",
+    "TrackBar.ThumbPressedFill": "#F0F0F0",
+    "TrackBar.ThumbDisabledFill": "#F6F6F6",
+    "TrackBar.ThumbDisabledBorder": "#DCDCDD",
+    "TrackBar.Tick": "#C5C5C7",
+    "TrackBar.Thumb": "#FFFFFF",
+    "TrackBar.ThumbHot": "#FFFFFF",
+    "TrackBar.ThumbPressed": "#F0F0F0",
+    "TrackBar.ThumbDisabled": "#F6F6F6",
+    "Tab.Face": "#FAFAFA",
+    "Tab.Border": "#DCDCDD",
+    "Tab.HotFace": "#EDEDEE",
+    "Tab.HotBorder": "#EDEDEE",
+    "Tab.SelectedFace": "#E6E6E7",
+    "Tab.Pane": "#FFFFFF",
+    "Tab.Text": "#303034",
+    "Tab.SelectedText": "#303034",
+    "Header.Separator": "#E4E4E6",
+    "Header.HotFace": "#F4F4F5",
+    "Header.HotBorder": "#E4E4E6",
+    "Header.PressedFace": "#E6E6E7",
+    "Header.SortArrow": "#929295",
+    "Header.Text": "#5E5E62",
+    "Item.HotFace": "#F0F0F1",
+    "Item.SelectedFace": "#D3E3F9",
+    "Item.SelectedBorder": "#D3E3F9",
+    "Item.SelectedNoFocusFace": "#E6E6E7",
+    "Item.SelectedText": "#303034",
+    "TreeView.Glyph": "#929295",
+    "TreeView.GlyphOpened": "#303034",
+    "TreeView.GlyphHot": "#303034",
+    "Status.Gripper": "#C5C5C7",
+    "ToolTip.Fill": "#2E2E33",
+    "ToolTip.Border": "#2E2E33",
+    "ToolTip.Text": "#FFFFFF",
+    "ToolTip.CloseHot": "#45454A",
+    "ToolTip.ClosePressed": "#55555A",
+    "ToolTip.InfoIcon": "#3584E4",
+    "ToolTip.WarningIcon": "#E5A50A",
+    "ToolTip.ErrorIcon": "#E01B24",
+    "Menu.Fill": "#FFFFFF",
+    "Menu.Border": "#D3D3D5",
+    "Menu.HotFace": "#EDEDEE",
+    "Menu.HotText": "#303034",
+    "Menu.Separator": "#E4E4E6",
+    "Menu.Glyph": "#303034",
+    "Toolbar.HotFace": "#E6E6E7",
+    "Toolbar.HotBorder": "#E6E6E7",
+    "Toolbar.PressedFace": "#DCDCDE",
+    "Toolbar.PressedBorder": "#DCDCDE",
+    "Window.Border.Active": "#BDBDBF",
+    "Window.Border.Inactive": "#D3D3D5",
+    "Window.Caption.Back": "#EBEBED",
+    "Window.Caption.BackInactive": "#FAFAFA",
+    "Window.Caption.Text": "#303034",
+    "Window.Caption.TextInactive": "#9A9A9D",
+    "Window.Button.GlyphInactive": "#9A9A9D",
+    "Window.Button.GlyphDisabled": "#C5C5C7",
+    "Window.Button.HotFace": "#DCDCDE",
+    "Window.Button.PressedFace": "#CDCDD0",
+    "Window.CloseButton.HotFace": "#DCDCDE",
+    "Window.CloseButton.PressedFace": "#CDCDD0",
+    "Window.CloseButton.HotGlyph": "#303034",
+    "Window.Gnome.ButtonFace": "#DFDFE1",
+    "Window.Gnome.ButtonHot": "#D3D3D6",
+    "Window.Gnome.ButtonPressed": "#C3C3C6",
+    "Window.Gnome.ButtonFaceInactive": "#EFEFF0"
+  },
+  "animations": {
+    "Form.Show": "zoom-in 200ms ease-out",
+    "Menu.Open": "fade-in 150ms ease-out",
+    "Dropdown.Open": "fade-in 150ms ease-out",
+    "ToolTip.Show": "fade-in 100ms ease-out",
+    "Form.Close": "zoom-out 200ms ease-in",
+    "Menu.Close": "fade-out 100ms ease-in",
+    "Dropdown.Close": "fade-out 100ms ease-in",
+    "ToolTip.Hide": "fade-out 100ms ease-in"
+  },
+  "metrics": {
+    "ToggleSwitch.TextGap": 6,
+    "ToggleSwitch.Duration": 200,
+    "Window.Gnome": 1,
+    "Window.CornerRadius": 12,
+    "ToolTip.Radius": 6,
+    "Balloon.Radius": 12
+  },
+  "parts": {
+    "TOGGLESWITCH/2": {"border": "@Switch.ThumbBorder"},
+    "TOGGLESWITCH/1": {"size": [36, 20], "contentMargins": [3, 3, 3, 3]},
+    "TOGGLESWITCH/2, TOGGLESWITCH/2/1, TOGGLESWITCH/2/4": {"size": [14, 14]},
+    "TOGGLESWITCH/2/2": {"size": [14, 14]},
+    "TOGGLESWITCH/2/3": {"size": [14, 14]},
+    "TOGGLESWITCH/2/5, TOGGLESWITCH/2/8": {"size": [14, 14]},
+    "TOGGLESWITCH/2/6": {"size": [14, 14]},
+    "TOGGLESWITCH/2/7": {"size": [14, 14]},
+    "BUTTON/1": {
+      "radius": 6
+    },
+    "BUTTON/3": {
+      "radius": 4
+    },
+    "BUTTON/4": {
+      "radius": 6
+    },
+    "EDIT/1, EDIT/3, EDIT/4, EDIT/5, EDIT/6": {
+      "radius": 4
+    },
+    "COMBOBOX/4": {
+      "radius": 4
+    },
+    "COMBOBOX/5": {
+      "radius": 6
+    },
+    "SCROLLBAR/1/1, SCROLLBAR/1/2, SCROLLBAR/1/3, SCROLLBAR/1/4, SCROLLBAR/1/5, SCROLLBAR/1/6, SCROLLBAR/1/7, SCROLLBAR/1/8, SCROLLBAR/1/9, SCROLLBAR/1/10, SCROLLBAR/1/11, SCROLLBAR/1/12, SCROLLBAR/1/13, SCROLLBAR/1/14, SCROLLBAR/1/15, SCROLLBAR/1/16, SCROLLBAR/1/17, SCROLLBAR/1/18, SCROLLBAR/1/19, SCROLLBAR/1/20": {
+      "glyph": null,
+      "fill": "@ScrollBar.Track",
+      "border": null,
+      "radius": 0,
+      "inset": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "SCROLLBAR/2": {
+      "inset": [
+        2,
+        5,
+        2,
+        5
+      ],
+      "radius": 4
+    },
+    "SCROLLBAR/3": {
+      "inset": [
+        5,
+        2,
+        5,
+        2
+      ],
+      "radius": 4
+    },
+    "SCROLLBAR/2/2, SCROLLBAR/2/3": {
+      "inset": [
+        2,
+        4,
+        2,
+        4
+      ]
+    },
+    "SCROLLBAR/3/2, SCROLLBAR/3/3": {
+      "inset": [
+        4,
+        2,
+        4,
+        2
+      ]
+    },
+    "SPIN, PAGE": {
+      "fill": "@Button.Face",
+      "border": null,
+      "radius": 4
+    },
+    "PROGRESS": {
+      "radius": 3
+    },
+    "PROGRESS/3, PROGRESS/4, PROGRESS/5, PROGRESS/6": {
+      "radius": 3
+    },
+    "TRACKBAR/3, TRACKBAR/4, TRACKBAR/5, TRACKBAR/6, TRACKBAR/7, TRACKBAR/8": {
+      "shape": "none",
+      "glyph": null,
+      "layers": [
+        {
+          "shape": "ellipse",
+          "size": [
+            13,
+            13
+          ],
+          "fixedSize": true,
+          "fill": "@TrackBar.ThumbFill",
+          "border": "@TrackBar.ThumbBorder",
+          "borderWidth": 1
+        }
+      ]
+    },
+    "TRACKBAR/3/2, TRACKBAR/4/2, TRACKBAR/5/2, TRACKBAR/6/2, TRACKBAR/7/2, TRACKBAR/8/2": {
+      "shape": "none",
+      "glyph": null,
+      "layers": [
+        {
+          "shape": "ellipse",
+          "size": [
+            13,
+            13
+          ],
+          "fixedSize": true,
+          "fill": "@TrackBar.ThumbHotFill",
+          "border": "@TrackBar.ThumbBorder",
+          "borderWidth": 1
+        }
+      ]
+    },
+    "TRACKBAR/3/3, TRACKBAR/4/3, TRACKBAR/5/3, TRACKBAR/6/3, TRACKBAR/7/3, TRACKBAR/8/3": {
+      "shape": "none",
+      "glyph": null,
+      "layers": [
+        {
+          "shape": "ellipse",
+          "size": [
+            13,
+            13
+          ],
+          "fixedSize": true,
+          "fill": "@TrackBar.ThumbPressedFill",
+          "border": "@TrackBar.ThumbBorder",
+          "borderWidth": 1
+        }
+      ]
+    },
+    "TRACKBAR/3/5, TRACKBAR/4/5, TRACKBAR/5/5, TRACKBAR/6/5, TRACKBAR/7/5, TRACKBAR/8/5": {
+      "shape": "none",
+      "glyph": null,
+      "layers": [
+        {
+          "shape": "ellipse",
+          "size": [
+            13,
+            13
+          ],
+          "fixedSize": true,
+          "fill": "@TrackBar.ThumbDisabledFill",
+          "border": "@TrackBar.ThumbDisabledBorder",
+          "borderWidth": 1
+        }
+      ]
+    },
+    "TAB": {
+      "radius": 6,
+      "borderSides": "left,top,right,bottom",
+      "border": null
+    },
+    "TAB/9": {
+      "radius": 8
+    },
+    "TOOLTIP": {
+      "radius": 6
+    },
+    "MENU/14": {
+      "radius": 6,
+      "inset": [
+        6,
+        0,
+        6,
+        0
+      ]
+    }
+  }
+}

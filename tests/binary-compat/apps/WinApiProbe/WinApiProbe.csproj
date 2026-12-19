@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    What a Windows Forms application does that WinForms-NT cannot serve: P/Invokes into user32, gdi32, kernel32,
+    dwmapi, uxtheme and shell32, a System.Drawing member that System.Drawing.Managed lacks (and Graphics.FromHwnd, which it
+    has), a design-time type, a COM import, a WPF type,
+    a font that is not installed, an overridden WndProc and CreateParams. Every probe is caught and listed in the form, so the application itself runs
+    and returns 0: the test of the check option of winforms-nt and of its log of missing members (tests/binary-compat/run.sh).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Product>WinApiProbe</Product>
+    <UseWPF>true</UseWPF>
+    <!-- Its own German satellite assembly (Strings.de.resx) is kept: Directory.Build.props limits the languages to en. -->
+    <SatelliteResourceLanguages>en;de</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+</Project>

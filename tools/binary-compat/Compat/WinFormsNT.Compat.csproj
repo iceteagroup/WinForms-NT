@@ -1,0 +1,101 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The "compat directory" of the binary compatibility layer (docs/BINARY-COMPAT.md): everything a Windows Forms
+    application compiled against Microsoft's Windows Desktop reference assemblies finds instead of the
+    Microsoft.WindowsDesktop.App framework. The output directory of this project holds:
+
+      - WinForms-NT: System.Windows.Forms.dll, its backends (X11, Wayland, SDL3, Win32, AppKit, remote), its satellite assemblies;
+      - System.Drawing.Managed.dll (SDM);
+      - our own Microsoft.VisualBasic.Forms.dll and Accessibility.dll (tools/binary-compat/...);
+      - the platform-neutral assemblies of the Windows Desktop framework from their NuGet packages
+        (System.Configuration.ConfigurationManager, System.Resources.Extensions, System.CodeDom...);
+      - the generated facades (System.Drawing.Common, System.Drawing, System.Windows.Forms.Primitives,
+        System.Private.Windows.Core, System.Design, System.Drawing.Design,
+        Microsoft.VisualBasic...): type forwards only, written by tools/binary-compat/CompatTool after the build
+        from the reference assemblies in artifacts/refpacks (tools/binary-compat/fetch-refpacks.sh).
+
+    Nothing here changes the main build: System.Windows.Forms.dll is the same assembly the NuGet package ships.
+    This project produces no assembly of its own that matters (WinFormsNT.Compat.dll is empty).
+  -->
+  <PropertyGroup>
+    <AssemblyName>WinFormsNT.Compat</AssemblyName>
+    <ReferencesSdm>true</ReferencesSdm>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <NoWarn>$(NoWarn);CS2008</NoWarn>
+    <RefPacks Condition="'$(RefPacks)' == ''">$(RepoRoot)artifacts/refpacks/</RefPacks>
+    <!-- -p:CompatPublicSign=true stamps Microsoft's public keys on the facades (docs/BINARY-COMPAT.md, "Assembly identity"):
+         not needed by winforms-nt, kept for the experiments. -->
+    <CompatPublicSign Condition="'$(CompatPublicSign)' == ''">false</CompatPublicSign>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../../src/System.Windows.Forms/System.Windows.Forms.csproj" />
+    <ProjectReference Include="../../../src/System.Windows.Forms.Mcp/System.Windows.Forms.Mcp.csproj" />
+    <!-- The design assembly, System.Windows.Forms.Design: the type editors. The facades System.Design,
+         System.Drawing.Design and System.Windows.Forms.Design.Editors forward the editors to it. -->
+    <ProjectReference Include="../../../src/System.Windows.Forms.Design/System.Windows.Forms.Design.csproj" />
+    <ProjectReference Include="../../../src/System.Windows.Forms.X11/System.Windows.Forms.X11.csproj" />
+    <ProjectReference Include="../../../src/System.Windows.Forms.Wayland/System.Windows.Forms.Wayland.csproj" />
+    <ProjectReference Include="../../../src/System.Windows.Forms.Sdl/System.Windows.Forms.Sdl.csproj" />
+    <ProjectReference Include="../../../src/System.Windows.Forms.Win32/System.Windows.Forms.Win32.csproj" />
+    <ProjectReference Include="../../../src/System.Windows.Forms.Mac/System.Windows.Forms.Mac.csproj" />
+    <!-- The web hosts of WebBrowser and the WebView2 control on Linux (WebKitGTK, WPE WebKit) and Windows (WebView2, with
+         its Core assembly and WebView2Loader); the macOS one comes with the AppKit backend. -->
+    <ProjectReference Include="../../../src/System.Windows.Forms.WebView.Linux/System.Windows.Forms.WebView.Linux.csproj" />
+    <ProjectReference Include="../../../src/System.Windows.Forms.WebView.Windows/System.Windows.Forms.WebView.Windows.csproj" />
+    <!-- The remote backend (WINFORMS_NT_PLATFORM=remote, winforms-nt serve; docs/REMOTE.md): Windows builds served to
+         browsers find it here, and WinForms-NT applications that do not ship it get this copy as a startup hook. -->
+    <ProjectReference Include="../../../src/System.Windows.Forms.Remote/System.Windows.Forms.Remote.csproj" />
+    <ProjectReference Include="../Microsoft.VisualBasic.Forms/Microsoft.VisualBasic.Forms.csproj" />
+    <ProjectReference Include="../Accessibility/Accessibility.csproj" />
+    <ProjectReference Include="../CompatTool/CompatTool.csproj" ReferenceOutputAssembly="false" Private="false" />
+  </ItemGroup>
+
+  <!-- The assemblies of Microsoft.WindowsDesktop.App that are ordinary cross-platform packages: the servicing release
+       without known vulnerabilities (10.0.0 of System.Security.Cryptography.Xml has several, NU1903). -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Win32.Registry.AccessControl" Version="10.0.15" />
+    <PackageReference Include="System.CodeDom" Version="10.0.15" />
+    <PackageReference Include="System.Configuration.ConfigurationManager" Version="10.0.15" />
+    <PackageReference Include="System.Diagnostics.EventLog" Version="10.0.15" />
+    <PackageReference Include="System.Diagnostics.PerformanceCounter" Version="10.0.15" />
+    <PackageReference Include="System.DirectoryServices" Version="10.0.15" />
+    <PackageReference Include="System.Formats.Nrbf" Version="10.0.15" />
+    <PackageReference Include="System.IO.Packaging" Version="10.0.15" />
+    <PackageReference Include="System.Resources.Extensions" Version="10.0.15" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.15" />
+    <PackageReference Include="System.Security.Cryptography.Xml" Version="10.0.15" />
+    <PackageReference Include="System.Security.Permissions" Version="10.0.15" />
+    <PackageReference Include="System.Threading.AccessControl" Version="10.0.15" />
+    <PackageReference Include="System.Windows.Extensions" Version="10.0.15" />
+  </ItemGroup>
+
+  <!--
+    Microsoft's System.Drawing.Common (GDI+, Windows only) and its private assemblies come with the packages above and
+    with WinForms-NT's own reference (runtime assets, Directory.Build.targets). In the compat directory their names
+    belong to the facades: an application's [System.Drawing.Common]System.Drawing.Bitmap must be SDM's Bitmap.
+  -->
+  <ItemGroup>
+    <ReplacedByFacade Include="System.Drawing.Common;System.Private.Windows.Core;System.Private.Windows.GdiPlus" />
+  </ItemGroup>
+
+  <Target Name="WinFormsNTCompatFacades" AfterTargets="Build">
+    <ItemGroup>
+      <_RefPackDirectory Include="$([System.IO.Directory]::GetDirectories('$(RefPacks)'))" Condition="Exists('$(RefPacks)')" />
+      <_ReplacedFile Include="@(ReplacedByFacade->'$(OutDir)%(Identity).dll');@(ReplacedByFacade->'$(OutDir)%(Identity).pdb');@(ReplacedByFacade->'$(OutDir)%(Identity).xml')" />
+    </ItemGroup>
+    <Error Condition="'@(_RefPackDirectory)' == ''" Text="The reference assemblies are missing in $(RefPacks): run tools/binary-compat/fetch-refpacks.sh first." />
+    <Delete Files="@(_ReplacedFile)" />
+    <PropertyGroup>
+      <_CompatTool>$(MSBuildThisFileDirectory)../CompatTool/bin/$(Configuration)/net10.0/compat-tool.dll</_CompatTool>
+      <_PublicSign Condition="'$(CompatPublicSign)' == 'true'">--public-sign</_PublicSign>
+    </PropertyGroup>
+    <Exec Command="&quot;$(DOTNET_HOST_PATH)&quot; &quot;$(_CompatTool)&quot; facades @(_RefPackDirectory->'--ref &quot;%(Identity)&quot;', ' ') --impl &quot;$(TargetDir.TrimEnd('/').TrimEnd('\'))&quot; --report &quot;$(TargetDir)facades.txt&quot; $(_PublicSign)" />
+    <Message Importance="high" Text="Compat directory: $(TargetDir) (facades: $(TargetDir)facades.txt)" />
+  </Target>
+
+</Project>

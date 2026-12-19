@@ -1,0 +1,21 @@
+# CustomerDesk on the X11 backend under Xvfb. The input comes from outside (xdotool, tests/binary-compat/run.sh --x11);
+# this script only waits, checks what the input did and takes the pictures (the screen, read back from the X server).
+
+expect-title CustomerDesk - Alfreds Futterkiste
+expect customerGrid Rows.Count 12
+wait 1000
+shot $OUT/customerdesk-x11-main.png
+
+# xdotool: Ctrl+N, types a name, clicks the "Active customer" check box. The script does not know when: it waits for
+# what each of the three does.
+wait-for customerGrid Rows.Count 13
+wait-for nameBox Text Typed by xdotool
+wait-for activeCheck Checked False
+expect customerGrid Rows.Count 13
+expect tabControl SelectedIndex 1
+expect-text nameBox Typed by xdotool
+expect activeCheck Checked False
+shot $OUT/customerdesk-x11-typed.png
+menu File
+wait 500
+shot $OUT/customerdesk-x11-menu.png

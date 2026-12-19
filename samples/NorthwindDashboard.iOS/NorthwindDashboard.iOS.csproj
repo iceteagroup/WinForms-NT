@@ -1,0 +1,54 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Northwind Dashboard sample on iOS and iPadOS: the same source files as samples/NorthwindDashboard (all but its
+    desktop Program.cs) on the System.Windows.Forms.iOS backend. Any orientation: the responsive profiles
+    (Phone/Tablet/Default) follow the screen width in points.
+      dotnet build samples/NorthwindDashboard.iOS -r iossimulator-arm64
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-ios</TargetFramework>
+    <SupportedOSPlatformVersion>15.0</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>NorthwindiOS</AssemblyName>
+    <RootNamespace>NorthwindDashboard</RootNamespace>
+    <ApplicationId>org.winformsnt.northwind</ApplicationId>
+    <ApplicationTitle>Northwind</ApplicationTitle>
+    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>0.1</ApplicationDisplayVersion>
+    <ReferencesSdm>true</ReferencesSdm>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <NoWarn>$(NoWarn);WFNT0001;WFO5001;CA1416;CA1422;CS8632</NoWarn>
+    <MtouchLink>None</MtouchLink>
+    <!-- Full AOT: every assembly is compiled ahead of time by the Mono AOT compiler (no MtouchInterpreter, so no
+         interpreter in the app). The compiler used to crash on System.Private.Windows.Core (from System.Drawing.Common,
+         referenced by SDM), which was interpreted: that assembly references System.Formats.Nrbf, missing from the iOS
+         runtime pack, which Directory.Build.targets now adds (see docs/ARCHITECTURE.md, iOS, AOT). -->
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/System.Windows.Forms/System.Windows.Forms.csproj" />
+    <ProjectReference Include="../../src/System.Windows.Forms.iOS/System.Windows.Forms.iOS.csproj" />
+  </ItemGroup>
+
+  <!-- The dashboard sources (not its desktop entry point and screenshot mode), and the smoke mode of the iOS gallery. -->
+  <ItemGroup>
+    <Compile Include="../NorthwindDashboard/**/*.cs" Exclude="../NorthwindDashboard/Program.cs;../NorthwindDashboard/Shots.cs;../NorthwindDashboard/bin/**;../NorthwindDashboard/obj/**" LinkBase="Dashboard" />
+    <Compile Include="../Gallery.iOS/Smoke.cs" LinkBase="Shared" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="../NorthwindDashboard/Data/northwind.json" LogicalName="NorthwindDashboard.Data.northwind.json" />
+    <EmbeddedResource Include="../NorthwindDashboard/Data/countries.geojson" LogicalName="NorthwindDashboard.Data.countries.geojson" />
+    <EmbeddedResource Include="../NorthwindDashboard/Data/responsive-profiles.json" LogicalName="NorthwindDashboard.Data.responsive-profiles.json" />
+    <EmbeddedResource Include="../NorthwindDashboard/Themes/northwind.json" LogicalName="NorthwindDashboard.Themes.northwind.json" />
+    <EmbeddedResource Include="../NorthwindDashboard/Themes/northwind-dark.json" LogicalName="NorthwindDashboard.Themes.northwind-dark.json" />
+    <EmbeddedResource Include="../NorthwindDashboard/Assets/**/*.svg" LogicalName="NorthwindDashboard.Assets.%(Filename)%(Extension)" />
+    <!-- Inter 4.1 (SIL OFL 1.1; the files and the license are in samples/NorthwindDashboard.Browser/fonts): registered by
+         Nw at startup, so that the dashboard draws with the font of the live app wherever it runs. -->
+    <EmbeddedResource Include="../NorthwindDashboard.Browser/fonts/Inter-*.ttf" LogicalName="NorthwindDashboard.Fonts.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The types of Microsoft's Accessibility.dll (the MSAA COM interfaces: IAccessible...), for compiled applications that
+    reference them (docs/BINARY-COMPAT.md). Declarations only, written from the public API; WinForms-NT's accessibility
+    does not go through them (AT-SPI2, NSAccessibility and UI Automation are reached by the backends).
+  -->
+  <PropertyGroup>
+    <AssemblyName>Accessibility</AssemblyName>
+    <RootNamespace>Accessibility</RootNamespace>
+    <AssemblyVersion>4.0.0.0</AssemblyVersion>
+    <Company>WinForms-NT</Company>
+    <Product>WinForms-NT binary compatibility</Product>
+    <Description>The MSAA interface declarations of Accessibility.dll for WinForms-NT's binary compatibility layer. This is not Microsoft's assembly.</Description>
+    <Nullable>disable</Nullable>
+    <NoWarn>$(NoWarn);CS8981;IDE1006;CA1707;CS0649</NoWarn>
+  </PropertyGroup>
+
+</Project>

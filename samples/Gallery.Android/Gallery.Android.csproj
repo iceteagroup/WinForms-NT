@@ -1,0 +1,76 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A small WinForms gallery on Android, on the System.Windows.Forms.Android backend: MainActivity derives from
+    WinFormsActivity and returns the main form. Build and install on a device or emulator:
+      dotnet build samples/Gallery.Android -p:AndroidSdkDirectory=/opt/android-sdk -p:RuntimeIdentifier=android-x64
+      adb install -r samples/Gallery.Android/bin/Debug/net10.0-android/android-x64/org.winformsnt.gallery-Signed.apk
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <SupportedOSPlatformVersion>24</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>GalleryAndroid</AssemblyName>
+    <RootNamespace>GalleryMobile</RootNamespace>
+    <ApplicationId>org.winformsnt.gallery</ApplicationId>
+    <ApplicationTitle>WinForms-NT Gallery</ApplicationTitle>
+    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>0.1</ApplicationDisplayVersion>
+    <ReferencesSdm>true</ReferencesSdm>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <NoWarn>$(NoWarn);WFNT0001;WFO5001;CA1416;XA1006</NoWarn>
+    <!-- A self-contained APK (no fast deployment) so that a plain `adb install` works. -->
+    <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
+  </PropertyGroup>
+  <!--
+    Debug: the JIT, not the Mono interpreter. The Android SDK defaults Debug builds to UseInterpreter=true (for Hot
+    Reload), and the interpreter paints about 4 times slower than the JIT: a tap took seconds on a
+    phone (docs/MOBILE-NATIVE.md, "Debug builds"). The debugger works the same; C# Hot Reload needs the interpreter, so
+    it is unavailable unless the build sets UseInterpreter=true (dotnet build -p:UseInterpreter=true).
+  -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug' and '$(UseInterpreter)' == ''">
+    <UseInterpreter>false</UseInterpreter>
+  </PropertyGroup>
+  <!--
+    Release: every assembly compiled ahead of time with LLVM. The default build precompiles only a startup profile and
+    JIT-compiles the rest at run time, which leaves the drawing engine slow (SDM README, "Android and iOS (Mono)").
+    AOT requires trimming: TrimMode=partial trims only the framework assemblies marked trimmable, not WinForms, SDM or
+    the application, which use reflection.
+  -->
+  <!--
+    Debug: the JIT instead of the interpreter that .NET for Android uses by default in Debug (for Hot Reload). The
+    interpreter runs the drawing engine's pixel loops many times slower: about 60 ms per scroll step on a Galaxy S22+.
+    Debugging still works; Hot Reload does not.
+  -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
+    <UseInterpreter>false</UseInterpreter>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <RunAOTCompilation>true</RunAOTCompilation>
+    <AndroidEnableProfiledAot>false</AndroidEnableProfiledAot>
+    <EnableLLVM>true</EnableLLVM>
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>partial</TrimMode>
+    <!-- One ABI (phones are arm64): the AOT compilation runs once per ABI, and all four take many minutes. For an x64
+         emulator: -p:RuntimeIdentifier=android-x64. -->
+    <RuntimeIdentifiers>android-arm64</RuntimeIdentifiers>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/System.Windows.Forms/System.Windows.Forms.csproj" />
+    <ProjectReference Include="../../src/System.Windows.Forms.Android/System.Windows.Forms.Android.csproj" />
+  </ItemGroup>
+
+  <!-- The barcode decoder of the Device page (Device.BarcodeScanner.Decoder): Android has no system barcode reader
+       without Google Play Services, the sample plugs in ZXing.Net (GalleryBarcodes.cs). -->
+  <ItemGroup>
+    <PackageReference Include="ZXing.Net" Version="0.16.11" />
+  </ItemGroup>
+
+  <!-- The generated clips of the Media page (SMPTE bars, a tone; docs/MEDIA.md), as assets (copied to the cache to play). -->
+  <ItemGroup>
+    <AndroidAsset Include="../Media/*" Link="Assets/Media/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

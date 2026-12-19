@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Tests of the Win32 platform backend. The platform-neutral parts (message parameters, key, hit-test and cursor
+    mapping, window styles, DPI math, pixel and clipboard format conversions, struct layouts) run on every OS; the tests
+    marked [WindowsFact] create real windows, the OLE clipboard and notification icons and only run on Windows (CI
+    windows-latest), on a dedicated STA thread.
+  -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <ReferencesSdm>true</ReferencesSdm>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <NoWarn>$(NoWarn);WFNT0001;CA1416</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/System.Windows.Forms/System.Windows.Forms.csproj" />
+    <ProjectReference Include="../../src/System.Windows.Forms.Win32/System.Windows.Forms.Win32.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The generated media clips (docs/MEDIA.md) for the Media Foundation tests. -->
+    <None Include="../../samples/Media/*" Link="Media/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <Using Include="System.Drawing" />
+    <Using Include="System.Windows.Forms" />
+  </ItemGroup>
+
+</Project>

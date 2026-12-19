@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Relay CRM (github.com/MatteoITG/modernization-test), the Windows Forms CRM that was migrated to Wisej.NET 4.2 and
+    modernized with its new controls, rebuilt as a WinForms-NT desktop application: the same pages, data and logic
+    (RelayCrm.Core, in Core/), drawn with the WinForms-NT controls and the modern controls, and a "relay" theme
+    (light and dark). See README.md.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>RelayCrm</RootNamespace>
+    <ReferencesSdm>true</ReferencesSdm>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <NoWarn>$(NoWarn);WFNT0001;WFO5001;CA1416</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/System.Windows.Forms/System.Windows.Forms.csproj" />
+    <!-- Desktop backends: Win32 on Windows, AppKit on macOS, Wayland on a Wayland session (WAYLAND_DISPLAY), X11 with an X display, SDL3 elsewhere (WINFORMS_NT_PLATFORM=win32|mac|wayland|x11|sdl|headless overrides the choice). -->
+    <ProjectReference Include="../../src/System.Windows.Forms.Sdl/System.Windows.Forms.Sdl.csproj" />
+    <ProjectReference Include="../../src/System.Windows.Forms.X11/System.Windows.Forms.X11.csproj" />
+    <ProjectReference Include="../../src/System.Windows.Forms.Wayland/System.Windows.Forms.Wayland.csproj" />
+    <ProjectReference Include="../../src/System.Windows.Forms.Win32/System.Windows.Forms.Win32.csproj" />
+    <ProjectReference Include="../../src/System.Windows.Forms.Mac/System.Windows.Forms.Mac.csproj" />
+  </ItemGroup>
+
+  <!-- The theme, the icons (Bootstrap Icons, MIT, see Assets/Icons/LICENSE) and the logo are embedded resources. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Themes/relay.json" LogicalName="RelayCrm.Themes.relay.json" />
+    <EmbeddedResource Include="Themes/relay-dark.json" LogicalName="RelayCrm.Themes.relay-dark.json" />
+    <EmbeddedResource Include="Assets/**/*.svg" LogicalName="RelayCrm.Assets.%(Filename)%(Extension)" />
+    <None Include="Assets/Icons/LICENSE" />
+    <!-- Inter 4.1 (SIL OFL 1.1; the files and the license are in samples/NorthwindDashboard.Browser/fonts), as in the
+         Northwind dashboard: the same font on every platform. -->
+    <EmbeddedResource Include="../NorthwindDashboard.Browser/fonts/Inter-*.ttf" LogicalName="RelayCrm.Fonts.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

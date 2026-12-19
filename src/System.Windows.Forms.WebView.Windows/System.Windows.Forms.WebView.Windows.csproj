@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Windows web engine host of WinForms-NT: Microsoft Edge WebView2 through the Core API of the
+    Microsoft.Web.WebView2 package (CoreWebView2Environment, CoreWebView2Controller), not its WinForms control.
+    Loaded by the SDL platform (SdlPlatform.CreateWebView) when present next to the application; the core assembly never
+    references it. The target framework stays net10.0 (it builds on every OS; it only runs on Windows): the package's
+    netcoreapp3.0 managed assembly is referenced by its build targets and WebView2Loader.dll ships in runtimes/win-*/native.
+    Runtime: the evergreen WebView2 runtime (preinstalled on Windows 10/11).
+  -->
+  <PropertyGroup>
+    <AssemblyName>System.Windows.Forms.WebView.Windows</AssemblyName>
+    <RootNamespace>System.Windows.Forms.Platform.Edge</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ReferencesSdm>true</ReferencesSdm>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NoWarn>$(NoWarn);WFNT0001;CA1416</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../System.Windows.Forms/System.Windows.Forms.csproj" />
+    <!--
+      PrivateAssets="all": the package adds its assemblies with build targets (no compile assets for net10.0), which would
+      flow to the projects referencing this host and give them Microsoft.Web.WebView2.Core types that clash with the
+      WebView2 control of System.Windows.Forms.WebView2 (same namespaces). Its runtime files still reach them: the
+      referenced Microsoft.Web.WebView2.Core.dll and the WebView2Loader.dll content items are copied with this host.
+    -->
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3912.50" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="System.Windows.Forms.Tests" />
+  </ItemGroup>
+
+  <!--
+    The package's targets also reference its WinForms and WPF controls (Microsoft.Web.WebView2.WinForms/Wpf.dll), which
+    this host does not use (they would only add a reference to the desktop System.Windows.Forms): drop them here.
+  -->
+  <Target Name="RemoveWebView2UIReferences" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.WinForms' Or '%(Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
+    </ItemGroup>
+  </Target>
+
+</Project>

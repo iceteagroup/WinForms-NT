@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- OxyPlot's core library (assembly OxyPlot, as published by OxyPlot): every source file of the submodule's
+       Source/OxyPlot, unchanged (samples/OxyPlot.Browser/README.md). -->
+  <Import Project="../../OxyPlot.Sources.props" />
+
+  <PropertyGroup>
+    <AssemblyName>OxyPlot</AssemblyName>
+    <RootNamespace>OxyPlot</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(OxyPlotSource)OxyPlot/**/*.cs" Exclude="$(OxyPlotSource)OxyPlot/bin/**;$(OxyPlotSource)OxyPlot/obj/**" LinkBase="OxyPlot" />
+  </ItemGroup>
+
+</Project>

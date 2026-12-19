@@ -1,0 +1,8 @@
+# The Sudoku sample of dotnet/samples (Visual Basic, net7.0-windows).
+expect-title Sudoku
+shot $OUT/Sudoku.png
+click Solution
+wait 300
+shot $OUT/Sudoku-solution.png
+click New
+wait 300

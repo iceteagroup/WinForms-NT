@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Writes tests/binary-compat/apps/CustomerDesk/Resources/imagelist.bin: the ImageStream of an ImageList as the
+    Windows Forms designer stores it in a .resx (mimetype application/x-microsoft.net.object.binary.base64): the
+    BinaryFormatter (NRBF) record stream of a System.Windows.Forms.ImageListStreamer. The stream of the image list
+    itself comes from WinForms-NT's ImageListStreamer (the native image list format of Windows); the NRBF records
+    around it are written by hand, since .NET 10 has no BinaryFormatter.
+    tests/binary-compat/apps/gen-resources.py puts the file into MainForm.resx.
+
+    Run it with "dotnet run" on this project.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <ReferencesSdm>true</ReferencesSdm>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NoWarn>$(NoWarn);WFNT0001;SYSLIB0050;SYSLIB0051</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../../../src/System.Windows.Forms/System.Windows.Forms.csproj" />
+  </ItemGroup>
+
+</Project>

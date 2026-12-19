@@ -1,0 +1,293 @@
+name: Screenshots
+
+# The Northwind screenshot set (docs/NORTHWIND-SHOTS.md): Overview, Orders and the order dialog over Orders, in the light
+# and the dark theme, on every platform, as <platform>-<light|dark>-<overview|orders|dialog>.png in one artifact,
+# northwind-shots. Run on demand only (Actions > Screenshots > Run workflow); nothing is tested, each job builds only
+# the sample it runs.
+#
+# Cost (minutes of the run, before the multiplier of private repositories): windows about 4 (x2), macos about 4 (x10),
+# ios about 15 (x10: the iOS workload and the simulator build are most of it), linux with the browser about 8 (x1),
+# android about 15 (x1). Clear the inputs of the platforms you do not need.
+on:
+  workflow_dispatch:
+    inputs:
+      windows:
+        description: 'Windows (Win32 backend)'
+        type: boolean
+        default: true
+      macos:
+        description: 'macOS (AppKit backend)'
+        type: boolean
+        default: true
+      ios:
+        description: 'iPhone and iPad (iOS simulator)'
+        type: boolean
+        default: true
+      linux:
+        description: 'Linux (X11 backend under Xvfb)'
+        type: boolean
+        default: true
+      browser:
+        description: 'Browser (WebAssembly, headless Chromium)'
+        type: boolean
+        default: false
+      android:
+        description: 'Android (emulator, phone)'
+        type: boolean
+        default: false
+
+concurrency:
+  group: screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # The Win32 backend in a real window on the runner's desktop (1920x1080, 100 %), read back from the screen (BitBlt).
+  windows:
+    if: ${{ inputs.windows }}
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      # The default desktop of the runner is 1024x768: too small for the 1440x900 page.
+      - name: Desktop size
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          Add-Type -AssemblyName System.Windows.Forms
+          [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+
+      - name: Shots
+        shell: bash
+        run: bash tools/shots/desktop.sh shots
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: northwind-shots-windows
+          path: |
+            shots/*.png
+            shots/*.log
+          if-no-files-found: warn
+
+  # The AppKit backend in a real window with a 1440x900 client area. The display of the runner is 1024x768: the Display
+  # step lists its modes and switches to one that holds the page when there is one; the page is read back from the
+  # screen (screencapture -R) when it is whole on it, else (the page keeps its size on a smaller display) the pictures
+  # are composed from the windows' own drawing. macos-shots.log says which ("SHOTS: capture: ...").
+  macos:
+    if: ${{ inputs.macos }}
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Display
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          system_profiler SPDisplaysDataType | grep -E "Resolution|UI Looks|Display Type|Chipset" || true
+          swift tools/shots/macos-display.swift 1600 1000
+          system_profiler SPDisplaysDataType | grep -E "Resolution|UI Looks" || true
+
+      - name: Shots
+        timeout-minutes: 8
+        run: bash tools/shots/desktop.sh shots
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: northwind-shots-macos
+          path: |
+            shots/*.png
+            shots/*.log
+          if-no-files-found: warn
+
+  # NorthwindDashboard.iOS in an iPhone and an iPad simulator (the same setup and the same build as ios.yml), driven with
+  # launch arguments and captured with xcrun simctl io screenshot (tools/shots/ios.sh; a launch that fails is diagnosed
+  # in the log and in iphone.log/ipad.log, and stops that device after about 5 minutes).
+  ios:
+    if: ${{ inputs.ios }}
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      # The ios workload is pinned to the workload set 10.0.401 (Microsoft.iOS 26.5, built for Xcode 26.5), as in ios.yml.
+      - name: Select Xcode
+        timeout-minutes: 10
+        run: |
+          xcode=/Applications/Xcode_26.5.app
+          [ -d "$xcode" ] || xcode=$(ls -d /Applications/Xcode_26*.app | grep -iv beta | sort -V | tail -1)
+          echo "Using $xcode"
+          sudo xcode-select -s "$xcode/Contents/Developer"
+          sudo xcodebuild -runFirstLaunch || true
+          xcodebuild -version
+
+      - name: Install the iOS workload
+        timeout-minutes: 20
+        run: dotnet workload install ios --version 10.0.401
+
+      # The simulators boot while the sample builds.
+      - name: Boot simulators
+        timeout-minutes: 5
+        run: |
+          read iphone ipad runtime < <(python3 tools/ios/simulators.py)
+          echo "iPhone $iphone, iPad $ipad, $runtime"
+          echo "IPHONE=$iphone" >> "$GITHUB_ENV"
+          echo "IPAD=$ipad" >> "$GITHUB_ENV"
+          xcrun simctl boot "$iphone" || true
+          xcrun simctl boot "$ipad" || true
+
+      # The build of ios.yml (Debug, iossimulator-arm64, not signed), which its smoke launches in the same simulators.
+      - name: Build NorthwindDashboard.iOS (simulator)
+        id: build
+        timeout-minutes: 20
+        run: |
+          dotnet build samples/NorthwindDashboard.iOS -c Debug -r iossimulator-arm64 -p:ValidateXcodeVersion=false -nologo -v q -clp:ErrorsOnly
+          find samples/NorthwindDashboard.iOS/bin -name "*.app" -maxdepth 6 -type d
+
+      - name: Simulators booted
+        timeout-minutes: 8
+        run: |
+          xcrun simctl bootstatus "$IPHONE" -b
+          xcrun simctl bootstatus "$IPAD" -b
+          xcrun simctl list devices booted
+
+      - name: Shots (iPhone)
+        timeout-minutes: 12
+        run: bash tools/shots/ios.sh "$IPHONE" samples/NorthwindDashboard.iOS/bin/Debug/net10.0-ios/iossimulator-arm64/NorthwindiOS.app shots iphone
+
+      - name: Shots (iPad)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        timeout-minutes: 12
+        run: bash tools/shots/ios.sh "$IPAD" samples/NorthwindDashboard.iOS/bin/Debug/net10.0-ios/iossimulator-arm64/NorthwindiOS.app shots ipad
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: northwind-shots-ios
+          path: |
+            shots/*.png
+            shots/*.log
+          if-no-files-found: warn
+
+  # The X11 backend in a real window under Xvfb (1920x1200, no window manager), read back from the X server; and, when
+  # asked, the WebAssembly build in headless Chromium (interpreter publish, Playwright).
+  linux:
+    if: ${{ inputs.linux || inputs.browser }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Xvfb
+        if: ${{ inputs.linux }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb fonts-dejavu-core
+
+      - name: Shots (X11)
+        if: ${{ inputs.linux }}
+        run: bash tools/shots/desktop.sh shots
+
+      - name: Browser tools
+        if: ${{ !cancelled() && inputs.browser }}
+        timeout-minutes: 15
+        run: |
+          dotnet workload install wasm-tools
+          npm install -g playwright@1.63.0
+          npx playwright install --with-deps chromium
+
+      - name: Shots (browser)
+        if: ${{ !cancelled() && inputs.browser }}
+        timeout-minutes: 15
+        run: bash tools/shots/browser.sh shots
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: northwind-shots-linux
+          path: |
+            shots/*.png
+            shots/*.log
+          if-no-files-found: warn
+
+  # NorthwindDashboard.Android in an emulator (a phone, with KVM), driven with its deep links and captured with
+  # adb exec-out screencap (tools/shots/android.sh).
+  android:
+    if: ${{ inputs.android }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install the Android workload
+        timeout-minutes: 15
+        run: dotnet workload install android
+
+      - name: Build NorthwindDashboard.Android (x64)
+        timeout-minutes: 15
+        run: dotnet build samples/NorthwindDashboard.Android -c Debug -p:RuntimeIdentifier=android-x64 -nologo -v q
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Shots (emulator)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: default
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: bash tools/shots/android.sh samples/NorthwindDashboard.Android/bin/Debug/net10.0-android/android-x64/org.winformsnt.northwind-Signed.apk shots android
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: northwind-shots-android
+          path: |
+            shots/*.png
+            shots/*.log
+          if-no-files-found: warn
+
+  # One artifact, northwind-shots, with the pictures and the logs of every job that ran (the jobs that were skipped,
+  # failed or uploaded nothing leave nothing to merge: with no artifact at all the merge has nothing to do and the
+  # job still succeeds; the artifacts of the jobs stay when the merge fails).
+  collect:
+    if: ${{ !cancelled() }}
+    needs: [windows, macos, ios, linux, android]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/upload-artifact/merge@v4
+        continue-on-error: true
+        with:
+          name: northwind-shots
+          pattern: northwind-shots-*
+          delete-merged: true

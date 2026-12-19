@@ -1,0 +1,26 @@
+<Project InitialTargets="OxyPlotCheckSubmodule">
+  <!--
+    The OxyPlot sources (MIT, https://github.com/oxyplot/oxyplot) come from the git submodule oxyplot/, pinned in the
+    repository (.gitmodules: shallow; see README.md for a sparse checkout). Imported by OxyPlot.Browser.csproj and the
+    three library projects in lib/, which compile the submodule's files unchanged (OxyPlot's own project files target
+    net*-windows with UseWindowsForms, which WinForms-NT does not use, and its Directory.Build.props would add packages).
+    Without the submodule the build stops at once with the command that fetches it.
+  -->
+  <PropertyGroup>
+    <OxyPlotRoot>$(MSBuildThisFileDirectory)oxyplot/</OxyPlotRoot>
+    <OxyPlotSource>$(OxyPlotRoot)Source/</OxyPlotSource>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <!-- OxyPlot's own code: its obsolete members, its analyzers' and the platform analyzer's warnings are not ours to fix
+         (SDM0002: Graphics.FromHwnd(IntPtr.Zero) for text measuring in the exporters, a measuring context in SDM). -->
+    <NoWarn>$(NoWarn);CS0618;CS0612;CS1591;CS0108;CS0114;CS0162;CS0168;CS0169;CS0219;CS0414;CS0649;CS8981;CA1416;WFO5001;WFNT0001;SYSLIB0014;SDM0002</NoWarn>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <Target Name="OxyPlotCheckSubmodule">
+    <Error Condition="!Exists('$(OxyPlotSource)OxyPlot/PlotModel/PlotModel.cs')"
+           Text="The OxyPlot sources are missing: run git submodule update --init samples/OxyPlot.Browser/oxyplot (see samples/OxyPlot.Browser/README.md)." />
+  </Target>
+</Project>

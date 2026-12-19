@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The WebAssembly backend (docs/WASM.md): WinForms-NT in a web page, on .NET's browser-wasm runtime (Mono, AOT or
+    interpreter). A plain net10.0 library (JSImport needs no browser target framework); the application project
+    (Microsoft.NET.Sdk.WebAssembly) imports build/System.Windows.Forms.Browser.targets, which adds the native wait
+    (native/wfnt_browser.c, linked into dotnet.native.wasm) and copies winforms-nt.js into the application's wwwroot.
+  -->
+  <PropertyGroup>
+    <AssemblyName>System.Windows.Forms.Browser</AssemblyName>
+    <RootNamespace>System.Windows.Forms.Platform.Browser</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ReferencesSdm>true</ReferencesSdm>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NoWarn>$(NoWarn);WFNT0001;CA1416;CS1574;CS0419;CS1734</NoWarn>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <SupportedPlatform Include="browser" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../System.Windows.Forms/System.Windows.Forms.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="native/*;wwwroot/*;build/*" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,15 @@
+WEBVTT
+
+NOTE Sidecar captions of bars.webm and bars.mp4 (docs/MEDIA.md, Captions).
+
+1
+00:00:00.000 --> 00:00:01.000
+<b>SMPTE</b> color bars
+
+2
+00:00:01.000 --> 00:00:02.100
+A <i>440 Hz</i> tone
+
+3
+00:00:00.000 --> 00:00:02.100 line:0 align:start position:4% size:40%
+Top left

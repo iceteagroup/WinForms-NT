@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A WinForms-NT application for tests/remote/features.js: a paste without the paste key (a button that reads the
+    clipboard), a WebView2 control (scripts and their results, messages both ways, a refused navigation). It references
+    WinForms-NT only: winforms-nt serve loads the runner's copy of the remote backend into it (a startup hook).
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <ReferencesSdm>true</ReferencesSdm>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <NoWarn>$(NoWarn);WFNT0001;CA1416</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../../../src/System.Windows.Forms/System.Windows.Forms.csproj" />
+    <ProjectReference Include="../../../../src/System.Windows.Forms.WebView2/System.Windows.Forms.WebView2.csproj" />
+  </ItemGroup>
+
+</Project>

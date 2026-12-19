@@ -1,97 +1,72 @@
 <Project>
-
-  <Import Project="$(RepositoryEngineeringDir)Analyzer.targets" Condition="'$(DotNetBuildSourceOnly)' != 'true'" />
-  <Import Project="Sdk.targets" Sdk="Microsoft.DotNet.Arcade.Sdk" />
-  <Import Project="$(RepositoryEngineeringDir)packageContent.targets" />
-  <Import Project="$(RepositoryEngineeringDir)versioning.targets" />
-  <Import Project="$(RepositoryEngineeringDir)Test.targets" Condition="'$(IsTestProject)' == 'true' "/>
-
-  <!-- CA1416 Validate platform compatibility. Do not apply to netstandard or .NET Framework as they do not have the attribute. -->
-  <ItemGroup>
-    <AssemblyAttribute Include="System.Runtime.Versioning.SupportedOSPlatform" Condition="!$(TargetFramework.StartsWith('netstandard')) and !$(TargetFramework.StartsWith('net4'))">
-      <!-- This tells the analyzer that we are targeting windows6.1 (windows 7). -->
-      <_Parameter1>windows6.1</_Parameter1>
-    </AssemblyAttribute>
+  <!--
+    Every project that references System.Drawing.Managed must hide the compile assets of System.Drawing.Common,
+    which SDM references only for its (unused) conversion operators. Otherwise System.Drawing types are ambiguous.
+    The System.Drawing.Common of the target framework (8.0, 9.0, 10.0, 11.0) is referenced here for its runtime assets
+    (SDM's own reference to it is private since 4.2.0-preview.20261119), and Microsoft.Win32.SystemEvents (SystemEvents,
+    UserPreferenceCategory...), which came with it before ExcludeAssets="compile" hid its compile assets too.
+  -->
+  <PropertyGroup Condition="'$(ReferencesSdm)' == 'true'">
+    <SdcVersion>$([System.Text.RegularExpressions.Regex]::Match('$(TargetFramework)', '\d+\.\d+')).0</SdcVersion>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(ReferencesSdm)' == 'true'">
+    <PackageReference Include="$(SdmPackageId)" Version="$(SdmVersion)" />
+    <PackageReference Include="System.Drawing.Common" Version="$(SdcVersion)" ExcludeAssets="compile" />
+    <PackageReference Include="Microsoft.Win32.SystemEvents" Version="$(SdcVersion)" />
   </ItemGroup>
 
-  <!-- Set code coverage properties that reference properties not available in Directory.Build.props -->
-  <PropertyGroup Condition="'$(Coverage)' == 'true'">
-    <CoverletOutput>$(TargetDir)coverage\$(MSBuildProjectName).coverage</CoverletOutput>
-  </PropertyGroup>
-
-  <!-- Turn on single-file publishing analysis for everything except the test projects -->
-  <PropertyGroup Condition="'$(IsTestProject)' != 'true'">
-    <EnableSingleFileAnalyzer Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net6.0'))">true</EnableSingleFileAnalyzer>
-  </PropertyGroup>
-
-  <!-- Turn OFF Trimming for non .NET projects.-->
-  <PropertyGroup>
-    <EnableTrimAnalyzer Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net6.0'))">true</EnableTrimAnalyzer>
-    <EnableTrimAnalyzer Condition="$(IsTestProject) or $(IsAnalyzerProject) or $(MSBuildProjectDirectory.Contains('\tests\'))">false</EnableTrimAnalyzer>
-  </PropertyGroup>
-
-  <!-- Mark all projects located under **\tests\* folders as non-shipping -->
-  <PropertyGroup>
-    <_ProjectDirectoryRelativePath>$([MSBuild]::MakeRelative($(RepoRoot), $(MSBuildProjectDirectory)))</_ProjectDirectoryRelativePath>
-    <_IsUnderTestsFolder>$(_ProjectDirectoryRelativePath.Contains("\tests\"))</_IsUnderTestsFolder>
-    <IsShipping Condition="$(_IsUnderTestsFolder)">false</IsShipping>
-    <RedistTargetFrameworkName>$(NetCurrent)</RedistTargetFrameworkName>
-  </PropertyGroup>
-
-  <Target Name="InstrumentModulesNoBuild" AfterTargets="Build" BeforeTargets="RunTests" Condition="'$(CollectCoverage)' == 'true'">
-    <Coverlet.MSbuild.Tasks.InstrumentationTask
-      Condition="'$(CollectCoverage)' == 'true'"
-      Path="$(TargetPath)"
-      Include="$(Include)"
-      IncludeDirectory="$(IncludeDirectory)"
-      Exclude="$(Exclude)"
-      ExcludeByFile="$(ExcludeByFile)"
-      ExcludeByAttribute="$(ExcludeByAttribute)"
-      IncludeTestAssembly="$(IncludeTestAssembly)"
-      SingleHit="$(SingleHit)"
-      MergeWith="$(MergeWith)"
-      UseSourceLink="$(UseSourceLink)" >
-      <Output TaskParameter="InstrumenterState" PropertyName="InstrumenterState"/>
-    </Coverlet.MSbuild.Tasks.InstrumentationTask>
+  <!--
+    SdmVersion floats (*-*): the version the restore resolved (SdmResolvedVersion), from the assets file of this project or
+    of _SdmAssetsFile, for paths into the package and the minimum version the WinForms-NT package depends on.
+  -->
+  <Target Name="ResolveSdmVersion">
+    <PropertyGroup>
+      <_SdmAssetsFile Condition="'$(_SdmAssetsFile)' == ''">$(ProjectAssetsFile)</_SdmAssetsFile>
+      <_SdmAssetsText Condition="Exists('$(_SdmAssetsFile)')">$([System.IO.File]::ReadAllText('$(_SdmAssetsFile)'))</_SdmAssetsText>
+      <SdmResolvedVersion Condition="Exists('$(_SdmAssetsFile)')">$([System.Text.RegularExpressions.Regex]::Match($(_SdmAssetsText), '(?&lt;="$(SdmPackageId)/)[^"/]+(?=")').Value)</SdmResolvedVersion>
+    </PropertyGroup>
+    <Error Condition="'$(SdmResolvedVersion)' == ''" Text="The restore resolved no $(SdmPackageId) package ($(_SdmAssetsFile)): restore first." />
   </Target>
 
-  <Target Name="GenerateCoverageResult" AfterTargets="RunTests" Condition="'$(CollectCoverage)' == 'true'">
-    <Coverlet.MSbuild.Tasks.CoverageResultTask
-      Condition="'$(CollectCoverage)' == 'true'"
-      Output="$(CoverletOutput)"
-      OutputFormat="$(CoverletOutputFormat)"
-      Threshold="$(Threshold)"
-      ThresholdType="$(ThresholdType)"
-      ThresholdStat="$(ThresholdStat)"
-      InstrumenterState="$(InstrumenterState)"/>
-  </Target>
-
-  <ItemGroup>
-    <!-- Set TargetingPackVersion -->
-    <FrameworkReference Update="Microsoft.NETCore.App"
-      Condition=" '$(MicrosoftNETCoreAppRefPackageVersion)'!='' And $(TargetFramework.StartsWith('$(RedistTargetFrameworkName)')) ">
-    <TargetingPackVersion>$(MicrosoftNETCoreAppRefPackageVersion)</TargetingPackVersion>
-    </FrameworkReference>
+  <!--
+    Android, iOS and the browser (WebAssembly): System.Private.Windows.Core (from System.Drawing.Common) references
+    System.Formats.Nrbf, which their runtime packs do not include. Without it, the Mono AOT compiler cannot load that
+    assembly's methods and fails.
+  -->
+  <ItemGroup Condition="'$(ReferencesSdm)' == 'true' and ('$(TargetPlatformIdentifier)' == 'android' or '$(TargetPlatformIdentifier)' == 'ios' or '$(UsingMicrosoftNETSdkWebAssembly)' == 'true')">
+    <PackageReference Include="System.Formats.Nrbf" Version="$(SdcVersion)" />
   </ItemGroup>
 
-  <PropertyGroup>
-    <RuntimeFrameworkVersion Condition="'$(MicrosoftNETCoreAppRefPackageVersion)'!='' And $(TargetFramework.StartsWith('$(RedistTargetFrameworkName)')) ">$(MicrosoftNETCoreAppRefPackageVersion)</RuntimeFrameworkVersion>
-
-    <!-- If TargetFramework is not net8.x, then reset RuntimeFrameworkVersion -->
-    <RuntimeFrameworkVersion Condition="!$(TargetFramework.StartsWith('$(RedistTargetFrameworkName)'))" />
-  </PropertyGroup>
-
-  <!-- If a tfm doesn't target .NETCoreApp but uses the platform support attributes, then we include the
-       System.Runtime.Versioning*Platform* annotation attribute classes in the project as internal.
-
-       If a project has specified assembly-level SupportedOSPlatforms or UnsupportedOSPlatforms,
-       we can infer the need without having IncludePlatformAttributes set. -->
-  <PropertyGroup>
-    <IncludePlatformAttributes Condition="'$(IncludePlatformAttributes)' == '' and ('$(SupportedOSPlatforms)' != '' or '$(UnsupportedOSPlatforms)' != '')">true</IncludePlatformAttributes>
-  </PropertyGroup>
-
-  <ItemGroup Condition="'$(IncludePlatformAttributes)' == 'true' and '$(TargetFrameworkIdentifier)' != '.NETCoreApp'">
-    <Compile Include="$(RepoRoot)src\Common\src\PlatformAttributes.cs" />
+  <!--
+    The MCP agent (src/System.Windows.Forms.Mcp, docs/MCP.md) beside every application of this repository that references
+    System.Windows.Forms, as the WinForms-NT package puts it beside every application: Application.EnableMcp is there to
+    call, and WINFORMS_NT_MCP and the options of the runner (script, shot...) find the agent to load.
+  -->
+  <ItemGroup Condition="('$(OutputType)' == 'Exe' or '$(OutputType)' == 'WinExe') and '$(MSBuildProjectName)' != 'System.Windows.Forms.Mcp' and '@(ProjectReference->AnyHaveMetadataValue('Filename', 'System.Windows.Forms'))' == 'true' and '@(ProjectReference->AnyHaveMetadataValue('Filename', 'System.Windows.Forms.Mcp'))' != 'true'">
+    <ProjectReference Include="$(MSBuildThisFileDirectory)src/System.Windows.Forms.Mcp/System.Windows.Forms.Mcp.csproj" />
   </ItemGroup>
 
+  <!--
+    Debug builds of the WinForms-NT libraries for mobile applications: optimized code (Optimize=true; DEBUG and the
+    debug symbols stay, so breakpoints and stepping into WinForms-NT still work, with some locals optimized away).
+    Mono compiles an Optimize=false assembly (debuggable, JIT optimizer disabled) to slower code: the controls painted
+    about 1.4 times slower than with optimized assemblies (docs/MOBILE-NATIVE.md, "Debug builds"). Applies to the
+    Android and iOS backends (their target frameworks say they are for a mobile app) and, when built through
+    WinFormsNT.Mobile.slnx or with -p:WinFormsNTOptimizeLibraries=true, to the core library (net10.0, shared with the
+    desktop, where Debug stays unoptimized). -p:WinFormsNTDebugLibraries=true turns it off.
+  -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug' and '$(WinFormsNTDebugLibraries)' != 'true' and $([MSBuild]::MakeRelative('$(RepoRoot)', '$(MSBuildProjectDirectory)').StartsWith('src')) and ('$(TargetPlatformIdentifier)' == 'android' or '$(TargetPlatformIdentifier)' == 'ios' or '$(WinFormsNTOptimizeLibraries)' == 'true' or '$(SolutionFileName)' == 'WinFormsNT.Mobile.slnx')">
+    <Optimize>true</Optimize>
+  </PropertyGroup>
+
+  <!--
+    API coverage: dotnet build src/System.Windows.Forms -p:ApiCheck=true
+    RS0017 warnings list the .NET 10 Windows Forms public APIs that are not implemented yet; RS0016 the extra ones.
+    tools/api-status.sh summarizes them.
+  -->
+  <ItemGroup Condition="'$(ApiCheck)' == 'true' and '$(MSBuildProjectName)' == 'System.Windows.Forms'">
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="4.14.0" PrivateAssets="all" />
+    <AdditionalFiles Include="$(RepoRoot)tools/api/PublicAPI.Shipped.txt" />
+    <AdditionalFiles Include="$(RepoRoot)tools/api/PublicAPI.Unshipped.txt" />
+  </ItemGroup>
 </Project>

@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+
+  <!--
+    OxyPlot's Windows Forms example browser in a web page, as WebAssembly (docs/WASM.md, README.md): OxyPlot
+    (MIT, https://github.com/oxyplot/oxyplot) compiled unchanged from the git submodule oxyplot/ (pinned commit; run
+    the git submodule update of README.md first) on WinForms-NT's browser backend:
+    - lib/OxyPlot: the core library (Source/OxyPlot);
+    - lib/OxyPlot.WindowsForms: PlotView and its System.Drawing render context (Source/OxyPlot.WindowsForms);
+    - lib/ExampleLibrary: the example models and their data (Source/Examples/ExampleLibrary);
+    - here: the example browser's form (Source/Examples/WindowsForms/ExampleBrowser, all but its desktop Program.cs)
+      and BrowserProgram.cs, the page's entry point.
+    Not part of WinFormsNT.slnx (the repository builds without the submodule). Same build as the other browser samples:
+      tools/browser/publish.sh samples/OxyPlot.Browser interp /tmp/oxyplot   # or aot
+    Page options (query string): ?example=<index>|<Category/Title>|<text in a title>, ?theme=<theme name>, ?dark,
+    ?nojspi, ?window.
+  -->
+  <Import Project="OxyPlot.Sources.props" />
+
+  <PropertyGroup>
+    <AssemblyName>OxyPlotBrowser</AssemblyName>
+    <RootNamespace>ExampleBrowser</RootNamespace>
+    <StartupObject>OxyPlotBrowser.BrowserProgram</StartupObject>
+    <ReferencesSdm>true</ReferencesSdm>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+
+  <Import Project="../Browser.Common.props" />
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/System.Windows.Forms/System.Windows.Forms.csproj" />
+    <ProjectReference Include="../../src/System.Windows.Forms.Browser/System.Windows.Forms.Browser.csproj" />
+    <ProjectReference Include="lib/OxyPlot/OxyPlot.csproj" />
+    <ProjectReference Include="lib/OxyPlot.WindowsForms/OxyPlot.WindowsForms.csproj" />
+    <ProjectReference Include="lib/ExampleLibrary/ExampleLibrary.csproj" />
+  </ItemGroup>
+
+  <!-- The example browser (not its desktop entry point; MainForm.resx holds no resources: the designer's empty template). -->
+  <ItemGroup>
+    <Compile Include="BrowserProgram.cs;SessionSettingsProvider.cs" />
+    <Compile Include="$(OxyPlotSource)Examples/WindowsForms/ExampleBrowser/**/*.cs" Exclude="$(OxyPlotSource)Examples/WindowsForms/ExampleBrowser/Program.cs;$(OxyPlotSource)Examples/WindowsForms/ExampleBrowser/bin/**;$(OxyPlotSource)Examples/WindowsForms/ExampleBrowser/obj/**" LinkBase="ExampleBrowser" />
+  </ItemGroup>
+
+  <!-- OxyPlot's license, served with the page (wwwroot/LICENSE-OxyPlot.txt). -->
+  <ItemGroup>
+    <Content Include="$(OxyPlotRoot)LICENSE" Link="wwwroot/LICENSE-OxyPlot.txt" Condition="Exists('$(OxyPlotRoot)LICENSE')" />
+  </ItemGroup>
+
+  <Import Project="../../src/System.Windows.Forms.Browser/build/System.Windows.Forms.Browser.targets" />
+
+</Project>

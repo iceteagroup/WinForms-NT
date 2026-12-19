@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Microsoft.VisualBasic.Forms for WinForms-NT's binary compatibility layer (docs/BINARY-COMPAT.md): the Visual Basic
+    application framework (My.Application: WindowsFormsApplicationBase, My.Computer, My.User, My.Application.Log) that a
+    compiled VB.NET Windows Forms application references. Written from the public API against WinForms-NT; it is not
+    Microsoft's assembly. Parts bound to Windows (single-instance activation of the first instance's window, the
+    recycle bin, shell progress dialogs) are simplified: see the remarks in the code.
+  -->
+  <PropertyGroup>
+    <AssemblyName>Microsoft.VisualBasic.Forms</AssemblyName>
+    <RootNamespace>Microsoft.VisualBasic</RootNamespace>
+    <AssemblyVersion>10.0.0.0</AssemblyVersion>
+    <Company>WinForms-NT</Company>
+    <Product>WinForms-NT binary compatibility</Product>
+    <Description>The Visual Basic application framework (Microsoft.VisualBasic.Forms) for WinForms-NT's binary compatibility layer. This is not Microsoft's assembly.</Description>
+    <ReferencesSdm>true</ReferencesSdm>
+    <NoWarn>$(NoWarn);WFNT0001;WFO5001;CA1416;SYSLIB0014;SYSLIB0051</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../../src/System.Windows.Forms/System.Windows.Forms.csproj" />
+    <PackageReference Include="System.Windows.Extensions" Version="10.0.0" />
+  </ItemGroup>
+
+</Project>

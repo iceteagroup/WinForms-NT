@@ -1,0 +1,2 @@
+CustomerDesk is a sample application of the WinForms-NT binary compatibility tests.
+It is compiled against Microsoft's Windows Forms reference assemblies.

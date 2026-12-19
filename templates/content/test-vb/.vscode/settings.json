@@ -1,0 +1,5 @@
+{
+  // VS Code allows breakpoints only in the languages a debugger extension names, and the C# extension names C#:
+  // this allows them in the .vb files of this project too.
+  "debug.allowBreakpointsEverywhere": true
+}

@@ -1,0 +1,31 @@
+<Project Sdk="IceTeaGroup.WinForms-NT/NT_SDK_VERSION">
+
+  <!--
+    Company.WinFormsApp1 in a web page (WebAssembly): the sources of ../Company.WinFormsApp1 built with the WinForms-NT
+    project SDK for the RuntimeIdentifier browser-wasm. The SDK supplies index.html, main.js, winforms-nt.js, the fonts
+    and the entry point that runs Program.Main in the page (Chrome and Edge 137+; elsewhere use Application.RunAsync).
+      dotnet publish -c Release            then serve bin/Release/net10.0/publish/wwwroot with any static web server
+    Needs the wasm-tools workload: dotnet workload install wasm-tools
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Company.WinFormsApp1</RootNamespace>
+  </PropertyGroup>
+<!--#if (markup) -->
+
+  <ItemGroup>
+    <Using Include="System.Windows.Forms.Markup" />
+    <Using Include="System.Windows.Forms.Markup.GridSize" Static="true" />
+  </ItemGroup>
+<!--#endif -->
+
+  <ItemGroup>
+    <Compile Include="../Company.WinFormsApp1/**/*.cs" Exclude="../Company.WinFormsApp1/obj/**;../Company.WinFormsApp1/bin/**;../Company.WinFormsApp1/Platforms/**" LinkBase="App" />
+    <EmbeddedResource Include="../Company.WinFormsApp1/**/*.resx" Exclude="../Company.WinFormsApp1/obj/**;../Company.WinFormsApp1/bin/**" LinkBase="App" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,156 @@
+name: Publish
+
+# Builds the WinForms-NT NuGet package with every target framework (desktop, Android, iOS) on macOS, which has the
+# android and ios workloads, and the runner's .NET tool IceTeaGroup.WinForms-NT.Runner (tools/pack-runner.sh, the same version),
+# and uploads both as an artifact. Runs on demand (Actions > Publish > Run workflow) or on a pushed version tag. With a
+# templates version it also packs IceTeaGroup.WinForms-NT.Templates (templates/) and publishes it with them. A release
+# runs no tests: they run by hand (ci.yml, templates/test.sh). A tag push (v1.0.0-preview.3) is a release in one step: version 1.0.0-preview.3 for the package,
+# the runner and the templates, pushed to nuget.org; branch pushes start nothing.
+# With "publish" checked it also pushes both to nuget.org with trusted publishing: no API key, the NuGet/login
+# action trades the run's OIDC token for a short-lived key. nuget.org's trusted publishing policy for this repository
+# names this workflow file (publish.yml) and the environment "nuget"; the repository variable NUGET_USER is the
+# nuget.org account that owns the policy. Every NT repository publishes to nuget.org from a publish.yml of this shape.
+# The IceTeaGroup.SystemDrawing-NT version it depends on must already be on nuget.org.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Package version (empty: 1.0.0-preview.<date>.<commit>)'
+        required: false
+        default: ''
+      publish:
+        description: 'Push to nuget.org (trusted publishing)'
+        type: boolean
+        default: false
+      templates-version:
+        description: 'IceTeaGroup.WinForms-NT.Templates version, e.g. 1.0.0-preview.1 (empty: the templates are not packed); its projects reference this run''s WinForms-NT'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  pack:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    outputs:
+      version: ${{ steps.pack.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      # The same Xcode and ios workload as the iOS workflow (Microsoft.iOS 26.5).
+      - name: Select Xcode
+        run: |
+          xcode=/Applications/Xcode_26.5.app
+          [ -d "$xcode" ] || xcode=$(ls -d /Applications/Xcode_26*.app | grep -iv beta | sort -V | tail -1)
+          sudo xcode-select -s "$xcode/Contents/Developer"
+          xcodebuild -version
+
+      - name: Install the workloads
+        timeout-minutes: 20
+        run: dotnet workload install ios android --version 10.0.401
+
+      # A tag push has no inputs: the version is the tag without its leading v.
+      - name: Pack
+        id: pack
+        env:
+          VERSION: ${{ github.event_name == 'push' && github.ref_name || inputs.version }}
+        run: |
+          VERSION=${VERSION#v}
+          # One version for both packages (the default of tools/pack.sh and tools/pack-runner.sh).
+          VERSION=${VERSION:-1.0.0-preview.$(date -u +%Y%m%d).$(git rev-parse --short=7 HEAD)}
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          tools/pack.sh --version "$VERSION"
+          # IceTeaGroup.WinForms-NT.Runner: the .NET tool winforms-nt (docs/RUNNER.md), with the same version.
+          tools/pack-runner.sh --version "$VERSION"
+          ls -la artifacts/packages
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: winforms-nt-package
+          path: artifacts/packages/*.nupkg
+
+  # IceTeaGroup.WinForms-NT.Templates (templates/README.md): the dotnet new templates, their projects referencing the package of
+  # this run. A tag push packs them with the tag's version, the same as the package's. Not tested here: templates/test.sh
+  # runs by hand.
+  templates:
+    name: Pack the templates
+    needs: pack
+    if: ${{ github.event_name == 'push' || inputs.templates-version != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: winforms-nt-package
+          path: artifacts/packages
+
+      - name: Pack
+        env:
+          VERSION: ${{ needs.pack.outputs.version }}
+          TEMPLATES_VERSION: ${{ github.event_name == 'push' && needs.pack.outputs.version || inputs.templates-version }}
+        run: |
+          dotnet pack templates/WinForms-NT.Templates.csproj -c Release -nologo -v q -o artifacts/templates \
+            -p:PackageVersion="$TEMPLATES_VERSION" -p:NtVersion="$VERSION"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: winforms-nt-templates
+          path: artifacts/templates/*.nupkg
+
+  push:
+    name: Push to nuget.org
+    needs: [pack, templates]
+    # A tag push always publishes (it has no inputs, so inputs.publish is null there).
+    if: ${{ !cancelled() && (github.event_name == 'push' || inputs.publish) && needs.pack.result == 'success' && needs.templates.result != 'failure' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: nuget
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: winforms-nt-package
+          path: packages
+
+      - uses: actions/download-artifact@v4
+        if: ${{ github.event_name == 'push' || inputs.templates-version != '' }}
+        with:
+          name: winforms-nt-templates
+          path: packages
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: nuget.org login (trusted publishing)
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ vars.NUGET_USER }}
+
+      # WinForms-NT, the runner's .NET tool IceTeaGroup.WinForms-NT.Runner and, when packed, IceTeaGroup.WinForms-NT.Templates.
+      - name: Push
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        run: |
+          for p in packages/IceTeaGroup.WinForms-NT.[0-9]*.nupkg packages/IceTeaGroup.WinForms-NT.Runner.[0-9]*.nupkg packages/IceTeaGroup.WinForms-NT.Templates.[0-9]*.nupkg; do
+            if [ -f "$p" ]; then
+              dotnet nuget push "$p" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json
+            fi
+          done

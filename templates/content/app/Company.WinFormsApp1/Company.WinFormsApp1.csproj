@@ -1,0 +1,83 @@
+<!--#if (sdk) -->
+<Project Sdk="IceTeaGroup.WinForms-NT">
+<!--#else -->
+<Project Sdk="Microsoft.NET.Sdk">
+<!--#endif -->
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+<!--#if (android && ios) -->
+    <TargetFrameworks>net10.0;net10.0-android;net10.0-ios</TargetFrameworks>
+<!--#elseif (android) -->
+    <TargetFrameworks>net10.0;net10.0-android</TargetFrameworks>
+<!--#elseif (ios) -->
+    <TargetFrameworks>net10.0;net10.0-ios</TargetFrameworks>
+<!--#else -->
+    <TargetFramework>net10.0</TargetFramework>
+<!--#endif -->
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Company.WinFormsApp1</RootNamespace>
+  </PropertyGroup>
+<!--#if (mobile) -->
+
+  <PropertyGroup>
+    <_NtPlatform>$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)'))</_NtPlatform>
+    <ApplicationId>COMPANY_APP_ID</ApplicationId>
+    <ApplicationTitle>Company.WinFormsApp1</ApplicationTitle>
+    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+  </PropertyGroup>
+<!--#if (!sdk) -->
+
+  <!-- Android and iOS start the app from Platforms/ (an activity, an application delegate): Exe there, as the WinForms-NT SDK does. -->
+  <PropertyGroup Condition="'$(_NtPlatform)' == 'android' Or '$(_NtPlatform)' == 'ios'">
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+<!--#endif -->
+<!--#if (android) -->
+
+  <PropertyGroup Condition="'$(_NtPlatform)' == 'android'">
+    <SupportedOSPlatformVersion>24</SupportedOSPlatformVersion>
+  </PropertyGroup>
+<!--#endif -->
+<!--#if (ios) -->
+
+  <PropertyGroup Condition="'$(_NtPlatform)' == 'ios'">
+    <SupportedOSPlatformVersion>15.0</SupportedOSPlatformVersion>
+  </PropertyGroup>
+<!--#endif -->
+
+  <!-- Program.cs is the desktop's entry point; Platforms/<platform>/ holds each phone platform's. -->
+  <ItemGroup>
+    <Compile Remove="Platforms/**" />
+    <Compile Remove="Program.cs" Condition="'$(_NtPlatform)' == 'android' Or '$(_NtPlatform)' == 'ios'" />
+    <Compile Include="Platforms/Android/**/*.cs" Condition="'$(_NtPlatform)' == 'android'" />
+    <Compile Include="Platforms/iOS/**/*.cs" Condition="'$(_NtPlatform)' == 'ios'" />
+<!--#if (android) -->
+    <Using Remove="Android.App" />
+<!--#endif -->
+  </ItemGroup>
+<!--#endif -->
+<!--#if (markup) -->
+
+  <ItemGroup>
+    <Using Include="System.Windows.Forms.Markup" />
+    <Using Include="System.Windows.Forms.Markup.GridSize" Static="true" />
+  </ItemGroup>
+<!--#endif -->
+<!--#if (!sdk) -->
+
+  <ItemGroup>
+    <PackageReference Include="IceTeaGroup.WinForms-NT" Version="NT_PACKAGE_VERSION" />
+    <Using Include="System.Drawing" />
+    <Using Include="System.Windows.Forms" />
+  </ItemGroup>
+<!--#endif -->
+
+  <ItemGroup>
+    <!-- Theme files (Application.SetTheme("Themes/<name>.json")): next to the application. -->
+    <None Update="Themes/**/*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

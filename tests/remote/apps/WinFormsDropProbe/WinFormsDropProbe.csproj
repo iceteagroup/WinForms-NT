@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A WinForms-NT application with a drop target that prints what it gets (tests/remote/drop.js): files dragged from the
+    browser onto the page. It references the remote backend (System.Windows.Forms.Remote.dll next to it: winforms-nt
+    serve uses that copy).
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <ReferencesSdm>true</ReferencesSdm>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <NoWarn>$(NoWarn);WFNT0001;CA1416</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../../../src/System.Windows.Forms/System.Windows.Forms.csproj" />
+    <ProjectReference Include="../../../../src/System.Windows.Forms.Remote/System.Windows.Forms.Remote.csproj" />
+  </ItemGroup>
+
+</Project>

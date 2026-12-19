@@ -1,0 +1,19 @@
+<Project>
+  <!--
+    One application project for the desktop and the phone (the template's TargetFrameworks net10.0;net10.0-android, with
+    net10.0-ios): Visual Studio's start button lists the Android emulators and devices (and the iOS simulators) only for a
+    project with the capabilities below. Microsoft.Maui.Sdk adds them to a project with SingleProject=true; a WinForms-NT
+    project is Microsoft.NET.Sdk (or the WinForms-NT SDK) and gets them here. They are read by the IDE only: the build
+    does not change, and no MAUI package or workload comes with them. A project with SingleProject=true already has them
+    from the MAUI SDK; WinFormsNTSingleProject=false leaves them out; EnableSingleTargetBuildForStartupProjects=false
+    keeps Visual Studio building every target framework of the startup project, as MAUI's does.
+    Imported from buildTransitive/ and build/ (the project's target framework builds) and buildMultiTargeting/ (the
+    outer build of a project with several target frameworks).
+  -->
+  <ItemGroup Condition="'$(WinFormsNTSingleProject)' != 'false' and '$(SingleProject)' != 'true' and ('$(OutputType)' == 'Exe' or '$(OutputType)' == 'WinExe') and ($(TargetFrameworks.Contains('-android')) or $(TargetFrameworks.Contains('-ios')))">
+    <ProjectCapability Include="MauiSingleProject" />
+    <ProjectCapability Include="LaunchProfiles" />
+    <ProjectCapability Include="LaunchProfilesGroupByPlatformFilters" />
+    <ProjectCapability Include="SingleTargetBuildForStartupProjects" Condition="'$(EnableSingleTargetBuildForStartupProjects)' != 'false'" />
+  </ItemGroup>
+</Project>

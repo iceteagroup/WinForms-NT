@@ -1,88 +1,112 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>$(NetCurrent)</TargetFramework>
     <AssemblyName>System.Windows.Forms</AssemblyName>
+    <RootNamespace>System.Windows.Forms</RootNamespace>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <CLSCompliant>true</CLSCompliant>
-    <Nullable>enable</Nullable>
-
-    <!--
-      IL Trim warnings which should be removed in order to make WinForms trimmable
-      See https://github.com/dotnet/winforms/issues/4649
-    -->
-    <NoWarn>$(NoWarn);IL2026;IL2050;IL2057;IL2062;IL2067;IL2070;IL2072;IL2075;IL2077;IL2080;IL2092;IL2093;IL2094;IL2096;IL2111;IL2055</NoWarn>
-    <!--
-      SYSLIB5005: System.Formats.Nrbf is experimental
-    -->
-    <NoWarn>$(NoWarn);SYSLIB5005</NoWarn>
-    <Win32Manifest>Resources\System\Windows\Forms\XPThemes.manifest</Win32Manifest>
-    <Deterministic>true</Deterministic>
-    <ProduceReferenceAssembly>true</ProduceReferenceAssembly>
-    <UsePublicApiAnalyzers>true</UsePublicApiAnalyzers>
-    <StrongNameKeyId>ECMA</StrongNameKeyId>
+    <ReferencesSdm>true</ReferencesSdm>
+    <!-- The XML documentation (IntelliSense, API documentation) ships in the package. Doc comments copied from Windows
+         Forms that name members WinForms-NT does not have, or overloads ambiguously, are not errors. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1574;CS0419;CS1734</NoWarn>
+    <!-- The translations Resources/SR.<culture>.resx (generated, docs/LOCALIZATION.md) go to the satellite assemblies
+         <culture>/System.Windows.Forms.resources.dll as System.Windows.Forms.Resources.SR.<culture>.resources: named
+         after the folder, not after the SR class of SR.cs (System.SR). -->
+    <EmbeddedResourceUseDependentUponConvention>false</EmbeddedResourceUseDependentUponConvention>
+    <!-- Copied WinForms sources: nullable/obsolete warnings are tracked separately from the port. -->
+    <NoWarn>$(NoWarn);WFNT0001;WFO5001;WFDEV004;WFDEV006;CS8600;CS8601;CS8602;CS8603;CS8604;CS8618;CS8625;CS8765;CS8767;CA1416;IL2026;IL2050;IL2057;IL2062;IL2067;IL2070;IL2072;IL2075;IL2077;IL2080;IL2092;IL2093;IL2094;IL2096;IL2111;IL2055</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
-    <None Remove="Resources\System\Windows\Forms\XPThemes.manifest" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\System.Windows.Forms.PrivateSourceGenerators\src\System.Windows.Forms.PrivateSourceGenerators.csproj" ReferenceOutputAssembly="false" OutputItemType="Analyzer" />
+    <PackageReference Include="System.Configuration.ConfigurationManager" Version="9.0.0" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Accessibility\src\Accessibility.ilproj" />
-    <ProjectReference Include="..\System.Private.Windows.Core\src\System.Private.Windows.Core.csproj" />
-    <ProjectReference Include="..\System.Windows.Forms.Primitives\src\System.Windows.Forms.Primitives.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <PackageReference Include="System.Configuration.ConfigurationManager" />
-    <PackageReference Include="System.Resources.Extensions" />
-    <PackageReference Include="System.Windows.Extensions" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Compile Include="..\Common\src\Obsoletions.cs" Link="Common\Obsoletions.cs" />
-    <Compile Include="..\Common\src\RTLAwareMessageBox.cs" Link="Common\RTLAwareMessageBox.cs" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <EmbeddedResource Update="Resources\SR.resx">
-      <GenerateSource>true</GenerateSource>
-      <Namespace>System</Namespace>
+    <EmbeddedResource Update="Resources\SR.resx" LogicalName="System.Windows.Forms.Resources.SR.resources" />
+    <!-- Icons and cursors keep the logical names of Windows Forms (System.Windows.Forms.<folder>.<name>). -->
+    <EmbeddedResource Include="Resources\System\Windows\Forms\**\*.ico;Resources\System\Windows\Forms\**\*.bmp;Resources\System\Windows\Forms\**\*.png">
+      <LogicalName>$([System.String]::Copy('%(RelativeDir)').Replace("Resources\","").Replace("Resources/","").Replace("\",".").Replace("/",".").TrimEnd('.')).%(FileName)</LogicalName>
     </EmbeddedResource>
-    <EmbeddedResource Update="Resources\System\Windows\Forms\mdiwindowdialog.resx">
-      <LogicalName>System.Windows.Forms.MdiWindowDialog.resources</LogicalName>
+    <!-- Built-in themes (NTTheme.GetBuiltInTheme). -->
+    <EmbeddedResource Include="NT\Theming\Themes\*.json">
+      <LogicalName>System.Windows.Forms.Themes.%(FileName).json</LogicalName>
     </EmbeddedResource>
-    <EmbeddedResource Update="Resources\System\Windows\Forms\PrintPreviewDialog.resx">
-      <LogicalName>System.Windows.Forms.PrintPreviewDialog.resources</LogicalName>
-    </EmbeddedResource>
-    <EmbeddedResource Include="ILLink.Substitutions.xml">
-      <LogicalName>ILLink.Substitutions.xml</LogicalName>
-    </EmbeddedResource>
-  </ItemGroup>
-
-  <!-- Embedded Resources are globbed based on their location. -->
-  <ItemGroup>
-    <EmbeddedResource Include="Resources\System\Windows\Forms\**\*.ico;">
-      <LogicalName>$([System.String]::Copy('%(RelativeDir)').Replace("Resources\","").Replace("\",".").TrimEnd('.')).%(FileName)</LogicalName>
-    </EmbeddedResource>
+    <!-- Selawik (SIL OFL 1.1), used when Segoe UI is not installed: see NT/NTFonts.cs. -->
+    <EmbeddedResource Include="Resources\Fonts\selawk.ttf;Resources\Fonts\selawkb.ttf" LogicalName="System.Windows.Forms.Fonts.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Resources\System\Windows\Forms\*.cur">
       <LogicalName>System.Windows.Forms.%(FileName).cur</LogicalName>
     </EmbeddedResource>
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Resources\System\Windows\Forms\XPThemes.manifest">
-      <LogicalName>System.Windows.Forms.XPThemes.manifest</LogicalName>
-    </EmbeddedResource>
+    <!-- The design assembly (src/System.Windows.Forms.Design), as dotnet/winforms' System.Windows.Forms.Design: the
+         editors use the internals of the controls, the property grid and the resource strings (SR). -->
+    <InternalsVisibleTo Include="System.Windows.Forms.Design" />
+    <InternalsVisibleTo Include="System.Windows.Forms.Tests" />
+    <InternalsVisibleTo Include="System.Windows.Forms.UpstreamTests" />
+    <!-- Moq's proxies of the upstream tests override internal virtual members (InternalRaiseAutomationNotification). -->
+    <InternalsVisibleTo Include="DynamicProxyGenAssembly2" Key="0024000004800000940000000602000000240000525341310004000001000100c547cac37abd99c8db225ef2f6c8a3602f3b3606cc9891605d02baa56104f4cfc0734aa39b93bf7852f7d9266654753cc297e7d2edfe0bac1cdcf9f717241550e0a7b191195b7667bb4f64bcb8e2121380fd1d9d46ad2d92d2d15605093924cceaf74c4861eff62abf69b9291ed0a340e113be11e6a7d3113e92484cf7045cc7" />
+    <InternalsVisibleTo Include="System.Windows.Forms.Sdl" />
+    <InternalsVisibleTo Include="System.Windows.Forms.X11" />
+    <InternalsVisibleTo Include="System.Windows.Forms.Wayland" />
+    <InternalsVisibleTo Include="System.Windows.Forms.Win32" />
+    <!-- The macOS backend: the system file dialogs (IPlatformSystemFileDialogs). -->
+    <InternalsVisibleTo Include="System.Windows.Forms.Mac" />
+    <InternalsVisibleTo Include="System.Windows.Forms.WebView2" />
+    <!-- The MCP agent (docs/MCP.md) works with the automation of the controls, the platform and input. -->
+    <InternalsVisibleTo Include="System.Windows.Forms.Mcp" />
+    <InternalsVisibleTo Include="System.Windows.Forms.Win32.Tests" />
+    <InternalsVisibleTo Include="Gallery" />
+    <!-- The WebBrowser demo saves the engine snapshot (WebBrowser.NTCaptureAsync) and checks that an engine exists. -->
+    <InternalsVisibleTo Include="WebBrowserDemo" />
+    <!-- The Android backend drives NTDispatcher from the Android Looper and uses the touch services of NTTopLevelWindow. -->
+    <InternalsVisibleTo Include="System.Windows.Forms.Android" />
+    <!-- The iOS backend: the same services as the Android one. -->
+    <InternalsVisibleTo Include="System.Windows.Forms.iOS" />
+    <!-- The browser backend (WebAssembly): the same services. -->
+    <InternalsVisibleTo Include="System.Windows.Forms.Browser" />
+    <!-- A backend kept in its own repository, with the same services (WINFORMS_NT_PLATFORM selects it by type). -->
+    <InternalsVisibleTo Include="System.Windows.Forms.Remote" />
+    <!-- The host services of winforms-nt (tools/binary-compat/Compat, docs/BINARY-COMPAT.md): the headless window
+         of a form, for scripted input. -->
+    <InternalsVisibleTo Include="WinFormsNT.Compat" />
   </ItemGroup>
 
-  <ItemGroup Condition="Exists('comctl32.dll')">
-    <None Update="comctl32.dll">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
+  <!--
+    A package packed from this project (not the nuspec; the designer packs it as WinFormsNT) also carries the design
+    assembly (src/System.Windows.Forms.Design: the type editors and the designers of the controls) in lib/<tfm>, as
+    the nuspec does: applications ship it with System.Windows.Forms. The design project references this one: it is
+    built here, after this project, when the package is put together (-p:NTPackDesignAssembly=false leaves it out).
+  -->
+  <PropertyGroup>
+    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);NTPackDesignAssembly</TargetsForTfmSpecificContentInPackage>
+  </PropertyGroup>
+
+  <Target Name="NTPackDesignAssembly" Condition="'$(NTPackDesignAssembly)' != 'false'">
+    <PropertyGroup>
+      <NTDesignProject>$(MSBuildThisFileDirectory)../System.Windows.Forms.Design/System.Windows.Forms.Design.csproj</NTDesignProject>
+    </PropertyGroup>
+    <!-- The id of the package being packed is not the id of the design project (nor of this project referenced by it). -->
+    <MSBuild Projects="$(NTDesignProject)" Targets="Restore" Properties="Configuration=$(Configuration);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" RemoveProperties="PackageId" />
+    <MSBuild Projects="$(NTDesignProject)" Targets="Build" Properties="Configuration=$(Configuration)" RemoveProperties="PackageId" />
+    <MSBuild Projects="$(MSBuildThisFileDirectory)../System.Windows.Forms.Mcp/System.Windows.Forms.Mcp.csproj" Targets="Restore" Properties="Configuration=$(Configuration);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" RemoveProperties="PackageId" />
+    <MSBuild Projects="$(MSBuildThisFileDirectory)../System.Windows.Forms.Mcp/System.Windows.Forms.Mcp.csproj" Targets="Build" Properties="Configuration=$(Configuration)" RemoveProperties="PackageId" />
+    <ItemGroup>
+      <TfmSpecificPackageFile Include="$(MSBuildThisFileDirectory)../System.Windows.Forms.Design/bin/$(Configuration)/$(TargetFramework)/System.Windows.Forms.Design.dll" PackagePath="lib/$(TargetFramework)" />
+      <TfmSpecificPackageFile Include="$(MSBuildThisFileDirectory)../System.Windows.Forms.Design/bin/$(Configuration)/$(TargetFramework)/System.Windows.Forms.Design.xml" PackagePath="lib/$(TargetFramework)" />
+      <!-- The MCP agent (docs/MCP.md): Application.EnableMcp, and what WINFORMS_NT_MCP and the runner's options load. -->
+      <TfmSpecificPackageFile Include="$(MSBuildThisFileDirectory)../System.Windows.Forms.Mcp/bin/$(Configuration)/$(TargetFramework)/System.Windows.Forms.Mcp.dll" PackagePath="lib/$(TargetFramework)" />
+      <TfmSpecificPackageFile Include="$(MSBuildThisFileDirectory)../System.Windows.Forms.Mcp/bin/$(Configuration)/$(TargetFramework)/System.Windows.Forms.Mcp.xml" PackagePath="lib/$(TargetFramework)" />
+    </ItemGroup>
+  </Target>
+
+  <ItemGroup>
+    <!-- A package packed from this project (not the nuspec) carries the same props: NuGet imports <package id>.props,
+         so they are packed under the package's id (the designer packs it as WinFormsNT). -->
+    <None Include="../../packaging/buildTransitive/IceTeaGroup.WinForms-NT.props" Pack="true" Visible="false"
+          PackagePath="buildTransitive/$(PackageId).props;build/$(PackageId).props" />
   </ItemGroup>
 </Project>

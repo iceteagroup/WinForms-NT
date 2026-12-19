@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The recommended form (README.md, docs/PACKAGING.md): Microsoft.NET.Sdk and a PackageReference to WinForms-NT, the
+    version floating to the newest one in the feeds. ImplicitUsings brings System.Drawing and System.Windows.Forms from
+    the package's build files, as the project SDK does.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="IceTeaGroup.WinForms-NT" Version="*-*" />
+  </ItemGroup>
+</Project>

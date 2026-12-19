@@ -1,0 +1,10 @@
+<Project Sdk="IceTeaGroup.WinForms-NT/1.0.0-preview.2">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+</Project>

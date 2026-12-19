@@ -1,0 +1,210 @@
+name: iOS
+
+# Cost: every job runs on macOS (10x minutes on private repositories). The simulator job runs when the iOS backend,
+# the iOS samples or their scripts change, and on demand (Actions > iOS > Run workflow); the AOT diagnostics job only on
+# demand with "aot" checked. No pull_request trigger (the pushes already run). A newer push cancels the run still going
+# on the same branch.
+# Run on demand only (Actions > workflow > Run workflow), not on every push.
+on:
+  workflow_dispatch:
+    inputs:
+      aot:
+        description: 'Also run the AOT diagnostics job (simulator and device AOT builds, startup times; about 1.5 hours of macOS)'
+        type: boolean
+        default: false
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # The iOS backend (src/System.Windows.Forms.iOS) and the iOS samples in the simulator: build for iossimulator-arm64
+  # (no signing), boot an iPhone and an iPad, run the smoke mode of Gallery.iOS and NorthwindDashboard.iOS
+  # (tools/ios/smoke.sh; the gallery run includes the WebBrowser page on WKWebView, samples/Gallery.iOS/WebSmoke.cs),
+  # upload the screenshots and print them in the log as base64 (BEGIN-PNG/END-PNG).
+  ios-simulator:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      # The ios workload is pinned to the workload set 10.0.401 (Microsoft.iOS 26.5, built for Xcode 26.5): newer sets need
+      # an Xcode the image may not have yet (27.x). Use Xcode 26.5 (the one Microsoft.iOS 26.5 is built for).
+      - name: Select Xcode
+        run: |
+          ls -d /Applications/Xcode*.app
+          xcode=/Applications/Xcode_26.5.app
+          [ -d "$xcode" ] || xcode=$(ls -d /Applications/Xcode_26*.app | grep -iv beta | sort -V | tail -1)
+          echo "Using $xcode"
+          sudo xcode-select -s "$xcode/Contents/Developer"
+          sudo xcodebuild -runFirstLaunch || true
+          xcodebuild -version
+          xcrun --find install_name_tool
+          xcrun simctl list runtimes
+
+      - name: Install the iOS workload
+        timeout-minutes: 20
+        run: dotnet workload install ios --version 10.0.401
+
+      - name: Build the iOS samples (simulator)
+        id: build
+        timeout-minutes: 20
+        run: |
+          dotnet build samples/Gallery.iOS -c Debug -r iossimulator-arm64 -p:ValidateXcodeVersion=false
+          dotnet build samples/NorthwindDashboard.iOS -c Debug -r iossimulator-arm64 -p:ValidateXcodeVersion=false
+          find samples -name "*.app" -maxdepth 6 -type d
+
+      - name: Boot simulators
+        timeout-minutes: 10
+        run: |
+          read iphone ipad runtime < <(python3 tools/ios/simulators.py)
+          echo "iPhone $iphone, iPad $ipad, $runtime"
+          echo "IPHONE=$iphone" >> "$GITHUB_ENV"
+          echo "IPAD=$ipad" >> "$GITHUB_ENV"
+          xcrun simctl boot "$iphone" || true
+          xcrun simctl boot "$ipad" || true
+          xcrun simctl bootstatus "$iphone" -b
+          xcrun simctl bootstatus "$ipad" -b
+          xcrun simctl list devices booted
+          # Japanese and Chinese keyboards next to English (the text input smoke shows the Japanese one).
+          for udid in "$iphone" "$ipad"; do
+            perl -e 'alarm shift; exec @ARGV' 20 xcrun simctl spawn "$udid" defaults write .GlobalPreferences AppleKeyboards -array "en_US@sw=QWERTY;hw=Automatic" "ja_JP-Kana@sw=Kana;hw=Automatic" "zh_Hans-Pinyin@sw=Pinyin10;hw=Automatic" < /dev/null || echo "keyboards not set ($?)"
+          done
+
+      # Tools for the system UI the apps cannot drive: applesimutils (notification permission), idb (taps on alerts
+      # and banners), the Simulator app (macOS accessibility fallback of tools/ios/tap.sh).
+      - name: Simulator tools
+        continue-on-error: true
+        timeout-minutes: 15
+        # Each tool on its own (not bash -e): one failed install must not skip the others. Their errors are shown.
+        shell: bash {0}
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+        run: |
+          # The Simulator app first: tools/ios/tap.sh falls back to its accessibility (System Events).
+          open -a Simulator --args -CurrentDeviceUDID "$IPHONE"
+          # Homebrew refuses formulae of third-party taps it does not trust: trust the tap first.
+          brew tap wix/brew 2>&1 | tail -2
+          (brew trust wix/brew || brew tap --trust wix/brew) 2>&1 | tail -2
+          brew install wix/brew/applesimutils 2>&1 | tail -3
+          applesimutils --version || echo "no applesimutils"
+          # idb_companion: the universal build of the GitHub release (no tap needed).
+          mkdir -p "$HOME/idb" && curl -fsSL https://github.com/facebook/idb/releases/download/v1.1.8/idb-companion.universal.tar.gz | tar -xz -C "$HOME/idb" 2>&1 | tail -2
+          companion=$(find "$HOME/idb" -type f -name idb_companion -perm -u+x | head -1)
+          if [ -n "$companion" ]; then echo "$(dirname "$companion")" >> "$GITHUB_PATH"; "$companion" --version 2>&1 | head -2; else echo "no idb_companion"; fi
+          python3 -m pip install --user --break-system-packages fb-idb 2>&1 | tail -3
+          echo "$(python3 -m site --user-base)/bin" >> "$GITHUB_PATH"
+          "$(python3 -m site --user-base)/bin/idb" --help >/dev/null 2>&1 && echo "idb client installed" || echo "no idb client"
+          sleep 5
+          pgrep -lx Simulator || echo "the Simulator app is not running"
+          exit 0
+
+      - name: Gallery smoke (iPhone)
+        id: gallery_iphone
+        timeout-minutes: 12
+        run: bash tools/ios/smoke.sh "$IPHONE" samples/Gallery.iOS/bin/Debug/net10.0-ios/iossimulator-arm64/GalleryiOS.app org.winformsnt.gallery ios-smoke/gallery-iphone
+
+      - name: Northwind smoke (iPhone)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        timeout-minutes: 12
+        run: bash tools/ios/coldlink.sh prepare "$IPHONE"; bash tools/ios/smoke.sh "$IPHONE" samples/NorthwindDashboard.iOS/bin/Debug/net10.0-ios/iossimulator-arm64/NorthwindiOS.app org.winformsnt.northwind ios-smoke/northwind-iphone
+        # Ends by opening the gallery's link: the gallery's cold start deep link check.
+        env:
+          SMOKE_OPEN_URL: winformsnt://gallery/device?smoke=cold
+
+      - name: Cold start deep link (iPhone)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        timeout-minutes: 5
+        run: bash tools/ios/coldlink.sh check "$IPHONE" ios-smoke/coldlink-iphone
+
+      - name: Gallery smoke (iPad)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        timeout-minutes: 12
+        run: bash tools/ios/smoke.sh "$IPAD" samples/Gallery.iOS/bin/Debug/net10.0-ios/iossimulator-arm64/GalleryiOS.app org.winformsnt.gallery ios-smoke/gallery-ipad
+
+      - name: Northwind smoke (iPad)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        timeout-minutes: 12
+        run: bash tools/ios/smoke.sh "$IPAD" samples/NorthwindDashboard.iOS/bin/Debug/net10.0-ios/iossimulator-arm64/NorthwindiOS.app org.winformsnt.northwind ios-smoke/northwind-ipad
+
+      - name: Upload iOS screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-smoke
+          path: ios-smoke
+          if-no-files-found: warn
+
+  # AOT diagnostics: builds of the Mono AOT compiler on the WinForms-NT assemblies (simulator and device) in the samples'
+  # configuration (full AOT) and with the interpreter, with the crash diagnostics of tools/ios/aot-probe.sh, and the
+  # startup times. Device builds (ios-arm64) are not signed.
+  ios-aot:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.aot }}
+    runs-on: macos-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Select Xcode
+        run: |
+          xcode=/Applications/Xcode_26.5.app
+          [ -d "$xcode" ] || xcode=$(ls -d /Applications/Xcode_26*.app | grep -iv beta | sort -V | tail -1)
+          sudo xcode-select -s "$xcode/Contents/Developer"
+          sudo xcodebuild -runFirstLaunch || true
+          xcodebuild -version
+
+      - name: Install the iOS workload
+        timeout-minutes: 20
+        run: dotnet workload install ios --version 10.0.401
+
+      # Full AOT (the samples' configuration) for the simulator, AOT with the interpreter as a fallback, and the
+      # interpreter only, with the crash diagnostics of tools/ios/aot-probe.sh.
+      - name: AOT probes (simulator)
+        timeout-minutes: 20
+        run: |
+          p() { bash tools/ios/aot-probe.sh "$@" || true; }
+          p sim-aot samples/Gallery.iOS/Gallery.iOS.csproj iossimulator-arm64 Debug
+          p sim-aot-interpreter samples/Gallery.iOS/Gallery.iOS.csproj iossimulator-arm64 Debug -p:MtouchInterpreter=-all
+          p sim-interpreter samples/Gallery.iOS/Gallery.iOS.csproj iossimulator-arm64 Debug -p:MtouchInterpreter=all
+
+      # Device builds (ios-arm64, Release with LLVM, not signed): about 25 minutes each.
+      - name: Device builds (full AOT)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 75
+        run: |
+          s=0
+          bash tools/ios/aot-probe.sh device-aot samples/Gallery.iOS/Gallery.iOS.csproj ios-arm64 Release -p:EnableCodeSigning=false || s=1
+          rm -rf ios-aot/apps/device-aot.app
+          bash tools/ios/aot-probe.sh device-aot-northwind samples/NorthwindDashboard.iOS/NorthwindDashboard.iOS.csproj ios-arm64 Release -p:EnableCodeSigning=false || s=1
+          rm -rf ios-aot/apps/device-aot-northwind.app
+          exit $s
+
+      # Time to the first frame: interpreter (all assemblies) against full AOT (the samples' configuration), iPhone simulator.
+      - name: Startup time
+        if: ${{ !cancelled() }}
+        timeout-minutes: 15
+        run: |
+          read iphone ipad runtime < <(python3 tools/ios/simulators.py)
+          xcrun simctl boot "$iphone" || true
+          xcrun simctl bootstatus "$iphone" -b
+          for label in sim-interpreter sim-aot sim-interpreter sim-aot; do
+            [ -d "ios-aot/apps/$label.app" ] && bash tools/ios/startup.sh "$iphone" "ios-aot/apps/$label.app" org.winformsnt.gallery "$label" 3 || true
+          done
+          rm -rf ios-aot/apps
+
+      - name: Upload AOT logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-aot
+          path: ios-aot
+          if-no-files-found: warn

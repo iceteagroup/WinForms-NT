@@ -1,0 +1,26 @@
+<Project>
+  <!--
+    Shared by the browser samples (docs/WASM.md): full AOT in Release (the interpreter with -p:RunAOTCompilation=false),
+    WebAssembly SIMD, trimming limited to the framework (WinForms and SDM use reflection), one thread.
+  -->
+  <PropertyGroup>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <WasmEnableSIMD>true</WasmEnableSIMD>
+    <RunAOTCompilation Condition="'$(RunAOTCompilation)' == '' and '$(Configuration)' == 'Release'">true</RunAOTCompilation>
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>partial</TrimMode>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+    <!-- The fonts are served as TrueType files: precompress them too (.br/.gz next to them, about 60 % smaller with
+         brotli; the SDK's default patterns have *.otf but not *.ttf). -->
+    <CompressionIncludePatterns>$(CompressionIncludePatterns);**/*.ttf</CompressionIncludePatterns>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The browser has no system fonts for WinForms-NT: DejaVu Sans brings symbols and many scripts
+         (BrowserApplication.LoadFontsAsync in the samples' Main). -->
+    <Content Include="$(MSBuildThisFileDirectory)Browser.Fonts/*.ttf" Link="wwwroot/fonts/%(Filename)%(Extension)" />
+    <!-- The clips of the media demos: a file under the application's folder plays from the page's URL of the same path. -->
+    <Content Include="$(MSBuildThisFileDirectory)Media/*" Link="wwwroot/Media/%(Filename)%(Extension)" />
+    <StaticWebAssetFingerprintPattern Include="JS" Pattern="*.js" Expression="#[.{fingerprint}]!" />
+  </ItemGroup>
+</Project>

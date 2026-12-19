@@ -1,0 +1,26 @@
+<Project Sdk="IceTeaGroup.WinForms-NT">
+
+  <!--
+    ../WinFormsApp for the desktop and for Android from one project:
+      dotnet build tests/Packaging/AndroidApp -f net10.0-android
+    On Android an activity derived from WinFormsActivity shows the main form (MainActivity.cs); Program.Main is the
+    desktop's entry point.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFrameworks>net10.0;net10.0-android</TargetFrameworks>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0-android'">
+    <SupportedOSPlatformVersion>24</SupportedOSPlatformVersion>
+    <ApplicationId>org.winformsnt.sdktest</ApplicationId>
+    <ApplicationTitle>WinForms-NT SDK test</ApplicationTitle>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../WinFormsApp/*.cs" />
+  </ItemGroup>
+
+</Project>

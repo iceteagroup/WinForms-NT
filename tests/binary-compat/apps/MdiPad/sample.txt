@@ -1,0 +1,7 @@
+MdiPad sample document
+
+The quick brown fox jumps over the lazy dog.
+Pack my box with five dozen liquor jugs.
+How vexingly quick daft zebras jump!
+
+This file is opened when MdiPad starts with its path on the command line.

@@ -1,0 +1,36 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/System.Windows.Forms/System.Windows.Forms.csproj" />
+    <Project Path="src/System.Windows.Forms.Mcp/System.Windows.Forms.Mcp.csproj" />
+    <Project Path="src/System.Windows.Forms.Hosting/System.Windows.Forms.Hosting.csproj" />
+    <Project Path="src/System.Windows.Forms.Design/System.Windows.Forms.Design.csproj" />
+    <Project Path="src/System.Windows.Forms.Analyzers/System.Windows.Forms.Analyzers.csproj" />
+    <Project Path="src/System.Windows.Forms.Sdl/System.Windows.Forms.Sdl.csproj" />
+    <Project Path="src/System.Windows.Forms.Browser/System.Windows.Forms.Browser.csproj" />
+    <Project Path="src/System.Windows.Forms.Win32/System.Windows.Forms.Win32.csproj" />
+    <Project Path="src/System.Windows.Forms.Mac/System.Windows.Forms.Mac.csproj" />
+    <Project Path="src/System.Windows.Forms.X11/System.Windows.Forms.X11.csproj" />
+    <Project Path="src/System.Windows.Forms.Wayland/System.Windows.Forms.Wayland.csproj" />
+    <Project Path="src/System.Windows.Forms.Remote/System.Windows.Forms.Remote.csproj" />
+    <Project Path="src/System.Windows.Forms.WebView.Linux/System.Windows.Forms.WebView.Linux.csproj" />
+    <Project Path="src/System.Windows.Forms.WebView.Mac/System.Windows.Forms.WebView.Mac.csproj" />
+    <Project Path="src/System.Windows.Forms.WebView.Windows/System.Windows.Forms.WebView.Windows.csproj" />
+    <Project Path="src/System.Windows.Forms.WebView2/System.Windows.Forms.WebView2.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/System.Windows.Forms.Tests/System.Windows.Forms.Tests.csproj" />
+    <Project Path="tests/System.Windows.Forms.UpstreamTests/System.Windows.Forms.UpstreamTests.csproj" />
+    <Project Path="tests/System.Windows.Forms.Win32.Tests/System.Windows.Forms.Win32.Tests.csproj" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/AllControls/AllControls.csproj" />
+    <Project Path="samples/Gallery/Gallery.csproj" />
+    <Project Path="samples/FluentMarkup/FluentMarkup.csproj" />
+    <Project Path="samples/ThemeGallery/ThemeGallery.csproj" />
+    <Project Path="samples/ThemeBuilder/ThemeBuilder.csproj" />
+    <Project Path="samples/NorthwindDashboard/NorthwindDashboard.csproj" />
+    <Project Path="samples/RelayCrm/RelayCrm.csproj" />
+    <Project Path="samples/WebBrowserDemo/WebBrowserDemo.csproj" />
+    <Project Path="samples/WebView2Demo/WebView2Demo.csproj" />
+  </Folder>
+</Solution>

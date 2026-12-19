@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The WinForms-NT package: Windows Forms for .NET on Windows, macOS, Linux, Android and iOS.
+  Built by tools/pack.sh (dotnet pack packaging/WinForms-NT.Package.csproj), which fills the tokens:
+    $version$      the package version
+    $sdmId$        the System.Drawing.Managed package: IceTeaGroup.SystemDrawing-NT on nuget.org (SdmPackageId in Directory.Build.props)
+    $sdmVersion$   its minimum version: the one System.Windows.Forms was built against (SdmVersion floats, *-*)
+    $config$       the build configuration of the assemblies (Release)
+    $versionProps$ Sdk/WinFormsNT.Version.props, the version of the package for its project SDK (written by WinForms-NT.Package.csproj)
+  The desktop folder (net10.0) holds the core and every desktop backend and web engine host: the platform is chosen at
+  run time (Win32 on Windows, AppKit on macOS, Wayland on Linux Wayland sessions, X11 with an X display, SDL3 as the
+  fallback). The
+  Android and iOS folders hold the core and the mobile backend (tools/pack.sh desktop-only packs leave them out).
+  The package is also an MSBuild project SDK (<Project Sdk="IceTeaGroup.WinForms-NT/<version>">, Sdk/ and docs/PACKAGING.md), hence
+  its two package types.
+-->
+<package xmlns="http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd">
+  <metadata minClientVersion="5.0">
+    <id>IceTeaGroup.WinForms-NT</id>
+    <version>$version$</version>
+    <title>WinForms-NT</title>
+    <authors>Gianluca Pivato, Ice Tea Group</authors>
+    <owners>IceTeaGroup</owners>
+    <copyright>Copyright (c) Ice Tea Group LLC</copyright>
+    <description>Windows Forms for .NET 10 on Windows, macOS, Linux, Android, iOS and in the browser (WebAssembly). The System.Windows.Forms API, with windowless controls drawn by System.Drawing.Managed: native backends for Windows (Win32), macOS (AppKit) and Linux (Wayland, X11), SDL3, Android, iOS and the browser; themes, HiDPI, touch, RichTextBox with RTF and HTML, WebBrowser on the system web engine, printing, and the Wisej.NET modern controls.</description>
+    <summary>Windows Forms on Windows, macOS, Linux, Android, iOS and WebAssembly.</summary>
+    <license type="expression">MIT</license>
+    <projectUrl>https://winforms-nt.org</projectUrl>
+    <repository type="git" url="https://github.com/iceteagroup/WinForms-NT" />
+    <readme>README.md</readme>
+    <icon>images/winforms-nt-logo.png</icon>
+    <tags>winforms windows-forms cross-platform linux macos android ios webassembly wasm browser gui desktop system.windows.forms</tags>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <packageTypes>
+      <packageType name="Dependency" />
+      <packageType name="MSBuildSdk" />
+    </packageTypes>
+    <dependencies>
+      <group targetFramework="net10.0">
+        <dependency id="$sdmId$" version="$sdmVersion$" exclude="Build,Analyzers" />
+        <!-- SDM's System.Drawing.Common reference is private: its runtime assets and Microsoft.Win32.SystemEvents. -->
+        <dependency id="System.Drawing.Common" version="10.0.0" exclude="Compile,Build,Analyzers" />
+        <dependency id="Microsoft.Win32.SystemEvents" version="10.0.0" exclude="Build,Analyzers" />
+        <dependency id="System.Configuration.ConfigurationManager" version="9.0.0" exclude="Build,Analyzers" />
+        <dependency id="ppy.SDL3-CS" version="2026.1002.1" exclude="Build,Analyzers" />
+        <!-- The engine of the Windows web host; its own WinForms/WPF controls are not for WinForms-NT applications. -->
+        <dependency id="Microsoft.Web.WebView2" version="1.0.3912.50" exclude="Compile,Build,BuildTransitive,Analyzers" />
+        <!-- System.Private.Windows.Core references it and the WebAssembly runtime pack lacks it (AOT fails without it). -->
+        <dependency id="System.Formats.Nrbf" version="10.0.0" exclude="Build,Analyzers" />
+      </group>
+      <group targetFramework="net10.0-android36.0">
+        <dependency id="$sdmId$" version="$sdmVersion$" exclude="Build,Analyzers" />
+        <!-- SDM's System.Drawing.Common reference is private: its runtime assets and Microsoft.Win32.SystemEvents. -->
+        <dependency id="System.Drawing.Common" version="10.0.0" exclude="Compile,Build,Analyzers" />
+        <dependency id="Microsoft.Win32.SystemEvents" version="10.0.0" exclude="Build,Analyzers" />
+        <dependency id="System.Configuration.ConfigurationManager" version="9.0.0" exclude="Build,Analyzers" />
+        <!-- System.Private.Windows.Core references it and the Android runtime pack lacks it (AOT fails without it). -->
+        <dependency id="System.Formats.Nrbf" version="10.0.0" exclude="Build,Analyzers" />
+      </group>
+      <group targetFramework="net10.0-ios26.0">
+        <dependency id="$sdmId$" version="$sdmVersion$" exclude="Build,Analyzers" />
+        <!-- SDM's System.Drawing.Common reference is private: its runtime assets and Microsoft.Win32.SystemEvents. -->
+        <dependency id="System.Drawing.Common" version="10.0.0" exclude="Compile,Build,Analyzers" />
+        <dependency id="Microsoft.Win32.SystemEvents" version="10.0.0" exclude="Build,Analyzers" />
+        <dependency id="System.Configuration.ConfigurationManager" version="9.0.0" exclude="Build,Analyzers" />
+        <dependency id="System.Formats.Nrbf" version="10.0.0" exclude="Build,Analyzers" />
+      </group>
+    </dependencies>
+  </metadata>
+  <files>
+    <file src="$readme$" target="README.md" />
+    <file src="images/winforms-nt-logo.png" target="images/winforms-nt-logo.png" />
+    <file src="../LICENSE.txt" target="LICENSE.txt" />
+    <file src="../THIRD-PARTY-NOTICES.md" target="THIRD-PARTY-NOTICES.md" />
+    <file src="buildTransitive/IceTeaGroup.WinForms-NT.targets" target="buildTransitive/IceTeaGroup.WinForms-NT.targets" />
+    <file src="buildTransitive/IceTeaGroup.WinForms-NT.targets" target="build/IceTeaGroup.WinForms-NT.targets" />
+    <file src="buildTransitive/IceTeaGroup.WinForms-NT.props" target="buildTransitive/IceTeaGroup.WinForms-NT.props" />
+    <file src="buildTransitive/IceTeaGroup.WinForms-NT.props" target="build/IceTeaGroup.WinForms-NT.props" />
+    <file src="buildTransitive/WinFormsNT.SingleProject.targets" target="buildTransitive/WinFormsNT.SingleProject.targets" />
+    <file src="buildTransitive/WinFormsNT.SingleProject.targets" target="build/WinFormsNT.SingleProject.targets" />
+    <file src="buildMultiTargeting/IceTeaGroup.WinForms-NT.targets" target="buildMultiTargeting/IceTeaGroup.WinForms-NT.targets" />
+
+    <!-- The project SDK (<Project Sdk="IceTeaGroup.WinForms-NT/<version>">, docs/PACKAGING.md): Microsoft.NET.Sdk with this package as
+         an implicit PackageReference, Microsoft.NET.Sdk.WebAssembly for the RuntimeIdentifier browser-wasm. -->
+    <file src="sdk/Sdk.props" target="Sdk" />
+    <file src="sdk/Sdk.targets" target="Sdk" />
+    <file src="sdk/WinFormsNT.Browser.props" target="Sdk" />
+    <file src="sdk/WinFormsNT.Browser.targets" target="Sdk" />
+    <file src="$versionProps$" target="Sdk/WinFormsNT.Version.props" />
+
+    <!-- The source generator of ApplicationConfiguration.Initialize() (src/System.Windows.Forms.Analyzers), for the SDK
+         and for PackageReference projects alike. -->
+    <file src="../src/System.Windows.Forms.Analyzers/bin/$config$/netstandard2.0/System.Windows.Forms.NT.Analyzers.dll" target="analyzers/dotnet/cs" />
+
+    <!-- Desktop: the core, the backends and the web engine hosts. -->
+    <file src="../src/System.Windows.Forms/bin/$config$/net10.0/System.Windows.Forms.dll" target="lib/net10.0" />
+    <file src="../src/System.Windows.Forms/bin/$config$/net10.0/System.Windows.Forms.xml" target="lib/net10.0" />
+    <!-- The design assembly (docs/DESIGNER.md): the type editors of the PropertyGrid and the designers of the controls.
+         One build for every target framework: it uses System.Windows.Forms only, the same assembly everywhere. -->
+    <!-- The MCP agent (docs/MCP.md): Application.EnableMcp, and what WINFORMS_NT_MCP and the runner's options load. -->
+    <file src="../src/System.Windows.Forms.Mcp/bin/$config$/net10.0/System.Windows.Forms.Mcp.dll" target="lib/net10.0" />
+    <file src="../src/System.Windows.Forms.Mcp/bin/$config$/net10.0/System.Windows.Forms.Mcp.xml" target="lib/net10.0" />
+    <file src="../src/System.Windows.Forms.Design/bin/$config$/net10.0/System.Windows.Forms.Design.dll" target="lib/net10.0" />
+    <file src="../src/System.Windows.Forms.Design/bin/$config$/net10.0/System.Windows.Forms.Design.xml" target="lib/net10.0" />
+    <file src="../src/System.Windows.Forms/bin/$config$/net10.0/**/System.Windows.Forms.resources.dll" target="lib/net10.0" />
+    <file src="../src/System.Windows.Forms.Win32/bin/$config$/net10.0/System.Windows.Forms.Win32.dll" target="lib/net10.0" />
+    <file src="../src/System.Windows.Forms.Mac/bin/$config$/net10.0/System.Windows.Forms.Mac.dll" target="lib/net10.0" />
+    <file src="../src/System.Windows.Forms.Sdl/bin/$config$/net10.0/System.Windows.Forms.Sdl.dll" target="lib/net10.0" />
+    <file src="../src/System.Windows.Forms.X11/bin/$config$/net10.0/System.Windows.Forms.X11.dll" target="lib/net10.0" />
+    <file src="../src/System.Windows.Forms.Wayland/bin/$config$/net10.0/System.Windows.Forms.Wayland.dll" target="lib/net10.0" />
+    <!-- The remote backend (docs/REMOTE.md): never chosen by default; WINFORMS_NT_PLATFORM=remote, winforms-nt serve. -->
+    <file src="../src/System.Windows.Forms.Remote/bin/$config$/net10.0/System.Windows.Forms.Remote.dll" target="lib/net10.0" />
+    <file src="../src/System.Windows.Forms.Remote/bin/$config$/net10.0/System.Windows.Forms.Remote.xml" target="lib/net10.0" />
+    <file src="../src/System.Windows.Forms.WebView.Windows/bin/$config$/net10.0/System.Windows.Forms.WebView.Windows.dll" target="lib/net10.0" />
+    <file src="../src/System.Windows.Forms.WebView.Mac/bin/$config$/net10.0/System.Windows.Forms.WebView.Mac.dll" target="lib/net10.0" />
+    <file src="../src/System.Windows.Forms.WebView.Linux/bin/$config$/net10.0/System.Windows.Forms.WebView.Linux.dll" target="lib/net10.0" />
+    <file src="../src/System.Windows.Forms.WebView2/bin/$config$/net10.0/System.Windows.Forms.WebView2.dll" target="lib/net10.0" />
+    <file src="../src/System.Windows.Forms.WebView2/bin/$config$/net10.0/System.Windows.Forms.WebView2.xml" target="lib/net10.0" />
+
+    <!-- The browser (WebAssembly) backend, and what an application built with Microsoft.NET.Sdk.WebAssembly needs:
+         WinForms-NT.targets imports browser/build/System.Windows.Forms.Browser.targets for those projects only (docs/WASM.md). -->
+    <file src="../src/System.Windows.Forms.Browser/bin/$config$/net10.0/System.Windows.Forms.Browser.dll" target="lib/net10.0" />
+    <file src="../src/System.Windows.Forms.Browser/bin/$config$/net10.0/System.Windows.Forms.Browser.xml" target="lib/net10.0" />
+    <file src="../src/System.Windows.Forms.Browser/build/System.Windows.Forms.Browser.targets" target="buildTransitive/browser/build" />
+    <file src="../src/System.Windows.Forms.Browser/native/wfnt_browser.c" target="buildTransitive/browser/native" />
+    <file src="../src/System.Windows.Forms.Browser/native/wfnt_browser.lib.js" target="buildTransitive/browser/native" />
+    <file src="../src/System.Windows.Forms.Browser/wwwroot/winforms-nt.js" target="buildTransitive/browser/wwwroot" />
+    <!-- The page and the fonts of a browser application built with the project SDK (Sdk/WinFormsNT.Browser.targets). -->
+    <file src="browser/template/index.html" target="buildTransitive/browser/template" />
+    <file src="browser/template/main.js" target="buildTransitive/browser/template" />
+    <file src="../samples/Browser.Fonts/DejaVuSans.ttf" target="buildTransitive/browser/fonts" />
+    <file src="../samples/Browser.Fonts/DejaVuSans-Bold.ttf" target="buildTransitive/browser/fonts" />
+    <file src="../samples/Browser.Fonts/DejaVu-LICENSE.txt" target="buildTransitive/browser/fonts" />
+
+    <!-- Android: the core and the Android backend. -->
+    <file src="../src/System.Windows.Forms.Android/bin/$config$/net10.0-android/System.Windows.Forms.dll" target="lib/net10.0-android36.0" />
+    <file src="../src/System.Windows.Forms.Android/bin/$config$/net10.0-android/System.Windows.Forms.xml" target="lib/net10.0-android36.0" />
+    <file src="../src/System.Windows.Forms.Design/bin/$config$/net10.0/System.Windows.Forms.Design.dll" target="lib/net10.0-android36.0" />
+    <file src="../src/System.Windows.Forms.Design/bin/$config$/net10.0/System.Windows.Forms.Design.xml" target="lib/net10.0-android36.0" />
+    <file src="../src/System.Windows.Forms.Android/bin/$config$/net10.0-android/System.Windows.Forms.Android.dll" target="lib/net10.0-android36.0" />
+    <file src="../src/System.Windows.Forms.Android/bin/$config$/net10.0-android/System.Windows.Forms.Android.xml" target="lib/net10.0-android36.0" />
+    <file src="../src/System.Windows.Forms.Android/bin/$config$/net10.0-android/**/System.Windows.Forms.resources.dll" target="lib/net10.0-android36.0" />
+
+    <!-- iOS and iPadOS: the core and the iOS backend. -->
+    <file src="../src/System.Windows.Forms.iOS/bin/$config$/net10.0-ios/System.Windows.Forms.dll" target="lib/net10.0-ios26.0" />
+    <file src="../src/System.Windows.Forms.iOS/bin/$config$/net10.0-ios/System.Windows.Forms.xml" target="lib/net10.0-ios26.0" />
+    <file src="../src/System.Windows.Forms.Design/bin/$config$/net10.0/System.Windows.Forms.Design.dll" target="lib/net10.0-ios26.0" />
+    <file src="../src/System.Windows.Forms.Design/bin/$config$/net10.0/System.Windows.Forms.Design.xml" target="lib/net10.0-ios26.0" />
+    <file src="../src/System.Windows.Forms.iOS/bin/$config$/net10.0-ios/System.Windows.Forms.iOS.dll" target="lib/net10.0-ios26.0" />
+    <file src="../src/System.Windows.Forms.iOS/bin/$config$/net10.0-ios/System.Windows.Forms.iOS.xml" target="lib/net10.0-ios26.0" />
+    <file src="../src/System.Windows.Forms.iOS/bin/$config$/net10.0-ios/**/System.Windows.Forms.resources.dll" target="lib/net10.0-ios26.0" />
+  </files>
+</package>

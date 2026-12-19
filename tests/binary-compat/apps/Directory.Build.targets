@@ -1,0 +1,3 @@
+<Project>
+  <!-- Nothing: stops the repository's Directory.Build.targets (the SDM package references) from applying here. -->
+</Project>

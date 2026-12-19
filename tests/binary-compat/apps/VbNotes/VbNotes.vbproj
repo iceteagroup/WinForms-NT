@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A Visual Basic Windows Forms application with the application framework (My.Application): the startup form, the
+    splash screen, single instance and the shutdown style come from My Project/Application.Designer.vb, as Visual Studio
+    generates it; the code uses My.Computer, My.User, My.Settings, My.Resources, My.Forms, MsgBox and InputBox.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <RootNamespace>VbNotes</RootNamespace>
+    <StartupObject>Sub Main</StartupObject>
+    <MyType>WindowsForms</MyType>
+    <OptionStrict>On</OptionStrict>
+    <ApplicationHighDpiMode>SystemAware</ApplicationHighDpiMode>
+    <Company>WinForms-NT samples</Company>
+    <Product>VbNotes</Product>
+    <Version>2.1.0</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Import Include="System.Data" />
+    <Import Include="System.Drawing" />
+    <Import Include="System.Windows.Forms" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Update="My Project\Application.Designer.vb" AutoGen="True" DependentUpon="Application.myapp" />
+    <Compile Update="My Project\Settings.Designer.vb" AutoGen="True" DependentUpon="Settings.settings" DesignTimeSharedInput="True" />
+    <None Update="My Project\Application.myapp" Generator="MyApplicationCodeGenerator" LastGenOutput="Application.Designer.vb" />
+    <None Update="My Project\Settings.settings" CustomToolNamespace="My" Generator="SettingsSingleFileGenerator" LastGenOutput="Settings.Designer.vb" />
+  </ItemGroup>
+
+</Project>

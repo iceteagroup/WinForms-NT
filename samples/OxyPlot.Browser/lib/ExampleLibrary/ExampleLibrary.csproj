@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- OxyPlot's example models (assembly ExampleLibrary): the submodule's Source/Examples/ExampleLibrary, unchanged,
+       with its data files embedded under the names the examples read (ExampleLibrary.Resources.*). -->
+  <Import Project="../../OxyPlot.Sources.props" />
+
+  <PropertyGroup>
+    <AssemblyName>ExampleLibrary</AssemblyName>
+    <RootNamespace>ExampleLibrary</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <EnableDefaultEmbeddedResourceItems>false</EnableDefaultEmbeddedResourceItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(OxyPlotSource)Examples/ExampleLibrary/**/*.cs" Exclude="$(OxyPlotSource)Examples/ExampleLibrary/bin/**;$(OxyPlotSource)Examples/ExampleLibrary/obj/**" LinkBase="ExampleLibrary" />
+    <EmbeddedResource Include="$(OxyPlotSource)Examples/ExampleLibrary/Resources/*" LogicalName="ExampleLibrary.Resources.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../OxyPlot/OxyPlot.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A Windows Forms application for the .NET Framework 4.8: what winforms-nt must refuse with a clear message
+    (tests/binary-compat/run.sh). Compiled against the reference assemblies of the package
+    Microsoft.NETFramework.ReferenceAssemblies, which the SDK adds for net48 outside Windows.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <UseWindowsForms>false</UseWindowsForms>
+    <LangVersion>7.3</LangVersion>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+  </ItemGroup>
+
+</Project>

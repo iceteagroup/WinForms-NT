@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The source generators of WinForms-NT, shipped in the WinForms-NT package as an analyzer (analyzers/dotnet/cs): the
+    ApplicationConfiguration class of Microsoft's Windows Forms SDK (ApplicationConfiguration.Initialize() in the Main of
+    `dotnet new winforms` projects, from the MSBuild properties ApplicationHighDpiMode, ApplicationVisualStyles,
+    ApplicationUseCompatibleTextRendering and ApplicationDefaultFont). docs/PACKAGING.md, "Project SDK".
+    A Roslyn component: netstandard2.0, run by the compiler of the SDK or of Visual Studio, never by the application.
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <AssemblyName>System.Windows.Forms.NT.Analyzers</AssemblyName>
+    <RootNamespace>System.Windows.Forms.NT.Analyzers</RootNamespace>
+    <IsRoslynComponent>true</IsRoslynComponent>
+    <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <IsPackable>false</IsPackable>
+    <NoWarn>$(NoWarn);RS2008</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.14.0" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" Version="3.11.0" PrivateAssets="all" />
+  </ItemGroup>
+
+</Project>

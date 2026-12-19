@@ -1,0 +1,25 @@
+# Fly.io: WinForms-NT applications in the browser, the Northwind dashboard at /northwind/ and Relay CRM at /relaycrm/
+# (deploy/README.md). From the repository's root:
+#   fly apps create <name>
+#   fly secrets set WINFORMS_NT_TOKEN=<secret> -a <name>     (leave it out for a public demo)
+#   fly deploy . --config deploy/fly.toml --dockerfile deploy/Dockerfile -a <name> --ha=false
+# One machine: the sessions live in it, so a second machine would not have them (--ha=false keeps one).
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  # Per application; a session takes about 100 to 150 MB.
+  WINFORMS_NT_SESSIONS = "3"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+[[vm]]
+  memory = "1gb"
+  cpu_kind = "shared"
+  cpus = 1

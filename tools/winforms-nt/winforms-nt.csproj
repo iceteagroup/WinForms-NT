@@ -1,0 +1,120 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    winforms-nt: runs a compiled Windows Forms application (net6.0-windows ... net10.0-windows), unmodified, on
+    WinForms-NT (docs/RUNNER.md for users, docs/BINARY-COMPAT.md for how it works):
+
+      winforms-nt [options] path/to/App.dll [application arguments]
+      winforms-nt (check option) path/to/App.dll
+      winforms-nt serve [options] path/to/App.dll   (to web browsers, docs/REMOTE.md)
+
+    The launcher itself references nothing of WinForms-NT: the application, WinForms-NT, SDM and the facades are loaded
+    into one AssemblyLoadContext from the "compat" directory next to the launcher (the output of
+    tools/binary-compat/Compat, copied here by the build).
+
+    Not part of WinFormsNT.slnx: the compat directory is generated from Microsoft's reference assemblies, which
+    tools/binary-compat/fetch-refpacks.sh downloads first. tools/pack-runner.sh builds the .NET tool package
+    IceTeaGroup.WinForms-NT.Runner (command: winforms-nt) and the plain folder or zip.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>winforms-nt</AssemblyName>
+    <RootNamespace>WinFormsNT.Run</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RollForward>LatestMajor</RollForward>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <!-- The server GC and tiered PGO settings of an application cannot be applied after the runtime started: the
+         defaults of a desktop application are used. -->
+    <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
+    <!-- The version scheme of the WinForms-NT package. tools/pack-runner.sh passes -p:RunnerVersion: a property of
+         its own, since -p:Version would also become the version of every referenced project (System.Windows.Forms
+         keeps its assembly version 1.0.0.0). -->
+    <Version Condition="'$(RunnerVersion)' != ''">$(RunnerVersion)</Version>
+    <Version Condition="'$(RunnerVersion)' == ''">1.0.0-dev</Version>
+  </PropertyGroup>
+
+  <!-- The .NET tool package: dotnet tool install -g IceTeaGroup.WinForms-NT.Runner, command winforms-nt. -->
+  <PropertyGroup>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>winforms-nt</ToolCommandName>
+    <PackageId>IceTeaGroup.WinForms-NT.Runner</PackageId>
+    <Title>WinForms-NT Runner</Title>
+    <Authors>Gianluca Pivato, Ice Tea Group</Authors>
+    <Description>winforms-nt runs a compiled Windows Forms application (net6.0-windows ... net10.0-windows, .dll or .exe), unmodified, on Linux, macOS and Windows with WinForms-NT instead of Microsoft's Windows Desktop runtime: winforms-nt path/to/App.dll. Also checks an application without running it (winforms-nt --check), takes screenshots and runs UI scripts headless.</Description>
+    <PackageTags>winforms;windows-forms;linux;macos;cross-platform;runner;headless</PackageTags>
+    <PackageProjectUrl>https://winforms-nt.org</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/iceteagroup/WinForms-NT</RepositoryUrl>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>images/winforms-nt-logo.png</PackageIcon>
+    <PackageOutputPath>$(RepoRoot)artifacts/packages</PackageOutputPath>
+    <IsPackable>true</IsPackable>
+    <NoWarn>$(NoWarn);NU5100;NU5118</NoWarn>
+    <!-- The SDM in compat/ is the compat project's (this project restores no SDM): ResolveSdmVersion reads its restore. -->
+    <_SdmAssetsFile>$(MSBuildThisFileDirectory)../binary-compat/Compat/obj/project.assets.json</_SdmAssetsFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../binary-compat/Compat/WinFormsNT.Compat.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <!-- The check option: the metadata reader and the reference check of compat-tool (System.Reflection.Metadata only). -->
+    <Compile Include="../binary-compat/CompatTool/Metadata.cs;../binary-compat/CompatTool/ApiDiff.cs;../binary-compat/CompatTool/AppInspection.cs" Link="Check/%(Filename)%(Extension)" />
+    <!-- winforms-nt mcp (docs/MCP.md): the protocol shared with the agent inside WinForms-NT. -->
+    <Compile Include="../../src/System.Windows.Forms.Mcp/Protocol/*.cs" Link="Mcp/Protocol/%(Filename)%(Extension)" />
+    <!-- winforms-nt serve (docs/REMOTE.md): the HTTP of the remote backend, its policy of client keys (the page is told it)
+         and the files of its display client (the same page an application serves itself). -->
+    <Compile Include="../../src/System.Windows.Forms.Remote/Transport/RemoteHttp.cs;../../src/System.Windows.Forms.Remote/Transport/RemoteClientKey.cs" Link="Serve/Remote/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../src/System.Windows.Forms.Remote/client/index.html" LogicalName="WinFormsNT.Remote.index.html" Link="Serve/Remote/index.html" />
+    <EmbeddedResource Include="../../src/System.Windows.Forms.Remote/client/*.js" LogicalName="WinFormsNT.Remote.%(Filename)%(Extension)" Link="Serve/Remote/%(Filename)%(Extension)" />
+    <None Include="NOTICE.md;../../LICENSE.txt" Pack="true" PackagePath="/" />
+    <None Include="../../packaging/images/winforms-nt-logo.png" Pack="true" PackagePath="images/" Visible="false" />
+    <None Include="README.md;NOTICE.md;../../LICENSE.txt" CopyToPublishDirectory="PreserveNewest" Link="%(Filename)%(Extension)" Pack="false" />
+  </ItemGroup>
+
+  <!-- The compat directory: the whole output of tools/binary-compat/Compat. -->
+  <Target Name="CopyCompatDirectory" AfterTargets="Build">
+    <ItemGroup>
+      <_CompatFile Include="$(MSBuildThisFileDirectory)../binary-compat/Compat/bin/$(Configuration)/**/*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_CompatFile)" DestinationFiles="@(_CompatFile->'$(TargetDir)compat/%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+
+  <!--
+    What is published and packed of the compat directory: the assemblies and the SDL3 libraries of the desktop
+    systems. Left out: debug symbols, documentation files, the Android and iOS builds of SDL3 (the package
+    ppy.SDL3-CS carries them; the launcher runs on desktops), the report of the facade generator.
+  -->
+  <!-- The SDL 3 native libraries are left out (13 MB of the package): SDL3 is only the last fallback after the native
+       backends (Wayland, X11, Win32, AppKit), or the sdl platform option. There the system's own SDL 3 is used; asked for
+       without one, the runner stops with a message saying how to install it. -->
+  <Target Name="AddCompatToPublish" BeforeTargets="ComputeResolvedFilesToPublishList" DependsOnTargets="ResolveSdmVersion">
+    <ItemGroup>
+      <_CompatPublish Include="$(TargetDir)compat/**/*"
+                      Exclude="$(TargetDir)compat/**/*.pdb;$(TargetDir)compat/**/*.xml;$(TargetDir)compat/runtimes/android-*/**;$(TargetDir)compat/runtimes/ios/**;$(TargetDir)compat/runtimes/ios*/**;$(TargetDir)compat/runtimes/*/native/*SDL3*;$(TargetDir)compat/facades.txt;$(TargetDir)compat/*.deps.json" />
+      <ResolvedFileToPublish Include="@(_CompatPublish)" RelativePath="compat/%(RecursiveDir)%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
+      <!-- System.Drawing.Managed is redistributed in compat/: its license and notices go with it (NOTICE.md). -->
+      <_SdmNotice Include="$(NuGetPackageRoot)$(SdmPackageId.ToLowerInvariant())/$(SdmResolvedVersion)/LICENSE.txt" RelativePath="compat/LICENSE-SystemDrawing-NT.txt" />
+      <_SdmNotice Include="$(NuGetPackageRoot)$(SdmPackageId.ToLowerInvariant())/$(SdmResolvedVersion)/THIRD-PARTY-NOTICES.txt" RelativePath="compat/THIRD-PARTY-NOTICES-SystemDrawing-NT.txt" />
+      <_SdmNotice Include="$(NuGetPackageRoot)$(SdmPackageId.ToLowerInvariant())/$(SdmResolvedVersion)/LICENSE-LiberationFonts.txt" RelativePath="compat/LICENSE-LiberationFonts.txt" />
+      <_SdmNotice Include="$(NuGetPackageRoot)$(SdmPackageId.ToLowerInvariant())/$(SdmResolvedVersion)/LICENSE-Unicode-ICU-dictionaries.txt" RelativePath="compat/LICENSE-Unicode-ICU-dictionaries.txt" />
+      <ResolvedFileToPublish Include="@(_SdmNotice)" Condition="Exists('%(FullPath)')" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+    <Error Condition="'@(_CompatPublish)' == ''" Text="The compat directory $(TargetDir)compat is empty: build tools/winforms-nt first." />
+    <Error Condition="!Exists('$(NuGetPackageRoot)$(SdmPackageId.ToLowerInvariant())/$(SdmResolvedVersion)/LICENSE.txt')" Text="The license of System.Drawing.Managed was not found in the package $(SdmPackageId) $(SdmResolvedVersion) ($(NuGetPackageRoot)): the runner redistributes it and must carry its license." />
+  </Target>
+
+  <!-- The readme of the package: README.md with its relative picture paths (../../docs/images/) made absolute
+       (WinFormsNTImagesUrl), since nuget.org shows only absolute image addresses. -->
+  <Target Name="WinFormsNTPackageReadme" BeforeTargets="_GetPackageFiles;GenerateNuspec">
+    <PropertyGroup>
+      <_WinFormsNTReadme>$(IntermediateOutputPath)nuget/README.md</_WinFormsNTReadme>
+      <_WinFormsNTReadmeText>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)README.md').Replace('../../docs/images/', '$(WinFormsNTImagesUrl)'))</_WinFormsNTReadmeText>
+    </PropertyGroup>
+    <MakeDir Directories="$(IntermediateOutputPath)nuget" />
+    <WriteLinesToFile File="$(_WinFormsNTReadme)" Lines="$([MSBuild]::Escape($(_WinFormsNTReadmeText)))" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <None Include="$(_WinFormsNTReadme)" Pack="true" PackagePath="/" />
+    </ItemGroup>
+  </Target>
+
+</Project>

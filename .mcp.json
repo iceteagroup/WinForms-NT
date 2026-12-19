@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "winforms-nt": {
+      "type": "stdio",
+      "command": "dotnet",
+      "args": ["tools/winforms-nt/bin/Debug/winforms-nt.dll", "mcp"]
+    }
+  }
+}

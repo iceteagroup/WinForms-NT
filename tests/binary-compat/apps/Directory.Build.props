@@ -1,0 +1,19 @@
+<Project>
+  <!--
+    The sample applications of the binary compatibility tests (docs/BINARY-COMPAT.md) are ordinary Windows Forms
+    applications: they are compiled against Microsoft's reference assemblies (Microsoft.WindowsDesktop.App.Ref, which
+    EnableWindowsTargeting lets the SDK download on Linux and macOS) and reference nothing of WinForms-NT.
+    This file stops the repository's Directory.Build.props (target framework, SDM...) from applying to them.
+  -->
+  <PropertyGroup>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <UseWindowsForms>true</UseWindowsForms>
+    <OutputType>WinExe</OutputType>
+    <LangVersion>latest</LangVersion>
+    <Deterministic>true</Deterministic>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- No apphost by default: building on Linux would produce a Linux one. CustomerDesk builds for win-x64 and gets its .exe. -->
+    <UseAppHost>false</UseAppHost>
+    <NoWarn>$(NoWarn);CA1416;WFO1000;NU1701</NoWarn>
+  </PropertyGroup>
+</Project>

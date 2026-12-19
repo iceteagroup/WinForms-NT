@@ -1,0 +1,60 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Ice Tea Group",
+  "classifications": [
+    "WinForms NT"
+  ],
+  "identity": "IceTeaGroup.WinFormsNT.PdfViewerForm.VisualBasic",
+  "groupIdentity": "IceTeaGroup.WinFormsNT.PdfViewerForm",
+  "name": "WinForms NT PDF Viewer Form",
+  "description": "A form with the WinForms NT PDF viewer (view, annotate, fill and sign): adds the IceTeaGroup.WinForms-NT.PdfViewer package.",
+  "shortName": "winforms-nt-pdfform",
+  "defaultName": "PdfViewerForm1",
+  "sourceName": "PdfViewerForm1",
+  "preferDefaultName": true,
+  "tags": {
+    "language": "VB",
+    "type": "item"
+  },
+  "symbols": {
+    "HostIdentifier": {
+      "type": "bind",
+      "binding": "HostIdentifier"
+    }
+  },
+  "primaryOutputs": [
+    {
+      "path": "PdfViewerForm1.vb"
+    }
+  ],
+  "postActions": [
+    {
+      "id": "editor",
+      "condition": "(HostIdentifier != \"dotnetcli\" && HostIdentifier != \"dotnetcli-preview\")",
+      "description": "Opens the main file in the editor.",
+      "manualInstructions": [],
+      "actionId": "84C0DA21-51C8-4541-9940-6CA19AF04EE6",
+      "args": {
+        "files": "0"
+      },
+      "continueOnError": true
+    },
+    {
+      "id": "addPackage",
+      "description": "Adds the IceTeaGroup.WinForms-NT.PdfViewer package to the project.",
+      "actionId": "B17581D1-C5C9-4489-8F0A-004BE667B814",
+      "args": {
+        "referenceType": "package",
+        "reference": "IceTeaGroup.WinForms-NT.PdfViewer",
+        "version": "@PDFVIEWER_VERSION@",
+        "projectFileExtensions": ".vbproj"
+      },
+      "manualInstructions": [
+        {
+          "text": "Run 'dotnet add package IceTeaGroup.WinForms-NT.PdfViewer --version @PDFVIEWER_VERSION@'"
+        }
+      ],
+      "continueOnError": true
+    }
+  ]
+}

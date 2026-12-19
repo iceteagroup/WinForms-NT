@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The native Windows platform of WinForms-NT: one HWND per top-level surface, presented with a DIB section
+    (UpdateLayeredWindow for surfaces with per-pixel alpha, BitBlt otherwise), the Win32 message loop, IMM32, the OLE
+    clipboard and drag and drop, Shell_NotifyIcon. Chosen automatically on Windows when this assembly is deployed with
+    the application (NTPlatform); SDL3 stays the backend of Linux and macOS and the fallback on Windows.
+    It targets net10.0 and builds on every OS (source-generated LibraryImport and COM interop, no Windows SDK); it only
+    runs on Windows: the platform-neutral parts (key and hit-test mapping, DPI math, pixel and clipboard format
+    conversions) are tested everywhere by tests/System.Windows.Forms.Win32.Tests.
+  -->
+  <PropertyGroup>
+    <AssemblyName>System.Windows.Forms.Win32</AssemblyName>
+    <RootNamespace>System.Windows.Forms.Platform.Win32</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ReferencesSdm>true</ReferencesSdm>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NoWarn>$(NoWarn);WFNT0001;CA1416</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../System.Windows.Forms/System.Windows.Forms.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="System.Windows.Forms.Win32.Tests" />
+  </ItemGroup>
+
+</Project>

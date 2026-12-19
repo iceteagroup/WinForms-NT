@@ -1,0 +1,442 @@
+// Copyright (c) Ice Tea Group LLC. Licensed under the MIT license.
+//
+// The built-in "macos-light" theme: the macOS (Sonoma/Sequoia) Aqua look. Traffic light buttons on the left, a
+// centered title and rounded window corners (metrics Window.Mac and Window.CornerRadius), the blue accent on check
+// boxes, radio buttons, default buttons and pop-up chevrons, overlay-style scroll bars without arrows. Same metrics
+// as windows11-light, so layouts do not change. Shapes derive from react-light.
+{
+  "name": "macos-light",
+  "base": "react-light",
+  "dark": false,
+  "info": {
+    "ColorScheme": "Light",
+    "DisplayName": "macOS (light)",
+    "Description": "WinForms-NT built-in theme: the macOS Aqua look (light)."
+  },
+  "palette": {
+    "ActiveBorder": "#D1D1D1",
+    "ActiveCaption": "#E8E8E8",
+    "ActiveCaptionText": "#1D1D1F",
+    "AppWorkspace": "#DCDCDC",
+    "Control": "#ECECEC",
+    "ControlDark": "#D1D1D1",
+    "ControlDarkDark": "#8E8E93",
+    "ControlLight": "#ECECEC",
+    "ControlLightLight": "#FFFFFF",
+    "ControlText": "#1D1D1F",
+    "Desktop": "#3A6EA5",
+    "GrayText": "#A5A5A5",
+    "Highlight": "#0064E1",
+    "HighlightText": "#FFFFFF",
+    "HotTrack": "#0064E1",
+    "InactiveBorder": "#D1D1D1",
+    "InactiveCaption": "#E8E8E8",
+    "InactiveCaptionText": "#B5B5B5",
+    "Info": "#F6F6F6",
+    "InfoText": "#1D1D1F",
+    "Menu": "#FFFFFF",
+    "MenuText": "#1D1D1F",
+    "ScrollBar": "#ECECEC",
+    "Window": "#FFFFFF",
+    "WindowFrame": "#D1D1D1",
+    "WindowText": "#1D1D1F",
+    "ButtonFace": "#ECECEC",
+    "ButtonHighlight": "#FFFFFF",
+    "ButtonShadow": "#BFBFBF",
+    "GradientActiveCaption": "#E8E8E8",
+    "GradientInactiveCaption": "#E8E8E8",
+    "MenuBar": "#ECECEC",
+    "MenuHighlight": "#0064E1",
+    "Accent": "#007AFF",
+    "AccentDark": "#0064E1",
+    "AccentLight": "#CCE4FF",
+    "AccentHover": "#E5F1FF",
+    "Muted": "#E3E3E3",
+    "MutedText": "#6E6E73",
+    "Ring": "#7FB5FF",
+    "Button.Face": "#FFFFFF",
+    "Button.Border": "#C4C4C4",
+    "Button.HotFace": "#FFFFFF",
+    "Button.HotBorder": "#C4C4C4",
+    "Button.PressedFace": "#E1E1E1",
+    "Button.PressedBorder": "#B5B5B5",
+    "Button.DisabledFace": "#F6F6F6",
+    "Button.DisabledBorder": "#DCDCDC",
+    "Button.Text": "#1D1D1F",
+    "Button.DisabledText": "#B5B5B5",
+    "Button.DefaultFace": "#3B99FC",
+    "Button.DefaultFaceEnd": "#0A6CFF",
+    "Button.DefaultBorder": "#0A63E0",
+    "Button.DefaultText": "#FFFFFF",
+    "Button.DefaultHotFace": "#0A6CFF",
+    "Check.Fill": "#FFFFFF",
+    "Check.Border": "#B4B4B4",
+    "Check.Glyph": "#FFFFFF",
+    "Check.HotBorder": "#B4B4B4",
+    "Check.HotGlyph": "#FFFFFF",
+    "Check.PressedFill": "#E1E1E1",
+    "Check.PressedBorder": "#A0A0A0",
+    "Check.PressedGlyph": "#FFFFFF",
+    "Check.DisabledFill": "#F6F6F6",
+    "Check.DisabledBorder": "#DCDCDC",
+    "Check.DisabledGlyph": "#FFFFFF",
+    "Switch.Fill": "#E1E1E3",
+    "Switch.Border": "#D3D3D5",
+    "Switch.Thumb": "#FFFFFF",
+    "Switch.ThumbBorder": "#00000026",
+    "Switch.HotFill": "#E1E1E3",
+    "Switch.HotThumb": "#FFFFFF",
+    "Switch.PressedFill": "#D6D6D8",
+    "Switch.DisabledFill": "#F0F0F2",
+    "Switch.DisabledBorder": "#E6E6E8",
+    "Switch.DisabledThumb": "#FFFFFF",
+    "Switch.OnFill": "#007AFF",
+    "Switch.OnHotFill": "#007AFF",
+    "Switch.OnPressedFill": "#0A63E0",
+    "Switch.OnThumb": "#FFFFFF",
+    "Switch.OnDisabledFill": "#B3D7FF",
+    "Switch.OnDisabledThumb": "#FFFFFF",
+    "Check.CheckedFill": "#007AFF",
+    "Check.CheckedBorder": "#0A63E0",
+    "Check.CheckedHotFill": "#007AFF",
+    "Check.CheckedDisabledFill": "#B3D7FF",
+    "Radio.CheckedFill": "#007AFF",
+    "Radio.CheckedBorder": "#0A63E0",
+    "Radio.Dot": "#FFFFFF",
+    "Radio.DisabledDot": "#FFFFFF",
+    "GroupBox.Border": "#D1D1D1",
+    "GroupBox.Text": "#1D1D1F",
+    "Edit.ReadOnlyFill": "#F6F6F6",
+    "Edit.Border": "#C8C8C8",
+    "Edit.BorderHot": "#C8C8C8",
+    "Edit.BorderFocused": "#7FB5FF",
+    "Edit.BorderDisabled": "#DCDCDC",
+    "ComboBox.Glyph": "#6E6E73",
+    "ComboBox.GlyphDisabled": "#C8C8C8",
+    "ComboBox.ButtonFill": "#007AFF",
+    "ComboBox.ButtonPressedFill": "#0058D0",
+    "ComboBox.ButtonDisabledFill": "#C8C8C8",
+    "ComboBox.ButtonGlyph": "#FFFFFF",
+    "ScrollBar.Track": "#FAFAFA",
+    "ScrollBar.Thumb": "#C1C1C1",
+    "ScrollBar.ThumbHot": "#7D7D7D",
+    "ScrollBar.ThumbPressed": "#6E6E6E",
+    "ScrollBar.Arrow": "#7D7D7D",
+    "ScrollBar.ArrowDisabled": "#D1D1D1",
+    "ScrollBar.ArrowHotBack": "#FAFAFA",
+    "ScrollBar.ArrowPressedBack": "#FAFAFA",
+    "ScrollBar.ArrowPressed": "#1D1D1F",
+    "Progress.Track": "#E3E3E3",
+    "Progress.Border": "#E3E3E3",
+    "Progress.Fill": "#007AFF",
+    "Progress.Error": "#FF3B30",
+    "Progress.Paused": "#FFCC00",
+    "TrackBar.Track": "#D5D5D5",
+    "TrackBar.TrackBorder": "#D5D5D5",
+    "TrackBar.Fill": "#007AFF",
+    "TrackBar.ThumbFill": "#FFFFFF",
+    "TrackBar.ThumbBorder": "#B4B4B4",
+    "TrackBar.ThumbHotFill": "#FFFFFF",
+    "TrackBar.ThumbPressedFill": "#F0F0F0",
+    "TrackBar.ThumbDisabledFill": "#F6F6F6",
+    "TrackBar.ThumbDisabledBorder": "#DCDCDC",
+    "TrackBar.Tick": "#B4B4B4",
+    "TrackBar.Thumb": "#FFFFFF",
+    "TrackBar.ThumbHot": "#FFFFFF",
+    "TrackBar.ThumbPressed": "#F0F0F0",
+    "TrackBar.ThumbDisabled": "#F6F6F6",
+    "Tab.Face": "#E3E3E3",
+    "Tab.Border": "#D1D1D1",
+    "Tab.HotFace": "#E3E3E3",
+    "Tab.HotBorder": "#D1D1D1",
+    "Tab.SelectedFace": "#FFFFFF",
+    "Tab.Pane": "#E6E6E6",
+    "Tab.Text": "#1D1D1F",
+    "Tab.SelectedText": "#1D1D1F",
+    "Header.Separator": "#E0E0E0",
+    "Header.HotFace": "#FFFFFF",
+    "Header.HotBorder": "#E0E0E0",
+    "Header.PressedFace": "#F0F0F0",
+    "Header.SortArrow": "#8E8E93",
+    "Header.Text": "#6E6E73",
+    "Item.HotFace": "#00000000",
+    "Item.SelectedFace": "#0064E1",
+    "Item.SelectedBorder": "#0064E1",
+    "Item.SelectedNoFocusFace": "#DCDCDC",
+    "Item.SelectedText": "#FFFFFF",
+    "TreeView.Glyph": "#8E8E93",
+    "TreeView.GlyphOpened": "#8E8E93",
+    "TreeView.GlyphHot": "#1D1D1F",
+    "Status.Gripper": "#BFBFBF",
+    "ToolTip.Fill": "#F6F6F6",
+    "ToolTip.Border": "#CDCDCD",
+    "ToolTip.Text": "#1D1D1F",
+    "ToolTip.CloseHot": "#E3E3E3",
+    "ToolTip.ClosePressed": "#D1D1D1",
+    "ToolTip.InfoIcon": "#007AFF",
+    "ToolTip.WarningIcon": "#FFCC00",
+    "ToolTip.ErrorIcon": "#FF3B30",
+    "Menu.Fill": "#F2F2F2",
+    "Menu.Border": "#C8C8C8",
+    "Menu.HotFace": "#007AFF",
+    "Menu.HotText": "#FFFFFF",
+    "Menu.Separator": "#D6D6D6",
+    "Menu.Glyph": "#1D1D1F",
+    "Toolbar.HotFace": "#E0E0E0",
+    "Toolbar.HotBorder": "#E0E0E0",
+    "Toolbar.PressedFace": "#D1D1D1",
+    "Toolbar.PressedBorder": "#D1D1D1",
+    "Window.Border.Active": "#B4B4B4",
+    "Window.Border.Inactive": "#C8C8C8",
+    "Window.Caption.Back": "#E8E8E8",
+    "Window.Caption.BackInactive": "#F6F6F6",
+    "Window.Caption.Text": "#1D1D1F",
+    "Window.Caption.TextInactive": "#B5B5B5",
+    "Window.Button.GlyphInactive": "#B5B5B5",
+    "Window.Button.GlyphDisabled": "#D1D1D1",
+    "Window.Button.HotFace": "#E0E0E0",
+    "Window.Button.PressedFace": "#D1D1D1",
+    "Window.CloseButton.HotFace": "#FF5F57",
+    "Window.CloseButton.PressedFace": "#E2463F",
+    "Window.Mac.Close": "#FF5F57",
+    "Window.Mac.CloseBorder": "#E2463F",
+    "Window.Mac.Minimize": "#FEBC2E",
+    "Window.Mac.MinimizeBorder": "#E1A116",
+    "Window.Mac.Zoom": "#28C840",
+    "Window.Mac.ZoomBorder": "#12AC28",
+    "Window.Mac.Inactive": "#DCDCDC",
+    "Window.Mac.InactiveBorder": "#C9C9C9",
+    "Window.Mac.Glyph": "#000000/55%"
+  },
+  "animations": {
+    "Form.Show": "zoom-in 200ms ease-out",
+    "Menu.Open": "fade-in 100ms ease-out",
+    "Dropdown.Open": "fade-in 100ms ease-out",
+    "ToolTip.Show": "fade-in 150ms ease-out",
+    "Form.Close": "zoom-out 200ms ease-in",
+    "Menu.Close": "fade-out 200ms ease-in",
+    "Dropdown.Close": "fade-out 150ms ease-in",
+    "ToolTip.Hide": "fade-out 100ms ease-in"
+  },
+  "metrics": {
+    "ToggleSwitch.TextGap": 6,
+    "ToggleSwitch.Duration": 200,
+    "Window.Mac": 1,
+    "Window.CornerRadius": 10,
+    "ToolTip.Radius": 4,
+    "Balloon.Radius": 8
+  },
+  "parts": {
+    "TOGGLESWITCH/2": {"border": "@Switch.ThumbBorder"},
+    "TOGGLESWITCH/1": {"size": [32, 18], "contentMargins": [1, 1, 1, 1]},
+    "TOGGLESWITCH/2, TOGGLESWITCH/2/1, TOGGLESWITCH/2/4": {"size": [16, 16]},
+    "TOGGLESWITCH/2/2": {"size": [16, 16]},
+    "TOGGLESWITCH/2/3": {"size": [16, 16]},
+    "TOGGLESWITCH/2/5, TOGGLESWITCH/2/8": {"size": [16, 16]},
+    "TOGGLESWITCH/2/6": {"size": [16, 16]},
+    "TOGGLESWITCH/2/7": {"size": [16, 16]},
+    "BUTTON/1": {
+      "radius": 5
+    },
+    "BUTTON/1/5, BUTTON/1/6": {
+      "fill": {
+        "gradient": [
+          "@Button.DefaultFace",
+          "@Button.DefaultFaceEnd"
+        ],
+        "angle": 90
+      }
+    },
+    "BUTTON/3": {
+      "radius": 3
+    },
+    "BUTTON/4": {
+      "radius": 5
+    },
+    "EDIT/1, EDIT/3, EDIT/4, EDIT/5, EDIT/6": {
+      "radius": 3
+    },
+    "COMBOBOX/4": {
+      "radius": 3
+    },
+    "COMBOBOX/5": {
+      "radius": 5
+    },
+    "COMBOBOX/1, COMBOBOX/6, COMBOBOX/7": {
+      "fill": "@ComboBox.ButtonFill",
+      "border": null,
+      "radius": 4,
+      "inset": [
+        2,
+        3,
+        2,
+        3
+      ],
+      "glyphColor": "@ComboBox.ButtonGlyph",
+      "glyphSize": 7,
+      "glyphThickness": 1.5
+    },
+    "COMBOBOX/1/2, COMBOBOX/6/2, COMBOBOX/7/2": {
+      "fill": "@ComboBox.ButtonFill"
+    },
+    "COMBOBOX/1/3, COMBOBOX/6/3, COMBOBOX/7/3": {
+      "fill": "@ComboBox.ButtonPressedFill"
+    },
+    "COMBOBOX/1/4, COMBOBOX/6/4, COMBOBOX/7/4": {
+      "fill": "@ComboBox.ButtonDisabledFill",
+      "glyphColor": "@ComboBox.ButtonGlyph"
+    },
+    "SCROLLBAR/1/1, SCROLLBAR/1/2, SCROLLBAR/1/3, SCROLLBAR/1/4, SCROLLBAR/1/5, SCROLLBAR/1/6, SCROLLBAR/1/7, SCROLLBAR/1/8, SCROLLBAR/1/9, SCROLLBAR/1/10, SCROLLBAR/1/11, SCROLLBAR/1/12, SCROLLBAR/1/13, SCROLLBAR/1/14, SCROLLBAR/1/15, SCROLLBAR/1/16, SCROLLBAR/1/17, SCROLLBAR/1/18, SCROLLBAR/1/19, SCROLLBAR/1/20": {
+      "glyph": null,
+      "fill": "@ScrollBar.Track",
+      "border": null,
+      "radius": 0,
+      "inset": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "SCROLLBAR/2": {
+      "inset": [
+        2,
+        5,
+        2,
+        5
+      ],
+      "radius": 4
+    },
+    "SCROLLBAR/3": {
+      "inset": [
+        5,
+        2,
+        5,
+        2
+      ],
+      "radius": 4
+    },
+    "SCROLLBAR/2/2, SCROLLBAR/2/3": {
+      "inset": [
+        2,
+        4,
+        2,
+        4
+      ]
+    },
+    "SCROLLBAR/3/2, SCROLLBAR/3/3": {
+      "inset": [
+        4,
+        2,
+        4,
+        2
+      ]
+    },
+    "SPIN, PAGE": {
+      "fill": "@Button.Face",
+      "border": "@Button.Border",
+      "radius": 3
+    },
+    "SPIN/0/2, PAGE/0/2": {
+      "fill": "@Button.Face",
+      "border": "@Button.Border"
+    },
+    "SPIN/0/3, PAGE/0/3": {
+      "fill": "@Button.PressedFace",
+      "border": "@Button.Border"
+    },
+    "SPIN/0/4, PAGE/0/4": {
+      "fill": "@Button.DisabledFace",
+      "border": "@Button.DisabledBorder"
+    },
+    "PROGRESS": {
+      "radius": 3
+    },
+    "PROGRESS/3, PROGRESS/4, PROGRESS/5, PROGRESS/6": {
+      "radius": 3
+    },
+    "TRACKBAR/3, TRACKBAR/4, TRACKBAR/5, TRACKBAR/6, TRACKBAR/7, TRACKBAR/8": {
+      "shape": "none",
+      "glyph": null,
+      "layers": [
+        {
+          "shape": "ellipse",
+          "size": [
+            13,
+            13
+          ],
+          "fixedSize": true,
+          "fill": "@TrackBar.ThumbFill",
+          "border": "@TrackBar.ThumbBorder",
+          "borderWidth": 1
+        }
+      ]
+    },
+    "TRACKBAR/3/2, TRACKBAR/4/2, TRACKBAR/5/2, TRACKBAR/6/2, TRACKBAR/7/2, TRACKBAR/8/2": {
+      "shape": "none",
+      "glyph": null,
+      "layers": [
+        {
+          "shape": "ellipse",
+          "size": [
+            13,
+            13
+          ],
+          "fixedSize": true,
+          "fill": "@TrackBar.ThumbHotFill",
+          "border": "@TrackBar.ThumbBorder",
+          "borderWidth": 1
+        }
+      ]
+    },
+    "TRACKBAR/3/3, TRACKBAR/4/3, TRACKBAR/5/3, TRACKBAR/6/3, TRACKBAR/7/3, TRACKBAR/8/3": {
+      "shape": "none",
+      "glyph": null,
+      "layers": [
+        {
+          "shape": "ellipse",
+          "size": [
+            13,
+            13
+          ],
+          "fixedSize": true,
+          "fill": "@TrackBar.ThumbPressedFill",
+          "border": "@TrackBar.ThumbBorder",
+          "borderWidth": 1
+        }
+      ]
+    },
+    "TRACKBAR/3/5, TRACKBAR/4/5, TRACKBAR/5/5, TRACKBAR/6/5, TRACKBAR/7/5, TRACKBAR/8/5": {
+      "shape": "none",
+      "glyph": null,
+      "layers": [
+        {
+          "shape": "ellipse",
+          "size": [
+            13,
+            13
+          ],
+          "fixedSize": true,
+          "fill": "@TrackBar.ThumbDisabledFill",
+          "border": "@TrackBar.ThumbDisabledBorder",
+          "borderWidth": 1
+        }
+      ]
+    },
+    "TAB/9": {
+      "radius": 6
+    },
+    "TOOLTIP": {
+      "radius": 4
+    },
+    "MENU/14": {
+      "radius": 4,
+      "inset": [
+        5,
+        0,
+        5,
+        0
+      ]
+    }
+  }
+}

@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The design assembly of WinForms-NT, System.Windows.Forms.Design (docs/DESIGNER.md), laid out as dotnet/winforms'
+    src/System.Windows.Forms.Design/src:
+
+    - System/ComponentModel/Design, System/Drawing/Design, System/Windows/Forms/Design: the type editors (ColorEditor,
+      FontEditor, AnchorEditor, the collection editors...), with the namespaces and names of Windows Forms. The
+      [Editor] attributes of System.Windows.Forms name them in System.Design and System.Drawing.Design, as Windows
+      Forms does; System.Windows.Forms resolves those names to this assembly (Design/NTDesignAssembly.cs).
+      Applications ship this assembly (lib/ of the package), so the PropertyGrid of an application has the editors.
+
+    The editors read the resource strings and the internals of System.Windows.Forms (InternalsVisibleTo), as
+    dotnet/winforms' design assembly does. Only .NET code. The designers of the controls are the WinForms-NT designer's
+    own (docs/DESIGNER.md): this assembly references nothing of the designer.
+  -->
+  <PropertyGroup>
+    <AssemblyName>System.Windows.Forms.Design</AssemblyName>
+    <RootNamespace>System.Windows.Forms.Design</RootNamespace>
+    <ReferencesSdm>true</ReferencesSdm>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1574;CS0419;CS1734</NoWarn>
+    <!-- Copied WinForms sources (the editors), as in System.Windows.Forms. -->
+    <NoWarn>$(NoWarn);WFNT0001;WFO5001;WFDEV004;WFDEV006;CS8600;CS8601;CS8602;CS8603;CS8604;CS8618;CS8625;CS8765;CS8767;CA1416;IL2026;IL2050;IL2057;IL2062;IL2067;IL2070;IL2072;IL2075;IL2077;IL2080;IL2092;IL2093;IL2094;IL2096;IL2111;IL2055</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The tests drive the internal editors (the collection editors of list views, tab pages, tool strips). -->
+    <InternalsVisibleTo Include="System.Windows.Forms.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../System.Windows.Forms/System.Windows.Forms.csproj" Private="false" />
+  </ItemGroup>
+
+</Project>

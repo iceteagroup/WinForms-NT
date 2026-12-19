@@ -1,0 +1,604 @@
+// Copyright (c) Ice Tea Group LLC. Licensed under the MIT license.
+//
+// The built-in light theme: Windows 10/11 (aero.msstyles, "NormalColor") colors and metrics at 96 DPI.
+//
+// Format (see NTThemeDefinition and NTPartStyle):
+//   palette  named colors. KnownColor names ("Control", "Window"...) are the system colors; the other names are used
+//            by the parts below and by the managed controls (scroll bars, borders, form chrome).
+//            Values: "#RRGGBB", "#AARRGGBB", "@OtherName", a known color name, optionally followed by "/NN%" (opacity).
+//   metrics  named integers.
+//   parts    "KEY[, KEY...]": style. KEY is "CLASS", "CLASS/part", "CLASS/part/state" (uxtheme class names and
+//            vssym32.h numbers, 0 or * = any) or a VisualStyleElement path ("Button.PushButton.Hot"). The style of an
+//            element is the merge of "*", CLASS, CLASS/part, CLASS/*/state and CLASS/part/state.
+//            Colors should reference the palette so that derived themes (dark) only need to change the palette.
+{
+  "name": "windows11-light",
+  "dark": false,
+  "info": {
+    "Author": "Ice Tea Group",
+    "ColorScheme": "NormalColor",
+    "Company": "Ice Tea Group LLC",
+    "Copyright": "Copyright (c) Ice Tea Group LLC",
+    "Description": "WinForms-NT built-in theme (Windows 10/11 look).",
+    "DisplayName": "Aero",
+    "Size": "NormalSize",
+    "Url": "",
+    "Version": "10.0",
+    "FileName": "aero.msstyles",
+    "MinimumColorDepth": "16",
+    "SupportsFlatMenus": "true",
+    "TextControlBorder": "#7A7A7A"
+  },
+  "palette": {
+    // System colors (GetSysColor on Windows 10/11).
+    "ActiveBorder": "#B4B4B4",
+    "ActiveCaption": "#99B4D1",
+    "ActiveCaptionText": "#000000",
+    "AppWorkspace": "#ABABAB",
+    "Control": "#F0F0F0",
+    "ControlDark": "#A0A0A0",
+    "ControlDarkDark": "#696969",
+    "ControlLight": "#E3E3E3",
+    "ControlLightLight": "#FFFFFF",
+    "ControlText": "#000000",
+    "Desktop": "#000000",
+    "GrayText": "#6D6D6D",
+    "Highlight": "#0078D7",
+    "HighlightText": "#FFFFFF",
+    "HotTrack": "#0066CC",
+    "InactiveBorder": "#F4F7FC",
+    "InactiveCaption": "#BFCDDB",
+    "InactiveCaptionText": "#000000",
+    "Info": "#FFFFE1",
+    "InfoText": "#000000",
+    "Menu": "#F0F0F0",
+    "MenuText": "#000000",
+    "ScrollBar": "#C8C8C8",
+    "Window": "#FFFFFF",
+    "WindowFrame": "#646464",
+    "WindowText": "#000000",
+    "ButtonFace": "#F0F0F0",
+    "ButtonHighlight": "#FFFFFF",
+    "ButtonShadow": "#A0A0A0",
+    "GradientActiveCaption": "#B9D1EA",
+    "GradientInactiveCaption": "#D7E4F2",
+    "MenuBar": "#F0F0F0",
+    "MenuHighlight": "#3399FF",
+
+    "Accent": "#0078D7",
+    "AccentDark": "#005499",
+    "AccentLight": "#CCE4F7",
+    "AccentHover": "#E5F1FB",
+
+    // Push buttons, also used by spin buttons, read-only combo boxes and toolbar buttons.
+    "Button.Face": "#E1E1E1",
+
+    // The modern up-down and scroll buttons of ControlPaint (DrawModernControlButton): the .NET colors.
+    "ModernButton.Face": "#F1F1F1",
+    "ModernButton.HotFace": "#DCDCDC",
+    "ModernButton.PressedFace": "#DADADA",
+    "ModernButton.DisabledFace": "#F4F4F4",
+    "ModernButton.Border": "#C3C3C3",
+    "ModernButton.HotBorder": "#AAAAAA",
+    "ModernButton.PressedBorder": "#A6A6A6",
+    "ModernButton.DisabledBorder": "#CDCDCD",
+    "ModernButton.Glyph": "#444444",
+    "ModernButton.GlyphDisabled": "#AAAAAA",
+
+    // The .NET 11 modern fields (VisualStylesMode.Net11) when disabled: the .NET colors.
+    "Field.DisabledSurface": "#FAFAFA",
+    "Field.DisabledBorder": "#D0D0D0",
+    "Field.DisabledBorderStrong": "#B0B0B0",
+    "Field.DisabledText": "#A0A0A0",
+
+    // Spin buttons (the SPIN parts: up-down controls): the Windows 10 spin colors.
+    "Spin.Face": "#ECECEC",
+    "Spin.Border": "#C4C4C4",
+    "Spin.Glyph": "#606060",
+    "Spin.HotFace": "#E5F1FB",
+    "Spin.HotBorder": "#0078D7",
+    "Spin.HotGlyph": "#000000",
+    "Spin.PressedFace": "#CCE4F7",
+    "Spin.PressedBorder": "#005499",
+    "Spin.PressedGlyph": "#000000",
+    "Spin.DisabledFace": "#F4F4F4",
+    "Spin.DisabledBorder": "#D9D9D9",
+    "Spin.DisabledGlyph": "#BFBFBF",
+
+    "Button.Border": "#ADADAD",
+    "Button.HotFace": "@AccentHover",
+    "Button.HotBorder": "@Accent",
+    "Button.PressedFace": "@AccentLight",
+    "Button.PressedBorder": "@AccentDark",
+    "Button.DisabledFace": "#CCCCCC",
+    "Button.DisabledBorder": "#BFBFBF",
+    "Button.DefaultBorder": "@Accent",
+    "Button.Text": "@ControlText",
+    "Button.DisabledText": "#838383",
+
+    // Check boxes and radio buttons.
+    "Check.Fill": "#FFFFFF",
+    "Check.Border": "#333333",
+    "Check.Glyph": "#333333",
+    "Check.HotBorder": "@Accent",
+    "Check.HotGlyph": "@Accent",
+    "Check.PressedFill": "@AccentLight",
+    "Check.PressedBorder": "@AccentDark",
+    "Check.PressedGlyph": "@AccentDark",
+    "Check.DisabledFill": "#FFFFFF",
+    "Check.DisabledBorder": "#CCCCCC",
+    "Check.DisabledGlyph": "#CCCCCC",
+"Switch.Fill": "#F5F5F5",
+"Switch.Border": "#898989",
+"Switch.Thumb": "#5D5D5D",
+"Switch.HotFill": "#EDEDED",
+"Switch.HotBorder": "@Switch.Border",
+"Switch.HotThumb": "@Switch.Thumb",
+"Switch.PressedFill": "#E3E3E3",
+"Switch.DisabledFill": "#F5F5F5",
+"Switch.DisabledBorder": "#C6C6C6",
+"Switch.DisabledThumb": "#C6C6C6",
+"Switch.OnFill": "@Accent",
+"Switch.OnHotFill": "#1A86DB",
+"Switch.OnPressedFill": "#3393DF",
+"Switch.OnThumb": "#FFFFFF",
+"Switch.OnDisabledFill": "#C6C6C6",
+"Switch.OnDisabledThumb": "#FFFFFF",
+"Switch.OnHotThumb": "@Switch.OnThumb",
+
+    "GroupBox.Border": "#DCDCDC",
+    "GroupBox.Text": "@ControlText",
+
+    // Text boxes, list boxes, combo boxes (the 1 pixel themed border).
+    "Edit.Fill": "@Window",
+    "Edit.ReadOnlyFill": "@Control",
+    "Edit.Border": "#7A7A7A",
+    "Edit.BorderHot": "#171717",
+    "Edit.BorderFocused": "@Accent",
+    "Edit.BorderDisabled": "#CCCCCC",
+    "ComboBox.Glyph": "#606060",
+    "ComboBox.GlyphDisabled": "#BFBFBF",
+
+    // Scroll bars (NTScrollBar and the SCROLLBAR class).
+    "ScrollBar.Track": "#F0F0F0",
+    "ScrollBar.Thumb": "#CDCDCD",
+    "ScrollBar.ThumbHot": "#A6A6A6",
+    "ScrollBar.ThumbPressed": "#606060",
+    "ScrollBar.Arrow": "#606060",
+    "ScrollBar.ArrowDisabled": "#BFBFBF",
+    "ScrollBar.ArrowHotBack": "#DADADA",
+    "ScrollBar.ArrowPressedBack": "#606060",
+    "ScrollBar.ArrowPressed": "#FFFFFF",
+
+    // Windows 11 (Fluent) scroll bars, metric ScrollBar.Fluent: a thin rounded thumb that widens, with the track and
+    // the arrows, while the mouse is over the bar (NTScrollBar.PaintFluent). The SCROLLBAR parts below keep the
+    // classic look for VisualStyleRenderer/ScrollBarRenderer.
+    "ScrollBar.Fluent.Track": "#F9F9F9",
+    "ScrollBar.Fluent.TrackCollapsed": "#F9F9F9",
+    "ScrollBar.Fluent.Thumb": "#8A8A8A",
+    "ScrollBar.Fluent.ThumbHot": "#707070",
+    "ScrollBar.Fluent.ThumbPressed": "#5C5C5C",
+    "ScrollBar.Fluent.Arrow": "#8A8A8A",
+    "ScrollBar.Fluent.ArrowHot": "#5C5C5C",
+    "ScrollBar.Fluent.ArrowPressed": "#404040",
+
+    "Progress.Track": "#E6E6E6",
+    "Progress.Border": "#BCBCBC",
+    "Progress.Fill": "#06B025",
+    "Progress.Error": "#DA2626",
+    "Progress.Paused": "#DACB26",
+
+    "TrackBar.Track": "#E7EAEA",
+    "TrackBar.TrackBorder": "#D6D6D6",
+    "TrackBar.Thumb": "#007AD9",
+    "TrackBar.ThumbHot": "#171717",
+    "TrackBar.ThumbPressed": "#CCCCCC",
+    "TrackBar.ThumbDisabled": "#CCCCCC",
+    "TrackBar.Tick": "#C4C4C4",
+
+    "Tab.Face": "#F0F0F0",
+    "Tab.Border": "#D9D9D9",
+    "Tab.HotFace": "#D8EAF9",
+    "Tab.HotBorder": "#7EB4EA",
+    "Tab.SelectedFace": "#FFFFFF",
+    "Tab.Pane": "#FFFFFF",
+
+    "Calendar.Back": "@Window",
+    "Calendar.Text": "@WindowText",
+    "Calendar.TitleBack": "@Window",
+    "Calendar.TitleText": "@WindowText",
+    "Calendar.TitleHotText": "@HotTrack",
+    "Calendar.TrailingText": "@GrayText",
+    "Calendar.DayOfWeekText": "@WindowText",
+    "Calendar.WeekNumberText": "@GrayText",
+    "Calendar.Separator": "@Header.Separator",
+    "Calendar.SelectedBack": "@AccentLight",
+    "Calendar.SelectedText": "@WindowText",
+    "Calendar.HotBack": "@AccentHover",
+    "Calendar.PressedBack": "@AccentLight",
+    "Calendar.TodayBorder": "@Accent",
+    "Calendar.Arrow": "@ControlText",
+    "Calendar.Border": "@ControlDark",
+
+    "Header.Face": "@Window",
+    "Header.Separator": "#E5E5E5",
+    "Header.HotFace": "#D9EBF9",
+    "Header.HotBorder": "#BCDCF4",
+    "Header.PressedFace": "#BCDCF4",
+    "Header.SortArrow": "#A6A6A6",
+
+    "Item.HotFace": "#E5F3FF",
+    "Item.SelectedFace": "#CCE8FF",
+    "Item.SelectedBorder": "#99D1FF",
+    "Item.SelectedNoFocusFace": "#D9D9D9",
+
+    "ListView.GroupHeader": "#1E3287",
+    "ListView.GroupHeaderLine": "#E2E8F0",
+    "ListView.GridLine": "#EDEDED",
+
+    "TreeView.Glyph": "#A6A6A6",
+    "TreeView.GlyphOpened": "#262626",
+    "TreeView.GlyphHot": "#1CC4F7",
+
+    "Status.Face": "@Control",
+    "Status.Gripper": "#B9B9B9",
+
+    "ToolTip.Fill": "#FFFFFF",
+    "ToolTip.Border": "#767676",
+    "ToolTip.Text": "#575757",
+    "ToolTip.CloseHot": "#E5E5E5",
+    "ToolTip.ClosePressed": "#CCCCCC",
+    "ToolTip.InfoIcon": "#0078D7",
+    "ToolTip.WarningIcon": "#FFB900",
+    "ToolTip.WarningIconGlyph": "#000000",
+    "ToolTip.ErrorIcon": "#E81123",
+    "ToolTip.IconGlyph": "#FFFFFF",
+
+    "Menu.Fill": "#F2F2F2",
+    "Menu.Border": "#CCCCCC",
+    "Menu.HotFace": "#91C9F7",
+    "Menu.Separator": "#D7D7D7",
+    "Menu.Glyph": "#000000",
+
+    // Windows 11 menus and drop-down lists (metric Menu.Fluent, NTFluentMenu): the light menu surface, a subtle
+    // rounded highlight that keeps the text dark (black at 6 %), the accent pill of the chosen item of a combo box
+    // drop-down (the default Windows 11 accent, AccentFillColorDefault of WinUI). The border is Menu.Border.
+    "Menu.Fluent.Fill": "#F9F9F9",
+    "Menu.Fluent.HotFace": "#0F000000",
+    "Menu.Fluent.Pill": "#005FB8",
+    "Menu.Fluent.Text": "#1A1A1A",
+
+    "Toolbar.HotFace": "#E5F3FF",
+    "Toolbar.HotBorder": "#CCE8FF",
+    "Toolbar.PressedFace": "#CCE8FF",
+    "Toolbar.PressedBorder": "#99D1FF",
+
+    // Form chrome (NTFormChrome and the WINDOW class): Windows 11. "system:Name, fallback" colors follow the desktop on
+    // Win32 (NTSystemPalette: the accent color when "Show accent color on title bars" is on, else the Mica material
+    // tinted by the wallpaper, as DWM draws title bars); other platforms use the fallback: the Mica material as
+    // Windows 11 shows it on the default wallpaper (tinted when active, the solid base color when inactive). The
+    // caption buttons are the subtle fills of WinUI (black at 5.5%/3.5% over the caption) and the close button the
+    // Windows 11 red. The border is the light gray 1 pixel border of DWM (the accent color with accent title bars).
+    "Window.Border.Active": "system:Border, #A3A3A3",
+    "Window.Border.Inactive": "#C7C7C7",
+    "Window.Caption.Back": "system:Caption, #EFF4F9",
+    "Window.Caption.BackInactive": "system:CaptionInactive, #F3F3F3",
+    "Window.Caption.Text": "system:CaptionText, #000000",
+    "Window.Caption.TextInactive": "#8A8A8A",
+    "Window.Button.Glyph": "@Window.Caption.Text",
+    "Window.Button.GlyphInactive": "#8A8A8A",
+    "Window.Button.GlyphDisabled": "#C4C4C4",
+    "Window.Button.HotFace": "#0E000000",
+    "Window.Button.PressedFace": "#09000000",
+    "Window.CloseButton.HotFace": "#C42B1C",
+    "Window.CloseButton.PressedFace": "#C83F31",
+    "Window.CloseButton.HotGlyph": "#FFFFFF"
+  },
+  // Animations played when windows open and close (CSS animation shorthand, docs/THEMES.md): the Windows 11 timings, a 167 ms
+  // fade and zoom with the Fluent decelerate curve for windows, a short slide down for menus and flyouts; closing
+  // (on a ghost of the window) zooms out with the accelerate curve, menus and flyouts fade out.
+  "animations": {
+    "Form.Show": "zoom-in 167ms cubic-bezier(0.1, 0.9, 0.2, 1)",
+    "Menu.Open": "slide-in-down-subtle 167ms cubic-bezier(0.1, 0.9, 0.2, 1)",
+    "Dropdown.Open": "slide-in-down-subtle 150ms cubic-bezier(0.1, 0.9, 0.2, 1)",
+    "ToolTip.Show": "fade-in 150ms ease-out",
+    "Form.Close": "zoom-out 150ms cubic-bezier(0.7, 0, 1, 0.5)",
+    "Menu.Close": "fade-out 100ms linear",
+    "Dropdown.Close": "fade-out 100ms linear",
+    "ToolTip.Hide": "fade-out 100ms linear"
+  },
+  "fonts": {
+    // The title (NTFormChrome): Segoe UI 9 pt (Selawik when Segoe UI is not installed).
+    "Window.Title": "Segoe UI, 9pt"
+  },
+  "metrics": {
+    "ToggleSwitch.TextGap": 4,
+    "ToggleSwitch.Duration": 150,
+    // Window chrome of Windows 11 (NTFormChrome; the defaults in code are the Windows 10 metrics, see docs/THEMES.md):
+    // the title bar of Win32 windows on Windows 11: 31 pixels from the top of the window to the client area at 100 %
+    // (the 1 pixel border + a 30 pixel caption, SM_CYCAPTION 23 + SM_CYSIZEFRAME 4 + SM_CXPADDEDBORDER 4; a WinForms
+    // form's Height - ClientSize.Height is 39 = 31 + 8), 46 x 30 caption buttons filling it, 10 pixel glyphs with
+    // rounded squares, rounded window corners of 8 pixels, the icon 8 pixels from the border and the title 8 pixels
+    // after it. The invisible resize margin stays 7 (8 when maximized).
+    "Window.CaptionHeight": 30,
+    "Window.ToolCaptionHeight": 30,
+    // Maximized, a Win32 window is placed SM_CYSIZEFRAME + SM_CXPADDEDBORDER (8) above the monitor with the same
+    // non-client height (8 + SM_CYCAPTION 23): its client area starts 23 pixels below the top of the monitor, the
+    // caption buttons 46 x 22 above it. Here: 22 + the border row (NativeReferenceTests measures it on Windows).
+    "Window.MaximizedCaptionHeight": 22,
+    // Maximized, the caption is as tall as Windows makes it at each scale (NTFormChrome.MaximizedWindowsCaption: its
+    // parts are rounded to device pixels one by one).
+    "Window.WindowsCaptionScaling": 1,
+    "Window.CaptionButtonWidth": 46,
+    "Window.ToolCaptionButtonWidth": 32,
+    "Window.CaptionButtonGlyphSize": 10,
+    "Window.CaptionButtonGlyphRadius": 1,
+    "Window.CaptionIconLeft": 8,
+    "Window.CaptionTitleGap": 8,
+    "Window.CornerRadius": 8,
+    "Menu.Fluent": 1,
+    // The room above and below the text of the rows of drop-down lists (combo boxes): 15 + 2 * 4 pixels with Segoe UI
+    // 9 pt, about the 22 pixels of the menu items (the 15 pixels of the text alone looked cramped in a Windows 11 list).
+    "Menu.Fluent.ListItemPadding": 4,
+    "Menu.CornerRadius": 8,
+    // ClearType text at 100 % where the desktop has ClearType on (NTTextRendering; Win32).
+    "Text.ClearType": 1,
+    // DirectWrite's enhanced contrast (percent of the desktop's: 1 at the default ClearType contrast of Windows), for
+    // ClearType and grayscale text at 100 % (NTTextRendering.EnhancedContrast). Off: Windows Forms draws the text of
+    // the controls with GDI, which has none; with it (about 18 % more ink) all the text at 100 % looked bold next to
+    // the same application on Windows Forms.
+    "Text.EnhancedContrast": 0,
+    "ScrollBar.Fluent": 1,
+    "CheckBox.Size": 13,
+    "ScrollBar.Size": 17,
+    "ToolTip.Radius": 0,
+    "Balloon.Radius": 5
+  },
+  "parts": {
+    "TOGGLESWITCH": {"shape": "rect", "fill": null, "border": null},
+    "TOGGLESWITCH/1": {"size": [26, 13], "radius": 99, "contentMargins": [2, 2, 2, 2], "fill": "@Switch.Fill", "border": "@Switch.Border"},
+    "TOGGLESWITCH/1/2": {"fill": "@Switch.HotFill", "border": "@Switch.HotBorder"},
+    "TOGGLESWITCH/1/3": {"fill": "@Switch.PressedFill", "border": "@Switch.HotBorder"},
+    "TOGGLESWITCH/1/4": {"fill": "@Switch.DisabledFill", "border": "@Switch.DisabledBorder"},
+    "TOGGLESWITCH/1/5": {"fill": "@Switch.OnFill", "border": "@Switch.OnFill"},
+    "TOGGLESWITCH/1/6": {"fill": "@Switch.OnHotFill", "border": "@Switch.OnHotFill"},
+    "TOGGLESWITCH/1/7": {"fill": "@Switch.OnPressedFill", "border": "@Switch.OnPressedFill"},
+    "TOGGLESWITCH/1/8": {"fill": "@Switch.OnDisabledFill", "border": "@Switch.OnDisabledFill"},
+    "TOGGLESWITCH/2": {"shape": "ellipse", "fixedSize": true, "fill": "@Switch.Thumb", "border": null},
+    "TOGGLESWITCH/2/2, TOGGLESWITCH/2/3": {"fill": "@Switch.HotThumb"},
+    "TOGGLESWITCH/2/4": {"fill": "@Switch.DisabledThumb"},
+    "TOGGLESWITCH/2/5, TOGGLESWITCH/2/7": {"fill": "@Switch.OnThumb"},
+    "TOGGLESWITCH/2/6": {"fill": "@Switch.OnHotThumb"},
+    "TOGGLESWITCH/2/8": {"fill": "@Switch.OnDisabledThumb"},
+    "TOGGLESWITCH/2, TOGGLESWITCH/2/1, TOGGLESWITCH/2/4": {"size": [9, 9]},
+    "TOGGLESWITCH/2/2": {"size": [10, 10]},
+    "TOGGLESWITCH/2/3": {"size": [10, 10]},
+    "TOGGLESWITCH/2/5, TOGGLESWITCH/2/8": {"size": [9, 9]},
+    "TOGGLESWITCH/2/6": {"size": [10, 10]},
+    "TOGGLESWITCH/2/7": {"size": [10, 10]},
+    // Anything the theme does not describe.
+    "*": { "shape": "rect", "fill": "@Control", "border": "@Button.Border", "textColor": "@ControlText" },
+
+    // ---------------------------------------------------------------- BUTTON
+    "BUTTON": { "fill": null, "border": null },
+    // 1 push button: normal, hot, pressed, disabled, default, (6 default animating)
+    "BUTTON/1": { "fill": "@Button.Face", "border": "@Button.Border", "textColor": "@Button.Text", "contentMargins": [3, 3, 3, 3] },
+    "BUTTON/1/2": { "fill": "@Button.HotFace", "border": "@Button.HotBorder" },
+    "BUTTON/1/3": { "fill": "@Button.PressedFace", "border": "@Button.PressedBorder" },
+    "BUTTON/1/4": { "fill": "@Button.DisabledFace", "border": "@Button.DisabledBorder", "textColor": "@Button.DisabledText" },
+    "BUTTON/1/5, BUTTON/1/6": { "border": "@Button.DefaultBorder", "layers": [ { "shape": "rect", "inset": 1, "border": "@Button.DefaultBorder" } ] },
+    // 2 radio button: unchecked normal/hot/pressed/disabled, checked normal/hot/pressed/disabled
+    "BUTTON/2": { "shape": "ellipse", "size": [13, 13], "fixedSize": true, "fill": "@Check.Fill", "border": "@Check.Border", "textColor": "@ControlText" },
+    "BUTTON/2/2, BUTTON/2/6": { "border": "@Check.HotBorder", "glyphColor": "@Check.HotGlyph" },
+    "BUTTON/2/3, BUTTON/2/7": { "fill": "@Check.PressedFill", "border": "@Check.PressedBorder", "glyphColor": "@Check.PressedGlyph" },
+    "BUTTON/2/4, BUTTON/2/8": { "fill": "@Check.DisabledFill", "border": "@Check.DisabledBorder", "glyphColor": "@Check.DisabledGlyph", "textColor": "@GrayText" },
+    "BUTTON/2/5, BUTTON/2/6, BUTTON/2/7, BUTTON/2/8": { "glyph": "dot", "glyphSize": 7 },
+    "BUTTON/2/5": { "glyphColor": "@Check.Glyph" },
+    // 3 check box: unchecked (1-4), checked (5-8), mixed (9-12), implicit (13-16), excluded (17-20)
+    "BUTTON/3": { "size": [13, 13], "fixedSize": true, "fill": "@Check.Fill", "border": "@Check.Border", "glyphColor": "@Check.Glyph", "glyphThickness": 1.6, "textColor": "@ControlText" },
+    "BUTTON/3/2, BUTTON/3/6, BUTTON/3/10, BUTTON/3/14, BUTTON/3/18": { "border": "@Check.HotBorder", "glyphColor": "@Check.HotGlyph" },
+    "BUTTON/3/3, BUTTON/3/7, BUTTON/3/11, BUTTON/3/15, BUTTON/3/19": { "fill": "@Check.PressedFill", "border": "@Check.PressedBorder", "glyphColor": "@Check.PressedGlyph" },
+    "BUTTON/3/4, BUTTON/3/8, BUTTON/3/12, BUTTON/3/16, BUTTON/3/20": { "fill": "@Check.DisabledFill", "border": "@Check.DisabledBorder", "glyphColor": "@Check.DisabledGlyph", "textColor": "@GrayText" },
+    "BUTTON/3/5, BUTTON/3/6, BUTTON/3/7, BUTTON/3/8, BUTTON/3/13, BUTTON/3/14, BUTTON/3/15, BUTTON/3/16": { "glyph": "check", "glyphSize": 11 },
+    "BUTTON/3/9, BUTTON/3/10, BUTTON/3/11, BUTTON/3/12": { "glyph": "square", "glyphSize": 7 },
+    "BUTTON/3/17, BUTTON/3/18, BUTTON/3/19, BUTTON/3/20": { "glyph": "dash", "glyphSize": 11, "glyphThickness": 2 },
+    // 4 group box: normal, disabled
+    "BUTTON/4": { "fill": null, "border": "@GroupBox.Border", "textColor": "@GroupBox.Text", "contentMargins": [4, 4, 4, 4] },
+    "BUTTON/4/2": { "textColor": "@GrayText" },
+    // 5 user button, 6 command link
+    "BUTTON/5": { "fill": "@Button.Face", "border": "@Button.Border" },
+    "BUTTON/6": { "fill": null, "border": null, "textColor": "#0066CC" },
+    "BUTTON/6/2": { "fill": "@AccentHover", "border": "@Button.HotBorder" },
+
+    // ---------------------------------------------------------------- EDIT
+    // 1 edit text: normal, hot, selected, disabled, focused, readonly, assist
+    "EDIT": { "fill": "@Edit.Fill", "border": "@Edit.Border", "textColor": "@WindowText", "contentMargins": [1, 1, 1, 1] },
+    "EDIT/1/2, EDIT/3/2, EDIT/5/2, EDIT/6/2": { "border": "@Edit.BorderHot" },
+    "EDIT/1/4, EDIT/3/3, EDIT/5/3, EDIT/6/4": { "fill": "@Edit.ReadOnlyFill", "border": "@Edit.BorderDisabled", "textColor": "@GrayText" },
+    "EDIT/1/5, EDIT/3/4, EDIT/5/4, EDIT/6/3": { "border": "@Edit.BorderFocused" },
+    "EDIT/1/6, EDIT/3/5, EDIT/5/5": { "fill": "@Edit.ReadOnlyFill" },
+    "EDIT/2": { "fill": "@WindowText", "border": null },
+
+    // ---------------------------------------------------------------- COMBOBOX
+    // 1 drop-down button (also 6 right, 7 left): normal, hot, pressed, disabled
+    "COMBOBOX/1, COMBOBOX/6, COMBOBOX/7": { "size": [17, 20], "fill": null, "border": null, "glyph": "chevronDown", "glyphSize": 8, "glyphColor": "@ComboBox.Glyph", "glyphThickness": 1 },
+    "COMBOBOX/1/4, COMBOBOX/6/4, COMBOBOX/7/4": { "glyphColor": "@ComboBox.GlyphDisabled" },
+    // 2 background, 3 transparent background
+    "COMBOBOX/2": { "fill": "@Edit.Fill", "border": null },
+    "COMBOBOX/3": { "fill": null, "border": null },
+    // 4 border: normal, hot, focused, disabled
+    "COMBOBOX/4": { "fill": "@Edit.Fill", "border": "@Edit.Border", "contentMargins": [1, 1, 1, 1] },
+    "COMBOBOX/4/2": { "border": "@Edit.BorderHot" },
+    "COMBOBOX/4/3": { "border": "@Edit.BorderFocused" },
+    "COMBOBOX/4/4": { "fill": "@Edit.ReadOnlyFill", "border": "@Edit.BorderDisabled" },
+    // 5 read-only (drop-down list): normal, hot, pressed, disabled
+    "COMBOBOX/5": { "fill": "@Button.Face", "border": "@Button.Border" },
+    "COMBOBOX/5/2": { "fill": "@Button.HotFace", "border": "@Button.HotBorder" },
+    "COMBOBOX/5/3": { "fill": "@Button.PressedFace", "border": "@Button.PressedBorder" },
+    "COMBOBOX/5/4": { "fill": "@Button.DisabledFace", "border": "@Button.DisabledBorder" },
+    "COMBOBOX/8": { "fill": null, "border": null, "textColor": "@GrayText" },
+
+    // ---------------------------------------------------------------- SCROLLBAR
+    // 1 arrow buttons: up 1-4, down 5-8, left 9-12, right 13-16 (normal, hot, pressed, disabled); hover 17-20
+    "SCROLLBAR": { "fill": "@ScrollBar.Track", "border": null },
+    "SCROLLBAR/1": { "size": [17, 17], "fill": "@ScrollBar.Track", "glyphColor": "@ScrollBar.Arrow", "glyphSize": 8 },
+    "SCROLLBAR/1/1, SCROLLBAR/1/2, SCROLLBAR/1/3, SCROLLBAR/1/4, SCROLLBAR/1/17": { "glyph": "arrowUp" },
+    "SCROLLBAR/1/5, SCROLLBAR/1/6, SCROLLBAR/1/7, SCROLLBAR/1/8, SCROLLBAR/1/18": { "glyph": "arrowDown" },
+    "SCROLLBAR/1/9, SCROLLBAR/1/10, SCROLLBAR/1/11, SCROLLBAR/1/12, SCROLLBAR/1/19": { "glyph": "arrowLeft" },
+    "SCROLLBAR/1/13, SCROLLBAR/1/14, SCROLLBAR/1/15, SCROLLBAR/1/16, SCROLLBAR/1/20": { "glyph": "arrowRight" },
+    "SCROLLBAR/1/2, SCROLLBAR/1/6, SCROLLBAR/1/10, SCROLLBAR/1/14": { "fill": "@ScrollBar.ArrowHotBack" },
+    "SCROLLBAR/1/3, SCROLLBAR/1/7, SCROLLBAR/1/11, SCROLLBAR/1/15": { "fill": "@ScrollBar.ArrowPressedBack", "glyphColor": "@ScrollBar.ArrowPressed" },
+    "SCROLLBAR/1/4, SCROLLBAR/1/8, SCROLLBAR/1/12, SCROLLBAR/1/16": { "glyphColor": "@ScrollBar.ArrowDisabled" },
+    // 2 horizontal thumb, 3 vertical thumb: normal, hot, pressed, disabled
+    "SCROLLBAR/2": { "fill": "@ScrollBar.Thumb", "inset": [0, 1, 0, 1], "size": [8, 17] },
+    "SCROLLBAR/3": { "fill": "@ScrollBar.Thumb", "inset": [1, 0, 1, 0], "size": [17, 8] },
+    "SCROLLBAR/2/2, SCROLLBAR/3/2": { "fill": "@ScrollBar.ThumbHot" },
+    "SCROLLBAR/2/3, SCROLLBAR/3/3": { "fill": "@ScrollBar.ThumbPressed" },
+    "SCROLLBAR/2/4, SCROLLBAR/3/4": { "fill": "@ScrollBar.Track" },
+    // 4-7 tracks: normal, hot, pressed, disabled
+    "SCROLLBAR/4/3, SCROLLBAR/5/3, SCROLLBAR/6/3, SCROLLBAR/7/3": { "fill": "@ScrollBar.ArrowHotBack" },
+    // 8, 9 grippers (Windows 10 draws none), 10 size box
+    "SCROLLBAR/8, SCROLLBAR/9": { "shape": "none", "size": [8, 8] },
+    "SCROLLBAR/10": { "size": [17, 17], "fill": "@ScrollBar.Track", "glyph": "sizeGrip", "glyphColor": "@Status.Gripper" },
+
+    // ---------------------------------------------------------------- SPIN (and PAGE)
+    // 1 up, 2 down, 3 up horizontal (right), 4 down horizontal (left): normal, hot, pressed, disabled
+    "SPIN, PAGE": { "fill": "@Spin.Face", "border": "@Spin.Border", "glyphColor": "@Spin.Glyph", "glyphSize": 7, "size": [15, 11] },
+    "SPIN/1, PAGE/1": { "glyph": "arrowUp" },
+    "SPIN/2, PAGE/2": { "glyph": "arrowDown" },
+    "SPIN/3, PAGE/3": { "glyph": "arrowRight", "size": [11, 15] },
+    "SPIN/4, PAGE/4": { "glyph": "arrowLeft", "size": [11, 15] },
+    "SPIN/0/2, PAGE/0/2": { "fill": "@Spin.HotFace", "border": "@Spin.HotBorder", "glyphColor": "@Spin.HotGlyph" },
+    "SPIN/0/3, PAGE/0/3": { "fill": "@Spin.PressedFace", "border": "@Spin.PressedBorder", "glyphColor": "@Spin.PressedGlyph" },
+    "SPIN/0/4, PAGE/0/4": { "fill": "@Spin.DisabledFace", "border": "@Spin.DisabledBorder", "glyphColor": "@Spin.DisabledGlyph" },
+
+    // ---------------------------------------------------------------- PROGRESS
+    // 1 bar, 2 vertical bar, 3 chunk, 4 vertical chunk, 5 fill, 6 vertical fill (normal, error, paused, partial)
+    "PROGRESS": { "fill": "@Progress.Track", "border": "@Progress.Border", "contentMargins": [1, 1, 1, 1], "integers": { "ProgressChunkSize": 8, "ProgressSpaceSize": 0 } },
+    "PROGRESS/3, PROGRESS/4, PROGRESS/5, PROGRESS/6": { "fill": "@Progress.Fill", "border": null },
+    "PROGRESS/5/2, PROGRESS/6/2": { "fill": "@Progress.Error" },
+    "PROGRESS/5/3, PROGRESS/6/3": { "fill": "@Progress.Paused" },
+    "PROGRESS/7, PROGRESS/8": { "fill": "#FFFFFF/30%", "border": null },
+
+    // ---------------------------------------------------------------- TRACKBAR
+    // 1 track, 2 vertical track
+    "TRACKBAR": { "fill": "@TrackBar.Thumb", "border": null },
+    "TRACKBAR/1": { "fill": "@TrackBar.Track", "border": "@TrackBar.TrackBorder", "size": [4, 4] },
+    "TRACKBAR/2": { "fill": "@TrackBar.Track", "border": "@TrackBar.TrackBorder", "size": [4, 4] },
+    // 3 thumb, 4 bottom, 5 top, 6 vertical, 7 left, 8 right: normal, hot, pressed, focused, disabled
+    "TRACKBAR/3": { "size": [11, 21] },
+    "TRACKBAR/4": { "shape": "pointerDown", "size": [11, 21] },
+    "TRACKBAR/5": { "shape": "pointerUp", "size": [11, 21] },
+    "TRACKBAR/6": { "size": [21, 11] },
+    "TRACKBAR/7": { "shape": "pointerLeft", "size": [21, 11] },
+    "TRACKBAR/8": { "shape": "pointerRight", "size": [21, 11] },
+    "TRACKBAR/3/2, TRACKBAR/4/2, TRACKBAR/5/2, TRACKBAR/6/2, TRACKBAR/7/2, TRACKBAR/8/2": { "fill": "@TrackBar.ThumbHot" },
+    "TRACKBAR/3/3, TRACKBAR/4/3, TRACKBAR/5/3, TRACKBAR/6/3, TRACKBAR/7/3, TRACKBAR/8/3": { "fill": "@TrackBar.ThumbPressed" },
+    "TRACKBAR/3/5, TRACKBAR/4/5, TRACKBAR/5/5, TRACKBAR/6/5, TRACKBAR/7/5, TRACKBAR/8/5": { "fill": "@TrackBar.ThumbDisabled" },
+    // 9 tics, 10 vertical tics
+    "TRACKBAR/9": { "fill": "@TrackBar.Tick", "size": [1, 4] },
+    "TRACKBAR/10": { "fill": "@TrackBar.Tick", "size": [4, 1] },
+
+    // ---------------------------------------------------------------- TAB
+    // 1-8 tab items (normal, hot, selected, disabled, focused), 9 pane, 10 body
+    "TAB": { "fill": "@Tab.Face", "border": "@Tab.Border", "borderSides": "left,top,right", "textColor": "@ControlText", "contentMargins": [3, 3, 3, 1] },
+    "TAB/0/2": { "fill": "@Tab.HotFace", "border": "@Tab.HotBorder" },
+    "TAB/0/3": { "fill": "@Tab.SelectedFace" },
+    "TAB/0/4": { "textColor": "@GrayText" },
+    "TAB/9": { "fill": "@Tab.Pane", "border": "@Tab.Border", "borderSides": "left,top,right,bottom" },
+    "TAB/10": { "fill": "@Tab.Pane", "border": null },
+    "TAB/11": { "fill": "@Window", "border": null },
+
+    // ---------------------------------------------------------------- HEADER
+    // 1 item, 2 item left, 3 item right: normal, hot, pressed (+ sorted states 4-9 on Vista+); 4 sort arrow: up, down
+    "HEADER": { "fill": "@Header.Face", "border": "@Header.Separator", "borderSides": "right", "textColor": "@ControlText", "contentMargins": [3, 0, 3, 0] },
+    "HEADER/0/2, HEADER/0/5, HEADER/0/8": { "fill": "@Header.HotFace", "border": "@Header.HotBorder", "borderSides": "left,top,right,bottom" },
+    "HEADER/0/3, HEADER/0/6, HEADER/0/9": { "fill": "@Header.PressedFace", "border": "@Header.HotBorder", "borderSides": "left,top,right,bottom" },
+    "HEADER/4": { "shape": "none", "size": [9, 5], "glyphColor": "@Header.SortArrow", "glyphThickness": 1 },
+    "HEADER/4/1": { "glyph": "chevronUp" },
+    "HEADER/4/2": { "glyph": "chevronDown" },
+
+    // ---------------------------------------------------------------- LISTVIEW / TREEVIEW items
+    "LISTVIEW, TREEVIEW": { "fill": null, "border": null, "textColor": "@WindowText" },
+    "LISTVIEW/1/2, TREEVIEW/1/2": { "fill": "@Item.HotFace" },
+    "LISTVIEW/1/3, TREEVIEW/1/3, LISTVIEW/1/6, TREEVIEW/1/6": { "fill": "@Item.SelectedFace", "border": "@Item.SelectedBorder" },
+    "LISTVIEW/1/5, TREEVIEW/1/5": { "fill": "@Item.SelectedNoFocusFace" },
+    "LISTVIEW/1/4, TREEVIEW/1/4": { "textColor": "@GrayText" },
+    // TREEVIEW 2 glyph and 4 hot glyph: closed, opened
+    "TREEVIEW/2, TREEVIEW/4": { "shape": "none", "size": [16, 16], "glyph": "chevronRight", "glyphSize": 8, "glyphColor": "@TreeView.Glyph", "glyphThickness": 1 },
+    "TREEVIEW/2/2, TREEVIEW/4/2": { "glyph": "chevronDown", "glyphColor": "@TreeView.GlyphOpened" },
+    "TREEVIEW/4/1, TREEVIEW/4/2": { "glyphColor": "@TreeView.GlyphHot" },
+    "TREEVIEW/3": { "fill": "@ControlDark" },
+
+    // ---------------------------------------------------------------- STATUS
+    // 0 bar, 1 pane, 2 gripper pane, 3 gripper
+    "STATUS": { "fill": "@Status.Face", "border": null },
+    "STATUS/1, STATUS/2": { "fill": null, "border": "@Header.Separator", "borderSides": "right" },
+    "STATUS/3": { "fill": null, "size": [13, 13], "glyph": "sizeGrip", "glyphColor": "@Status.Gripper" },
+
+    // ---------------------------------------------------------------- TOOLTIP
+    // 1 standard (normal, link), 2 standard title, 3 balloon (normal, link), 4 balloon title, 5 close (normal, hot, pressed), 6 balloon stem
+    "TOOLTIP": { "fill": "@ToolTip.Fill", "border": "@ToolTip.Border", "textColor": "@ToolTip.Text", "contentMargins": [6, 3, 6, 4] },
+    "TOOLTIP/2, TOOLTIP/4": { "fill": null, "border": null, "fonts": { "GlyphFont": "Segoe UI, 9pt, style=Bold" } },
+    "TOOLTIP/3": { "radius": 5, "contentMargins": [10, 8, 10, 9] },
+    "TOOLTIP/5": { "fill": null, "border": null, "size": [16, 16], "glyph": "close", "glyphSize": 8, "glyphColor": "@ToolTip.Text" },
+    "TOOLTIP/5/2": { "fill": "@ToolTip.CloseHot" },
+    "TOOLTIP/5/3": { "fill": "@ToolTip.ClosePressed" },
+    "TOOLTIP/6": { "shape": "pointerDown", "fill": "@ToolTip.Fill", "border": null, "size": [20, 20] },
+
+    // ---------------------------------------------------------------- WINDOW
+    // 1-6 captions: active, inactive, disabled
+    "WINDOW": { "fill": "@Window.Caption.Back", "border": null, "textColor": "@Window.Caption.Text" },
+    "WINDOW/1/2, WINDOW/2/2, WINDOW/3/2, WINDOW/4/2, WINDOW/5/2, WINDOW/6/2": { "textColor": "@Window.Caption.TextInactive" },
+    // 7-12 frames: active, inactive
+    "WINDOW/7, WINDOW/8, WINDOW/9, WINDOW/10, WINDOW/11, WINDOW/12": { "fill": "@Window.Border.Active" },
+    "WINDOW/7/2, WINDOW/8/2, WINDOW/9/2, WINDOW/10/2, WINDOW/11/2, WINDOW/12/2": { "fill": "@Window.Border.Inactive" },
+    // 13-24 caption buttons: normal, hot, pressed, disabled (13 sys, 15 min, 17 max, 18 close, 19 small close, 21 restore, 23 help; MDI variants)
+    "WINDOW/13, WINDOW/14, WINDOW/15, WINDOW/16, WINDOW/17, WINDOW/18, WINDOW/19, WINDOW/20, WINDOW/21, WINDOW/22, WINDOW/23, WINDOW/24": { "fill": null, "size": [46, 29], "glyphSize": 10, "glyphColor": "@Window.Button.Glyph" },
+    "WINDOW/14, WINDOW/16, WINDOW/20, WINDOW/22, WINDOW/24, WINDOW/19": { "size": [16, 14], "glyphSize": 8 },
+    "WINDOW/15, WINDOW/16": { "glyph": "minimize" },
+    "WINDOW/17": { "glyph": "maximize" },
+    "WINDOW/18, WINDOW/19, WINDOW/20": { "glyph": "close" },
+    "WINDOW/21, WINDOW/22": { "glyph": "restore" },
+    "WINDOW/23, WINDOW/24": { "glyph": "help" },
+    "WINDOW/13, WINDOW/14": { "glyph": "none" },
+    "WINDOW/0/2": { "fill": "@Window.Button.HotFace" },
+    "WINDOW/0/3": { "fill": "@Window.Button.PressedFace" },
+    "WINDOW/18/2, WINDOW/19/2, WINDOW/20/2": { "fill": "@Window.CloseButton.HotFace", "glyphColor": "@Window.CloseButton.HotGlyph" },
+    "WINDOW/18/3, WINDOW/19/3, WINDOW/20/3": { "fill": "@Window.CloseButton.PressedFace", "glyphColor": "@Window.CloseButton.HotGlyph" },
+    "WINDOW/0/4": { "glyphColor": "@Window.Button.GlyphDisabled" },
+    // Captions and frames keep their own state meanings (state 2 = inactive, 3 = disabled).
+    "WINDOW/1/2, WINDOW/1/3, WINDOW/2/2, WINDOW/2/3, WINDOW/3/2, WINDOW/3/3, WINDOW/4/2, WINDOW/4/3, WINDOW/5/2, WINDOW/5/3, WINDOW/6/2, WINDOW/6/3": { "fill": "@Window.Caption.Back" },
+    // 25-28 window scroll bars, 29 dialog
+    "WINDOW/25, WINDOW/27": { "fill": "@ScrollBar.Track" },
+    "WINDOW/26, WINDOW/28": { "fill": "@ScrollBar.Thumb" },
+    "WINDOW/29": { "fill": "@Control" },
+
+    // ---------------------------------------------------------------- MENU, TOOLBAR, REBAR
+    "MENU": { "fill": "@Menu.Fill", "border": null, "textColor": "@MenuText" },
+    "MENU/1": { "border": "@Menu.Border" },
+    "MENU/1/2, MENU/14/2": { "fill": "@Menu.HotFace" },
+    "MENU/15": { "fill": "@Menu.Separator", "size": [1, 1] },
+    "MENU/11, MENU/12": { "fill": null, "glyph": "check", "glyphColor": "@Menu.Glyph", "glyphSize": 10, "glyphThickness": 1.4 },
+    "MENU/16": { "fill": null, "glyph": "chevronRight", "glyphColor": "@Menu.Glyph", "glyphSize": 8 },
+    "MENU/7, MENU/8": { "fill": "@MenuBar" },
+    "MENUBAND": { "fill": "@MenuBar", "border": null },
+    "MENUBAND/1/2, MENUBAND/1/6": { "fill": "@Toolbar.HotFace", "border": "@Toolbar.HotBorder" },
+    "MENUBAND/1/3, MENUBAND/1/5": { "fill": "@Toolbar.PressedFace", "border": "@Toolbar.PressedBorder" },
+    "TOOLBAR": { "fill": null, "border": null, "textColor": "@ControlText" },
+    "TOOLBAR/0/2, TOOLBAR/0/6": { "fill": "@Toolbar.HotFace", "border": "@Toolbar.HotBorder" },
+    "TOOLBAR/0/3, TOOLBAR/0/5": { "fill": "@Toolbar.PressedFace", "border": "@Toolbar.PressedBorder" },
+    "TOOLBAR/0/4": { "textColor": "@GrayText" },
+    "TOOLBAR/5, TOOLBAR/6": { "fill": "@Menu.Separator", "size": [6, 6], "inset": [2, 2, 3, 3] },
+    "TOOLBAR/4, TOOLBAR/7": { "glyph": "arrowDown", "glyphColor": "@ControlText", "glyphSize": 5 },
+    "TOOLBAR/4/4, TOOLBAR/7/4": { "glyphColor": "@GrayText" },
+    "REBAR": { "fill": "@Control", "border": null },
+    "REBAR/1": { "shape": "none", "glyph": "gripperVertical", "glyphColor": "@Status.Gripper", "size": [4, 4] },
+    "REBAR/2": { "shape": "none", "glyph": "gripperHorizontal", "glyphColor": "@Status.Gripper", "size": [4, 4] },
+
+    // ---------------------------------------------------------------- Others (approximations)
+    "EXPLORERBAR": { "fill": "@Window", "border": "@Tab.Border" },
+    "EXPLORERBAR/0/2": { "fill": "@Item.HotFace" },
+    "STARTPANEL, TASKBAR, TASKBAND, TRAYNOTIFY, CLOCK": { "fill": "#202020", "border": null, "textColor": "#FFFFFF" }
+  }
+}

@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Packs the WinForms-NT NuGet package from WinForms-NT.nuspec. The assemblies are built first by tools/pack.sh; this
+    project compiles nothing of its own.
+      tools/pack.sh                 every target framework (desktop, Android, iOS: needs the android and ios workloads)
+      tools/pack.sh desktop-only    net10.0 only
+    tools/pack.sh no-ios          net10.0 and Android
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>true</IsPackable>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <NoBuild>true</NoBuild>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <NuspecFile>$(WinFormsNTNuspec)</NuspecFile>
+    <NuspecFile Condition="'$(NuspecFile)' == ''">WinForms-NT.nuspec</NuspecFile>
+    <NuspecBasePath>$(MSBuildThisFileDirectory)</NuspecBasePath>
+    <NuspecProperties>version=$(PackageVersion);sdmId=$(SdmPackageId);config=$(Configuration)</NuspecProperties>
+    <!-- SdmVersion floats: the package depends on the SDM version System.Windows.Forms was built against, at least. -->
+    <_SdmAssetsFile>$(RepoRoot)src/System.Windows.Forms/obj/project.assets.json</_SdmAssetsFile>
+    <PackageOutputPath>$(RepoRoot)artifacts/packages</PackageOutputPath>
+    <NoWarn>$(NoWarn);NU5100;NU5128</NoWarn>
+  </PropertyGroup>
+  <!-- Sdk/WinFormsNT.Version.props: the version of the package, for the implicit PackageReference of its project SDK. -->
+  <Target Name="WinFormsNTSdmDependency" BeforeTargets="GenerateNuspec" DependsOnTargets="ResolveSdmVersion">
+    <PropertyGroup>
+      <NuspecProperties>$(NuspecProperties);sdmVersion=$(SdmResolvedVersion)</NuspecProperties>
+    </PropertyGroup>
+  </Target>
+
+  <Target Name="WinFormsNTSdkVersionProps" BeforeTargets="GenerateNuspec">
+    <PropertyGroup>
+      <_WinFormsNTVersionProps>$(MSBuildThisFileDirectory)$(IntermediateOutputPath)nuget/WinFormsNT.Version.props</_WinFormsNTVersionProps>
+      <NuspecProperties>$(NuspecProperties);versionProps=$(_WinFormsNTVersionProps)</NuspecProperties>
+    </PropertyGroup>
+    <MakeDir Directories="$(MSBuildThisFileDirectory)$(IntermediateOutputPath)nuget" />
+    <WriteLinesToFile File="$(_WinFormsNTVersionProps)" Overwrite="true" WriteOnlyWhenDifferent="true"
+                      Lines="&lt;Project&gt;;  &lt;!-- The version of the WinForms-NT package (written when it was packed). --&gt;;  &lt;PropertyGroup&gt;;    &lt;WinFormsNTSdkVersion&gt;$(PackageVersion)&lt;/WinFormsNTSdkVersion&gt;;  &lt;/PropertyGroup&gt;;&lt;/Project&gt;" />
+  </Target>
+
+  <!-- The readme of the package: README.md with its relative picture paths (../docs/images/) made absolute
+       (WinFormsNTImagesUrl), since nuget.org shows only absolute image addresses. -->
+  <Target Name="WinFormsNTPackageReadme" BeforeTargets="GenerateNuspec">
+    <PropertyGroup>
+      <_WinFormsNTReadme>$(MSBuildThisFileDirectory)$(IntermediateOutputPath)nuget/README.md</_WinFormsNTReadme>
+      <_WinFormsNTReadmeText>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)README.md').Replace('../docs/images/', '$(WinFormsNTImagesUrl)'))</_WinFormsNTReadmeText>
+      <NuspecProperties>$(NuspecProperties);readme=$(_WinFormsNTReadme)</NuspecProperties>
+    </PropertyGroup>
+    <MakeDir Directories="$(MSBuildThisFileDirectory)$(IntermediateOutputPath)nuget" />
+    <WriteLinesToFile File="$(_WinFormsNTReadme)" Lines="$([MSBuild]::Escape($(_WinFormsNTReadmeText)))" Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
+</Project>

@@ -1,0 +1,11 @@
+{
+  "name": "Theme1",
+  "base": "windows11-light",
+  "palette": {
+    "Accent": "#0D9488",
+    "Highlight": "@Accent"
+  },
+  "metrics": {
+    "Window.CornerRadius": 8
+  }
+}

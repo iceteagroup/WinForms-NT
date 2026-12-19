@@ -1,0 +1,148 @@
+<Project>
+  <!--
+    WinForms-NT applications get System.Drawing from System.Drawing.Managed (SDM, the IceTeaGroup.SystemDrawing-NT package). SDM references System.Drawing.Common
+    only for its conversion operators: its compile assemblies would make every System.Drawing type ambiguous, so they are
+    removed from the references (their runtime assemblies stay). Set WinFormsNTKeepSystemDrawingCommon=true to keep them.
+  -->
+  <Target Name="WinFormsNTHideSystemDrawingCommon"
+          AfterTargets="ResolvePackageAssets"
+          Condition="'$(WinFormsNTKeepSystemDrawingCommon)' != 'true'">
+    <ItemGroup>
+      <ResolvedCompileFileDefinitions Remove="@(ResolvedCompileFileDefinitions)"
+                                      Condition="'%(ResolvedCompileFileDefinitions.NuGetPackageId)' == 'System.Drawing.Common'" />
+    </ItemGroup>
+  </Target>
+
+  <!--
+    Android: the implicit usings of the Android SDK import Android.Widget, whose Button, ListView, CheckBox, RadioButton,
+    ProgressBar... would make the Windows Forms controls ambiguous. Set WinFormsNTKeepAndroidWidgetUsing=true to keep it.
+  -->
+  <Target Name="WinFormsNTRemoveAndroidWidgetUsing"
+          BeforeTargets="GenerateGlobalUsings"
+          Condition="'$(TargetPlatformIdentifier)' == 'android' and '$(WinFormsNTKeepAndroidWidgetUsing)' != 'true'">
+    <ItemGroup>
+      <Using Remove="Android.Widget" />
+    </ItemGroup>
+  </Target>
+
+  <!--
+    A project that references the package (Microsoft.NET.Sdk and a PackageReference, docs/PACKAGING.md) gets what the
+    project SDK gives: with ImplicitUsings, the global usings System.Drawing and System.Windows.Forms, and on Android
+    without Android.App (whose Application would make Application.Run and ApplicationConfiguration ambiguous;
+    WinFormsNTKeepAndroidAppUsing=true keeps it). The project SDK adds them itself (packaging/sdk/Sdk.targets).
+  -->
+  <ItemGroup Condition="'$(UsingWinFormsNTSdk)' != 'true' and ('$(ImplicitUsings)' == 'true' or '$(ImplicitUsings)' == 'enable')">
+    <Using Include="System.Drawing" />
+    <Using Include="System.Windows.Forms" />
+  </ItemGroup>
+
+  <Target Name="WinFormsNTRemoveAndroidAppUsing" BeforeTargets="GenerateGlobalUsings"
+          Condition="'$(UsingWinFormsNTSdk)' != 'true' and '$(TargetPlatformIdentifier)' == 'android' and '$(WinFormsNTKeepAndroidAppUsing)' != 'true' and ('$(ImplicitUsings)' == 'true' or '$(ImplicitUsings)' == 'enable')">
+    <ItemGroup>
+      <Using Remove="Android.App" />
+    </ItemGroup>
+  </Target>
+
+  <!-- Visual Studio's start button: the Android emulators and devices for one project with desktop and phone targets. -->
+  <Import Project="$(MSBuildThisFileDirectory)WinFormsNT.SingleProject.targets" />
+
+  <!--
+    WebAssembly applications (Microsoft.NET.Sdk.WebAssembly): the browser backend's build (docs/WASM.md) links its native
+    wait into dotnet.native.wasm (the wasm-tools workload is needed) and adds winforms-nt.js to wwwroot. The path works
+    from build/ and buildTransitive/ (the two copies of this file).
+  -->
+  <Import Project="$(MSBuildThisFileDirectory)../buildTransitive/browser/build/System.Windows.Forms.Browser.targets"
+          Condition="'$(UsingMicrosoftNETSdkWebAssembly)' == 'true' and Exists('$(MSBuildThisFileDirectory)../buildTransitive/browser/build/System.Windows.Forms.Browser.targets')" />
+
+  <!--
+    The unattended options of winforms-nt run (script, do, shot, out, stay, timeout) that every WinForms-NT application
+    accepts on its own command line (docs/RUNNER.md): WinFormsNtScripts=false turns them off (the feature switch
+    System.Windows.Forms.Scripts.IsSupported) and lets the trimmer remove the code, for an application that ships and
+    should not be scripted from its command line, or that uses these option names itself.
+  -->
+  <ItemGroup Condition="'$(WinFormsNtScripts)' == 'false'">
+    <RuntimeHostConfigurationOption Include="System.Windows.Forms.Scripts.IsSupported" Value="false" Trim="true" />
+  </ItemGroup>
+
+  <!--
+    The MCP agent (docs/MCP.md): WinFormsNtMcp=false turns it off (the feature switch System.Windows.Forms.Mcp.IsSupported:
+    Application.EnableMcp and WINFORMS_NT_MCP do nothing) and lets the trimmer remove it, for an application that ships.
+    WinFormsNtMcpReadOnly=true allows the agent to read only (System.Windows.Forms.Mcp.ReadOnly).
+  -->
+  <ItemGroup Condition="'$(WinFormsNtMcp)' == 'false'">
+    <RuntimeHostConfigurationOption Include="System.Windows.Forms.Mcp.IsSupported" Value="false" Trim="true" />
+  </ItemGroup>
+  <!-- WinFormsNtMcpPublishedActionsOnly=true: the agent runs only built-in and published actions ([AutomationAction]
+       methods, IAutomationActions), not any public method of a control. -->
+  <ItemGroup Condition="'$(WinFormsNtMcpPublishedActionsOnly)' == 'true'">
+    <RuntimeHostConfigurationOption Include="System.Windows.Forms.Mcp.PublishedActionsOnly" Value="true" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(WinFormsNtMcpReadOnly)' == 'true'">
+    <RuntimeHostConfigurationOption Include="System.Windows.Forms.Mcp.ReadOnly" Value="true" />
+  </ItemGroup>
+
+  <!--
+    .resx files name the System.Drawing types as Windows Forms does ("System.Drawing.Bitmap, System.Drawing"; the designers
+    of Visual Studio and of WinForms-NT write these names). At run time that name goes through .NET's System.Drawing facade
+    to System.Drawing.Common: ResourceManager.GetObject gave a System.Drawing.Common Bitmap, and the cast to the
+    application's Bitmap (System.Drawing.Managed's) threw InvalidCastException ("[A]System.Drawing.Bitmap cannot be cast to
+    [B]System.Drawing.Bitmap"); a Font or a ContentAlignment of a localized form failed the same way. Before the resources
+    are generated, the .resx files that name such a type are copied to obj/ with the types of System.Drawing and
+    System.Drawing.Common named in System.Drawing.Managed (the primitives, Color, Point, Size..., stay: they are .NET's in
+    both) and with their ResXFileRef paths made absolute; the copies are compiled in place of the files. The .resx files of
+    the project do not change. Set WinFormsNTKeepResxDrawingTypes=true to compile the files as they are.
+  -->
+  <PropertyGroup>
+    <_WinFormsNTResxDrawingType><![CDATA[(?<=["';]\s*)(System\.Drawing\.(?!(?:Color|ColorTranslator|KnownColor|Point|PointF|Rectangle|RectangleF|Size|SizeF|SystemColors)\s*,)[A-Za-z0-9_.+]+)\s*,\s*System\.Drawing(?:\.Common)?(?:\s*,\s*(?:Version|Culture|PublicKeyToken)\s*=\s*[^,;"'<\s]*)*(?![\w.])]]></_WinFormsNTResxDrawingType>
+    <_WinFormsNTResxFileRef><![CDATA[(type\s*=\s*"System\.Resources\.ResXFileRef[^"]*"[^>]*>\s*<value>\s*)(?![A-Za-z]:[\\/]|[\\/])]]></_WinFormsNTResxFileRef>
+  </PropertyGroup>
+
+  <Target Name="WinFormsNTMapResxDrawingTypes"
+          BeforeTargets="CoreResGen"
+          DependsOnTargets="PrepareResourceNames;_WinFormsNTCollectResx;_WinFormsNTMapResxFile"
+          Condition="'$(WinFormsNTKeepResxDrawingTypes)' != 'true'">
+    <ItemGroup>
+      <_WinFormsNTResxMapped Include="@(_WinFormsNTResx)" Condition="Exists('%(WinFormsNTMappedFile)')" />
+      <EmbeddedResource Remove="@(_WinFormsNTResxMapped)" />
+      <EmbeddedResource Include="@(_WinFormsNTResxMapped->'%(WinFormsNTMappedFile)')" />
+      <FileWrites Include="@(_WinFormsNTResxMapped->'%(WinFormsNTMappedFile)')" />
+      <_WinFormsNTResx Remove="@(_WinFormsNTResx)" />
+      <_WinFormsNTResxMapped Remove="@(_WinFormsNTResxMapped)" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="_WinFormsNTCollectResx">
+    <PropertyGroup>
+      <_WinFormsNTResxOut>$([MSBuild]::NormalizeDirectory($(MSBuildProjectDirectory), $(IntermediateOutputPath), 'WinFormsNT.resx'))</_WinFormsNTResxOut>
+    </PropertyGroup>
+    <ItemGroup>
+      <_WinFormsNTResx Include="@(EmbeddedResource)"
+                       Condition="'%(EmbeddedResource.Type)' == 'Resx' and '%(EmbeddedResource.Extension)' == '.resx' and '%(EmbeddedResource.GenerateResource)' != 'false'">
+        <WinFormsNTMappedFile>$(_WinFormsNTResxOut)%(EmbeddedResource.ManifestResourceName).resx</WinFormsNTMappedFile>
+      </_WinFormsNTResx>
+    </ItemGroup>
+  </Target>
+
+  <!-- One .resx at a time (target batching): its copy is written when it names a type to map, removed otherwise. -->
+  <Target Name="_WinFormsNTMapResxFile" Outputs="%(_WinFormsNTResx.WinFormsNTMappedFile)" Condition="'@(_WinFormsNTResx)' != ''">
+    <PropertyGroup>
+      <_WinFormsNTResxText>$([System.IO.File]::ReadAllText('%(_WinFormsNTResx.FullPath)'))</_WinFormsNTResxText>
+      <_WinFormsNTResxMaps>$([System.Text.RegularExpressions.Regex]::IsMatch($(_WinFormsNTResxText), $(_WinFormsNTResxDrawingType)))</_WinFormsNTResxMaps>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(_WinFormsNTResxMaps)' == 'true'">
+      <_WinFormsNTResxDir>%(_WinFormsNTResx.RootDir)%(_WinFormsNTResx.Directory)</_WinFormsNTResxDir>
+      <_WinFormsNTResxFileRefTo>${1}$(_WinFormsNTResxDir.Replace('$', '$$'))</_WinFormsNTResxFileRefTo>
+      <_WinFormsNTResxText>$([System.Text.RegularExpressions.Regex]::Replace($(_WinFormsNTResxText), $(_WinFormsNTResxDrawingType), '${1}, System.Drawing.Managed'))</_WinFormsNTResxText>
+      <_WinFormsNTResxText>$([System.Text.RegularExpressions.Regex]::Replace($(_WinFormsNTResxText), $(_WinFormsNTResxFileRef), $(_WinFormsNTResxFileRefTo)))</_WinFormsNTResxText>
+    </PropertyGroup>
+    <MakeDir Directories="$(_WinFormsNTResxOut)" Condition="'$(_WinFormsNTResxMaps)' == 'true'" />
+    <WriteLinesToFile File="%(_WinFormsNTResx.WinFormsNTMappedFile)" Lines="$([MSBuild]::Escape($(_WinFormsNTResxText)))"
+                      Overwrite="true" WriteOnlyWhenDifferent="true" Condition="'$(_WinFormsNTResxMaps)' == 'true'" />
+    <Delete Files="%(_WinFormsNTResx.WinFormsNTMappedFile)" Condition="'$(_WinFormsNTResxMaps)' != 'true'" />
+  </Target>
+
+  <!-- WinForms-NT is Windows Forms: the Windows Desktop runtime's own Windows Forms cannot be referenced with it. -->
+  <Target Name="WinFormsNTCheckUseWindowsForms" BeforeTargets="ResolveAssemblyReferences" Condition="'$(UseWindowsForms)' == 'true'">
+    <Error Code="WFNT0100" Text="WinForms-NT replaces Windows Forms: remove UseWindowsForms (and the -windows target framework if it was only for Windows Forms) from the project." />
+  </Target>
+</Project>

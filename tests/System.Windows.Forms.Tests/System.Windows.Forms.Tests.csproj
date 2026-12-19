@@ -1,0 +1,70 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <!-- The media frame path tests write frames through pointers (MediaFramePathTests). -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ReferencesSdm>true</ReferencesSdm>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NoWarn>$(NoWarn);WFNT0001;WFO5001;CA1416</NoWarn>
+    <!-- Localization/LocalizedForm.*.resx hold typed values (Point, Size, RightToLeft) as the designer writes them. -->
+    <GenerateResourceUsePreserializedResources>true</GenerateResourceUsePreserializedResources>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.Resources.Extensions" Version="9.0.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/System.Windows.Forms/System.Windows.Forms.csproj" />
+    <ProjectReference Include="../../src/System.Windows.Forms.Mcp/System.Windows.Forms.Mcp.csproj" />
+    <ProjectReference Include="../../src/System.Windows.Forms.Hosting/System.Windows.Forms.Hosting.csproj" />
+    <!-- The type editors of the design assembly. -->
+    <ProjectReference Include="../../src/System.Windows.Forms.Design/System.Windows.Forms.Design.csproj" />
+    <!-- The pure parts of the Windows and macOS web view hosts (mappings, headers, versions) are tested on every OS. -->
+    <ProjectReference Include="../../src/System.Windows.Forms.WebView.Windows/System.Windows.Forms.WebView.Windows.csproj" />
+    <!-- The WebView2 control (Microsoft.Web.WebView2.* namespaces): it must not clash with the WebView2 package of the Windows host. -->
+    <ProjectReference Include="../../src/System.Windows.Forms.WebView2/System.Windows.Forms.WebView2.csproj" />
+    <ProjectReference Include="../../src/System.Windows.Forms.WebView.Mac/System.Windows.Forms.WebView.Mac.csproj" />
+    <!-- The pure parts of the Linux web view hosts (WPE input mapping). -->
+    <ProjectReference Include="../../src/System.Windows.Forms.WebView.Linux/System.Windows.Forms.WebView.Linux.csproj" />
+    <ProjectReference Include="../../src/System.Windows.Forms.Mac/System.Windows.Forms.Mac.csproj" />
+    <!-- The pure parts of the SDL3 backend (clipboard MIME types, XDND messages). -->
+    <ProjectReference Include="../../src/System.Windows.Forms.Sdl/System.Windows.Forms.Sdl.csproj" />
+    <!-- The pure parts of the X11 backend (keysyms, XSETTINGS, screens, shapes, XIM compositions, tray). It compiles
+         sources shared with the SDL3 backend, so it is reached through an alias. -->
+    <ProjectReference Include="../../src/System.Windows.Forms.X11/System.Windows.Forms.X11.csproj" Aliases="X11Backend" />
+    <!-- The Wayland backend (pure parts; with a compositor named by WINFORMS_NT_TEST_WAYLAND_DISPLAY, the backend itself).
+         It compiles sources shared with the SDL3 and X11 backends, so it is reached through an alias too. -->
+    <ProjectReference Include="../../src/System.Windows.Forms.Wayland/System.Windows.Forms.Wayland.csproj" Aliases="WaylandBackend" />
+    <!-- The remote backend (Remote/: its frames, its protocol, the keys of its pages; docs/REMOTE.md). End to end:
+         tests/remote/run.sh. -->
+    <ProjectReference Include="../../src/System.Windows.Forms.Remote/System.Windows.Forms.Remote.csproj" />
+    <!-- The Northwind sample (drawer scrim, Stepper in the order dialog). -->
+    <ProjectReference Include="../../samples/NorthwindDashboard/NorthwindDashboard.csproj" />
+    <!-- The AllControls sample (every tab created and its smoke actions run, with small data sets). -->
+    <ProjectReference Include="../../samples/AllControls/AllControls.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The animations page of the galleries (AnimationGalleryTests). -->
+    <Compile Include="../../samples/Gallery.Android/AnimationsPage.cs" Link="Samples/AnimationsPage.cs" />
+    <!-- The custom title bar demo of the Gallery (WindowChromeTests: pixels at 100 and 150 %). -->
+    <Compile Include="../../samples/Gallery/CustomTitleBarDemo.cs" Link="Samples/CustomTitleBarDemo.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The generated media clips (SMPTE bars and a tone, docs/MEDIA.md) for the media backend tests. -->
+    <None Include="../../samples/Media/*" Link="Media/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <Using Include="System.Drawing" />
+    <Using Include="System.Windows.Forms" />
+  </ItemGroup>
+
+</Project>

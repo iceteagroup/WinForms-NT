@@ -1,0 +1,63 @@
+// Copyright (c) Ice Tea Group LLC. Licensed under the MIT license.
+
+namespace System.Windows.Forms;
+
+// The TASKDIALOGCONFIG flags and element identifiers that the upstream TaskDialogPage/TaskDialogControl code still
+// computes. They are plain managed values here: the managed task dialog (TaskDialog.cs) reads them from the bound page.
+
+/// <summary>TASKDIALOG_FLAGS (commctrl.h).</summary>
+[Flags]
+internal enum TASKDIALOG_FLAGS
+{
+    TDF_ENABLE_HYPERLINKS = 0x0001,
+    TDF_USE_HICON_MAIN = 0x0002,
+    TDF_USE_HICON_FOOTER = 0x0004,
+    TDF_ALLOW_DIALOG_CANCELLATION = 0x0008,
+    TDF_USE_COMMAND_LINKS = 0x0010,
+    TDF_USE_COMMAND_LINKS_NO_ICON = 0x0020,
+    TDF_EXPAND_FOOTER_AREA = 0x0040,
+    TDF_EXPANDED_BY_DEFAULT = 0x0080,
+    TDF_VERIFICATION_FLAG_CHECKED = 0x0100,
+    TDF_SHOW_PROGRESS_BAR = 0x0200,
+    TDF_SHOW_MARQUEE_PROGRESS_BAR = 0x0400,
+    TDF_CALLBACK_TIMER = 0x0800,
+    TDF_POSITION_RELATIVE_TO_WINDOW = 0x1000,
+    TDF_RTL_LAYOUT = 0x2000,
+    TDF_NO_DEFAULT_RADIO_BUTTON = 0x4000,
+    TDF_CAN_BE_MINIMIZED = 0x8000,
+    TDF_NO_SET_FOREGROUND = 0x10000,
+    TDF_SIZE_TO_CONTENT = 0x1000000,
+}
+
+/// <summary>TASKDIALOG_COMMON_BUTTON_FLAGS (commctrl.h).</summary>
+[Flags]
+internal enum TASKDIALOG_COMMON_BUTTON_FLAGS
+{
+    TDCBF_OK_BUTTON = 0x0001,
+    TDCBF_YES_BUTTON = 0x0002,
+    TDCBF_NO_BUTTON = 0x0004,
+    TDCBF_CANCEL_BUTTON = 0x0008,
+    TDCBF_RETRY_BUTTON = 0x0010,
+    TDCBF_CLOSE_BUTTON = 0x0020,
+    TDCBF_ABORT_BUTTON = 0x10000,
+    TDCBF_IGNORE_BUTTON = 0x20000,
+    TDCBF_TRYAGAIN_BUTTON = 0x40000,
+    TDCBF_CONTINUE_BUTTON = 0x80000,
+    TDCBF_HELP_BUTTON = 0x100000,
+}
+
+/// <summary>TASKDIALOG_ELEMENTS (TDM_UPDATE_ELEMENT_TEXT).</summary>
+internal enum TASKDIALOG_ELEMENTS
+{
+    TDE_CONTENT,
+    TDE_EXPANDED_INFORMATION,
+    TDE_FOOTER,
+    TDE_MAIN_INSTRUCTION,
+}
+
+/// <summary>TASKDIALOG_ICON_ELEMENTS (TDM_UPDATE_ICON).</summary>
+internal enum TASKDIALOG_ICON_ELEMENTS
+{
+    TDIE_ICON_MAIN,
+    TDIE_ICON_FOOTER,
+}

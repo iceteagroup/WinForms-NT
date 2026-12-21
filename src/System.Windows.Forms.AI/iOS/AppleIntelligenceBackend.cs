@@ -1,5 +1,7 @@
 // Copyright (c) Ice Tea Group LLC. Licensed under the MIT license.
 
+#nullable enable
+
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -8,25 +10,24 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Channels;
 using System.Threading.Tasks;
-using System.Windows.Forms.Devices;
 using Foundation;
 using Microsoft.Extensions.AI;
 using ObjCRuntime;
 
-namespace System.Windows.Forms.Platform.iOS;
+namespace System.Windows.Forms.Devices;
 
 /// <summary>
 ///  Apple Intelligence (Foundation Models, iOS 26+). Foundation Models has a Swift-only API: the NTAI framework
-///  (Native/NTAI, built by the <c>XcodeProject</c> item of this project, as Microsoft.Maui.Essentials.AI builds its own
-///  bridge) exposes it as Objective-C classes, called here through the Objective-C runtime. The module is created only
-///  on iOS 26 or later, when the framework is linked (<see cref="IsPresent"/>).
+///  (Native/NTAI, built by the <c>XcodeProject</c> item of this project's iOS target, as Microsoft.Maui.Essentials.AI builds its own
+///  bridge) exposes it as Objective-C classes, called here through the Objective-C runtime. <see cref="DeviceAI"/> creates it
+///  only on iOS 26 or later, when the framework is linked (<see cref="IsPresent"/>).
 /// </summary>
 /// <remarks>
 ///  The chat client supports text, streaming, system instructions, temperature and maximum output tokens. Tools,
 ///  structured (JSON schema) responses and images throw <see cref="NotSupportedException"/>. iOS manages the model:
 ///  <see cref="DownloadModelAsync"/> only reports whether it is available.
 /// </remarks>
-internal sealed class IOSAI : IPlatformAI
+internal sealed class AppleIntelligenceBackend : IDeviceAIBackend
 {
     private const int StatusAvailable = 0;
     private const int StatusDeviceNotEligible = 1;
@@ -107,7 +108,7 @@ internal sealed class IOSAI : IPlatformAI
     }
 
     /// <summary>The NTAIResponseHandler protocol of the bridge: deltas into a channel, the end into a task.</summary>
-    [Register("NTWinFormsAIResponseHandler")]
+    [Register("WinFormsNT_AIResponseHandler")]
     private sealed class ResponseHandler : NSObject
     {
         private readonly Channel<string> _deltas = Channel.CreateUnbounded<string>(new UnboundedChannelOptions { SingleReader = true });

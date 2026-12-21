@@ -1,7 +1,11 @@
 // Copyright (c) Ice Tea Group LLC. Licensed under the MIT license.
 
+#nullable enable
+
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.Extensions.AI;
-using System.Windows.Forms.Platform;
 
 namespace System.Windows.Forms.Devices;
 
@@ -13,6 +17,10 @@ namespace System.Windows.Forms.Devices;
 /// </summary>
 /// <remarks>
 ///  <para>
+///  This is the IceTeaGroup.WinForms-NT.AI package: it adds <c>Device.AI</c> to <see cref="Device"/> (a C# 14 extension member) and
+///  <see cref="Current"/> for the languages without extension members (Visual Basic).
+///  </para>
+///  <para>
 ///  Check <see cref="GetStatusAsync"/> before offering a feature that needs the model: the device may not be eligible,
 ///  the user may have turned the model off, or (Android) the model may still have to be downloaded with
 ///  <see cref="DownloadModelAsync"/>. Generating never downloads the model.
@@ -23,58 +31,59 @@ namespace System.Windows.Forms.Devices;
 ///  <see langword="false"/> and <see cref="ChatClient"/> throws <see cref="PlatformNotSupportedException"/>.
 ///  </para>
 ///  <para>
-///  Android supports text and image input, streaming, structured responses, and tool calling on capable models. The iOS
-///  client supports text and streaming, with the conversation's system instructions, temperature and maximum output
-///  tokens; tools, structured responses and images are not supported there yet.
+///  The tasks complete on the thread pool; awaited on a UI thread, the code after the <see langword="await"/> runs on
+///  that thread as usual.
 ///  </para>
 /// </remarks>
 public sealed class DeviceAI
 {
-    internal DeviceAI()
+    private readonly IDeviceAIBackend? _backend;
+
+    private DeviceAI(IDeviceAIBackend? backend)
     {
+        _backend = backend;
     }
 
-    private static IPlatformAI? Native => Device.Native?.AI;
-
-    private static IPlatformAI Required => Native ?? throw Device.NotSupported(nameof(Device.AI));
+    /// <summary>The on-device language model of the current platform (the same object as <c>Device.AI</c>).</summary>
+    public static DeviceAI Current { get; } = new(CreateBackend());
 
     /// <summary>Whether the platform has an on-device language model (the device may still not be eligible: see <see cref="GetStatusAsync"/>).</summary>
-    public bool IsSupported => Native is not null;
+    public bool IsSupported => _backend is not null;
 
     /// <summary>The name of the model ("Gemini Nano", "Apple Intelligence"), or <see langword="null"/> when not supported.</summary>
-    public string? ModelName => Native?.ModelName;
+    public string? ModelName => _backend?.ModelName;
 
-    /// <summary>
-    ///  The chat client of the on-device model. Its methods can be called from any thread and complete on the thread
-    ///  pool (await them from the UI thread as usual).
-    /// </summary>
+    /// <summary>The chat client of the on-device model. Its methods can be called from any thread.</summary>
     /// <exception cref="PlatformNotSupportedException">The platform has no on-device model (<see cref="IsSupported"/>).</exception>
     public IChatClient ChatClient => Required.ChatClient;
 
+    private IDeviceAIBackend Required => _backend ?? throw new PlatformNotSupportedException(
+        "Device.AI is not supported on this platform: it needs Android 8 (API 26) or iOS 26 or later. Check Device.AI.IsSupported.");
+
     /// <summary>
-    ///  Whether the model can be used now, and what it can do. Completes on the UI thread; without platform support,
-    ///  with <see cref="AIModelAvailability.NotSupported"/>.
+    ///  Whether the model can be used now, and what it can do; without platform support,
+    ///  <see cref="AIModelAvailability.NotSupported"/>. It never downloads the model.
     /// </summary>
     public Task<AIModelStatus> GetStatusAsync(CancellationToken cancellationToken = default)
-        => Native is { } native
-            ? NTDeviceTasks.OnUIThread(native.GetStatusAsync(cancellationToken), AIModelStatus.Unknown)
-            : Task.FromResult(AIModelStatus.NotSupported);
+        => _backend is { } backend ? backend.GetStatusAsync(cancellationToken) : Task.FromResult(AIModelStatus.NotSupported);
 
     /// <summary>
     ///  Downloads the model when its status is <see cref="AIModelAvailability.Downloadable"/> (Android), reporting the
-    ///  progress from 0 to 1. Completes on the UI thread with whether the model is now available; with
-    ///  <see langword="false"/> when cancelled. Start it only after an explicit decision of the application or of the
-    ///  user: the model is large. On iOS the system manages the model, and this only reports whether it is available.
+    ///  progress from 0 to 1, and completes with whether the model is now available. Start it only after an explicit
+    ///  decision of the application or of the user: the model is large (it is shared by the applications of the device).
+    ///  On iOS the system manages the model, and this only reports whether it is available.
     /// </summary>
+    /// <exception cref="PlatformNotSupportedException">The platform has no on-device model (<see cref="IsSupported"/>).</exception>
     public Task<bool> DownloadModelAsync(IProgress<double>? progress = null, CancellationToken cancellationToken = default)
-        => NTDeviceTasks.OnUIThread(Required.DownloadModelAsync(progress, cancellationToken), false);
+        => Required.DownloadModelAsync(progress, cancellationToken);
 
     /// <summary>
     ///  Sends <paramref name="prompt"/> (with optional system <paramref name="instructions"/>) to the model and completes
-    ///  on the UI thread with the text of its answer, or with <see langword="null"/> when cancelled. For a conversation,
-    ///  streaming, tools or structured responses, use <see cref="ChatClient"/>.
+    ///  with the text of its answer, or with <see langword="null"/> when <paramref name="cancellationToken"/> cancels it.
+    ///  For a conversation, streaming, tools or structured responses, use <see cref="ChatClient"/>.
     /// </summary>
-    public Task<string?> AskAsync(string prompt, string? instructions = null, CancellationToken cancellationToken = default)
+    /// <exception cref="PlatformNotSupportedException">The platform has no on-device model (<see cref="IsSupported"/>).</exception>
+    public async Task<string?> AskAsync(string prompt, string? instructions = null, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrEmpty(prompt);
         IChatClient client = ChatClient;
@@ -85,8 +94,36 @@ public sealed class DeviceAI
         }
 
         messages.Add(new ChatMessage(ChatRole.User, prompt));
-        Task<string?> answer = Task.Run(async () => (string?)(await client.GetResponseAsync(messages, cancellationToken: cancellationToken).ConfigureAwait(false)).Text, cancellationToken);
-        return NTDeviceTasks.OnUIThread(answer, null);
+        try
+        {
+            ChatResponse response = await client.GetResponseAsync(messages, cancellationToken: cancellationToken).ConfigureAwait(false);
+            return response.Text;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return null;
+        }
+    }
+
+    private static IDeviceAIBackend? CreateBackend()
+    {
+#if ANDROID
+        return OperatingSystem.IsAndroidVersionAtLeast(26) ? new GeminiNanoBackend() : null;
+#elif IOS
+        return OperatingSystem.IsIOSVersionAtLeast(26) && AppleIntelligenceBackend.IsPresent ? new AppleIntelligenceBackend() : null;
+#else
+        return null;
+#endif
+    }
+}
+
+/// <summary>Adds <c>Device.AI</c> to <see cref="Device"/> (the IceTeaGroup.WinForms-NT.AI package).</summary>
+public static class DeviceAIExtensions
+{
+    extension(System.Windows.Forms.Devices.Device)
+    {
+        /// <summary>The on-device language model (Gemini Nano on Android, Apple Intelligence on iOS) as an <c>IChatClient</c>.</summary>
+        public static DeviceAI AI => DeviceAI.Current;
     }
 }
 
@@ -125,7 +162,7 @@ public enum AIModelCapabilities
     /// <summary>Text generation.</summary>
     Text = 1,
 
-    /// <summary>Streamed responses (<see cref="IChatClient.GetStreamingResponseAsync"/>).</summary>
+    /// <summary>Streamed responses (<c>IChatClient.GetStreamingResponseAsync</c>).</summary>
     Streaming = 2,
 
     /// <summary>Images in the prompt.</summary>
@@ -148,8 +185,18 @@ public sealed record AIModelStatus(AIModelAvailability Availability, AIModelCapa
 {
     internal static AIModelStatus NotSupported { get; } = new(AIModelAvailability.NotSupported, AIModelCapabilities.None);
 
-    internal static AIModelStatus Unknown { get; } = new(AIModelAvailability.Unknown, AIModelCapabilities.None);
-
     /// <summary>Whether <see cref="Availability"/> is <see cref="AIModelAvailability.Available"/>.</summary>
     public bool IsAvailable => Availability == AIModelAvailability.Available;
+}
+
+/// <summary>The model of a platform.</summary>
+internal interface IDeviceAIBackend
+{
+    string ModelName { get; }
+
+    IChatClient ChatClient { get; }
+
+    Task<AIModelStatus> GetStatusAsync(CancellationToken cancellationToken);
+
+    Task<bool> DownloadModelAsync(IProgress<double>? progress, CancellationToken cancellationToken);
 }

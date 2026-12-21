@@ -28,15 +28,4 @@
     <Compile Include="../Shared/Apple/**/*.cs" LinkBase="Apple" />
   </ItemGroup>
 
-  <ItemGroup>
-    <!--
-      Device.AI: Apple's on-device model (Foundation Models) has a Swift-only API. Native/NTAI is a small Swift framework
-      that exposes it as Objective-C classes (IOSAI.cs calls them through the Objective-C runtime); Xcode builds it with
-      the project, and it ships in the package with the assembly, as Microsoft.Maui.Essentials.AI ships its own bridge.
-    -->
-    <XcodeProject Include="Native/NTAI/NTAI.xcodeproj">
-      <SchemeName>NTAI</SchemeName>
-    </XcodeProject>
-  </ItemGroup>
-
 </Project>

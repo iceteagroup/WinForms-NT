@@ -47,8 +47,6 @@
         <dependency id="Microsoft.Web.WebView2" version="1.0.3912.50" exclude="Compile,Build,BuildTransitive,Analyzers" />
         <!-- System.Private.Windows.Core references it and the WebAssembly runtime pack lacks it (AOT fails without it). -->
         <dependency id="System.Formats.Nrbf" version="10.0.0" exclude="Build,Analyzers" />
-        <!-- Device.AI: IChatClient. -->
-        <dependency id="Microsoft.Extensions.AI.Abstractions" version="10.4.1" exclude="Build,Analyzers" />
       </group>
       <group targetFramework="net10.0-android36.0">
         <dependency id="$sdmId$" version="$sdmVersion$" exclude="Build,Analyzers" />
@@ -58,10 +56,6 @@
         <dependency id="System.Configuration.ConfigurationManager" version="9.0.0" exclude="Build,Analyzers" />
         <!-- System.Private.Windows.Core references it and the Android runtime pack lacks it (AOT fails without it). -->
         <dependency id="System.Formats.Nrbf" version="10.0.0" exclude="Build,Analyzers" />
-        <!-- Device.AI: IChatClient. -->
-        <dependency id="Microsoft.Extensions.AI.Abstractions" version="10.4.1" exclude="Build,Analyzers" />
-        <!-- Device.AI on Android: Gemini Nano (Microsoft.Maui.Essentials.AI, dotnet/maui-labs; no .NET MAUI dependency). -->
-        <dependency id="Microsoft.Maui.Essentials.AI" version="11.0.0-preview.13.26618.3" exclude="Build,Analyzers" />
       </group>
       <group targetFramework="net10.0-ios26.0">
         <dependency id="$sdmId$" version="$sdmVersion$" exclude="Build,Analyzers" />
@@ -70,8 +64,6 @@
         <dependency id="Microsoft.Win32.SystemEvents" version="10.0.0" exclude="Build,Analyzers" />
         <dependency id="System.Configuration.ConfigurationManager" version="9.0.0" exclude="Build,Analyzers" />
         <dependency id="System.Formats.Nrbf" version="10.0.0" exclude="Build,Analyzers" />
-        <!-- Device.AI: IChatClient. -->
-        <dependency id="Microsoft.Extensions.AI.Abstractions" version="10.4.1" exclude="Build,Analyzers" />
       </group>
     </dependencies>
   </metadata>
@@ -156,8 +148,6 @@
     <file src="../src/System.Windows.Forms.Design/bin/$config$/net10.0/System.Windows.Forms.Design.xml" target="lib/net10.0-ios26.0" />
     <file src="../src/System.Windows.Forms.iOS/bin/$config$/net10.0-ios/System.Windows.Forms.iOS.dll" target="lib/net10.0-ios26.0" />
     <file src="../src/System.Windows.Forms.iOS/bin/$config$/net10.0-ios/System.Windows.Forms.iOS.xml" target="lib/net10.0-ios26.0" />
-    <!-- Device.AI: the NTAI framework (Native/NTAI, the Swift bridge to Foundation Models) that Xcode built with the assembly. -->
-    <file src="../src/System.Windows.Forms.iOS/bin/$config$/net10.0-ios/System.Windows.Forms.iOS.resources.zip" target="lib/net10.0-ios26.0" />
     <file src="../src/System.Windows.Forms.iOS/bin/$config$/net10.0-ios/**/System.Windows.Forms.resources.dll" target="lib/net10.0-ios26.0" />
   </files>
 </package>

@@ -52,10 +52,6 @@ internal sealed partial class IOSDevice : IPlatformDevice
         Flashlight = new IOSFlashlight();
         Geocoding = new IOSGeocoding();
         AppShortcuts = new IOSAppShortcuts();
-        if (OperatingSystem.IsIOSVersionAtLeast(26) && IOSAI.IsPresent)
-        {
-            AI = new IOSAI();
-        }
     }
 
     internal IOSPlatform Platform => _platform;
@@ -114,9 +110,6 @@ internal sealed partial class IOSDevice : IPlatformDevice
 
     public IOSAppShortcuts AppShortcuts { get; }
 
-    /// <summary>Apple Intelligence (iOS 26 or later), or <see langword="null"/>.</summary>
-    public IPlatformAI? AI { get; }
-
     IPlatformPermissions? IPlatformDevice.Permissions => Permissions;
 
     IPlatformLauncher? IPlatformDevice.Launcher => Launcher;
@@ -170,8 +163,6 @@ internal sealed partial class IOSDevice : IPlatformDevice
     IPlatformGeocoding? IPlatformDevice.Geocoding => Geocoding;
 
     IPlatformAppShortcuts? IPlatformDevice.AppShortcuts => AppShortcuts;
-
-    IPlatformAI? IPlatformDevice.AI => AI;
 
     internal static void Log(string message) => IOSPlatform.Log(message);
 

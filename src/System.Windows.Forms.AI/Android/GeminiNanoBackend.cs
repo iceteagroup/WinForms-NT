@@ -1,25 +1,26 @@
 // Copyright (c) Ice Tea Group LLC. Licensed under the MIT license.
 
+#nullable enable
+
 using System.Collections.Generic;
 using System.Runtime.Versioning;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows.Forms.Devices;
 using Microsoft.Extensions.AI;
 using Microsoft.Maui.Essentials.AI;
 
 // Essentials.AI is a preview package: its API is marked experimental.
 #pragma warning disable MAUIAI0001
 
-namespace System.Windows.Forms.Platform.Android;
+namespace System.Windows.Forms.Devices;
 
 /// <summary>
 ///  Gemini Nano through ML Kit's GenAI Prompt API, with the client of Microsoft.Maui.Essentials.AI
-///  (<see cref="GeminiNanoChatClient"/>), which does not depend on .NET MAUI. Needs API 26 or later (the device
-///  module is not created on older systems) and a device with AICore.
+///  (<see cref="GeminiNanoChatClient"/>), which does not depend on .NET MAUI. Needs API 26 or later (<see cref="DeviceAI"/>
+///  does not create it on older systems) and a device with AICore.
 /// </summary>
 [SupportedOSPlatform("android26.0")]
-internal sealed class AndroidAI : IPlatformAI
+internal sealed class GeminiNanoBackend : IDeviceAIBackend
 {
     private GeminiNanoChatClient? _chatClient;
 

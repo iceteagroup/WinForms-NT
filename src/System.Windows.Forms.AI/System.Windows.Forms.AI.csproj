@@ -1,0 +1,75 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    IceTeaGroup.WinForms-NT.AI: Device.AI, the on-device language model (Gemini Nano on Android, Apple Intelligence on
+    iOS) as a Microsoft.Extensions.AI IChatClient. A package of its own, so that the applications that do not use it do
+    not carry its dependencies (on Android, ML Kit and the Google Play services libraries). It adds the member to
+    System.Windows.Forms.Devices.Device with a C# 14 extension block; Visual Basic uses DeviceAI.Current. See README.md.
+      dotnet build src/System.Windows.Forms.AI -p:AndroidSdkDirectory=/opt/android-sdk
+    The iOS target framework is built on macOS (Xcode builds the Swift bridge in iOS/Native/NTAI), or with
+    -p:NtAIiOS=true; -p:NtAIAndroid=false leaves Android out. tools/pack-ai.sh packs it (packaging/ai).
+  -->
+  <PropertyGroup>
+    <NtAIAndroid Condition="'$(NtAIAndroid)' == ''">true</NtAIAndroid>
+    <NtAIiOS Condition="'$(NtAIiOS)' == '' and $([MSBuild]::IsOSPlatform('OSX'))">true</NtAIiOS>
+    <!-- Directory.Build.props sets TargetFramework, which would win over TargetFrameworks. -->
+    <TargetFramework></TargetFramework>
+    <TargetFrameworks>net10.0</TargetFrameworks>
+    <TargetFrameworks Condition="'$(NtAIAndroid)' == 'true'">$(TargetFrameworks);net10.0-android</TargetFrameworks>
+    <TargetFrameworks Condition="'$(NtAIiOS)' == 'true'">$(TargetFrameworks);net10.0-ios</TargetFrameworks>
+    <AssemblyName>System.Windows.Forms.AI</AssemblyName>
+    <RootNamespace>System.Windows.Forms.Devices</RootNamespace>
+    <ReferencesSdm>true</ReferencesSdm>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- CS8002: Microsoft.Maui.Essentials.AI has no strong name (the assemblies here are public-signed). -->
+    <NoWarn>$(NoWarn);WFNT0001;WFO5001;CA1416;CA1422;XA1006;CS8002</NoWarn>
+    <!-- Packed from System.Windows.Forms.AI.nuspec by tools/pack-ai.sh (after the build of each target framework). -->
+    <IsPackable>true</IsPackable>
+    <NuspecFile Condition="'$(NtAINuspec)' != ''">$(NtAINuspec)</NuspecFile>
+    <NuspecFile Condition="'$(NuspecFile)' == ''">System.Windows.Forms.AI.nuspec</NuspecFile>
+    <NuspecBasePath>$(MSBuildThisFileDirectory)</NuspecBasePath>
+    <NuspecProperties>version=$(PackageVersion);config=$(Configuration)</NuspecProperties>
+    <PackageOutputPath>$(RepoRoot)artifacts/packages</PackageOutputPath>
+    <NoWarn>$(NoWarn);NU5100;NU5128</NoWarn>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(TargetPlatformIdentifier)' == 'android'">
+    <SupportedOSPlatformVersion>24</SupportedOSPlatformVersion>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(TargetPlatformIdentifier)' == 'ios'">
+    <SupportedOSPlatformVersion>15.0</SupportedOSPlatformVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../System.Windows.Forms/System.Windows.Forms.csproj" />
+    <PackageReference Include="Microsoft.Extensions.AI.Abstractions" Version="10.4.1" />
+  </ItemGroup>
+
+  <!-- The backend of each platform; the desktop has none (Device.AI.IsSupported is false). -->
+  <ItemGroup Condition="'$(TargetPlatformIdentifier)' != 'android'">
+    <Compile Remove="Android/**" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetPlatformIdentifier)' != 'ios'">
+    <Compile Remove="iOS/**" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetPlatformIdentifier)' == 'android'">
+    <!-- Gemini Nano through ML Kit, with the client of Microsoft.Maui.Essentials.AI (dotnet/maui-labs). The package
+         does not depend on .NET MAUI: only on Microsoft.Extensions.AI.Abstractions and the ML Kit bindings. -->
+    <PackageReference Include="Microsoft.Maui.Essentials.AI" Version="11.0.0-preview.13.26618.3" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetPlatformIdentifier)' == 'ios'">
+    <!-- Apple's on-device model (Foundation Models) has a Swift-only API. iOS/Native/NTAI is a small Swift framework
+         that exposes it as Objective-C classes (AppleIntelligenceBackend.cs calls them through the Objective-C runtime);
+         Xcode builds it with the project, and it ships in the package next to the assembly
+         (System.Windows.Forms.AI.resources.zip), as Microsoft.Maui.Essentials.AI ships its own bridge. -->
+    <XcodeProject Include="iOS/Native/NTAI/NTAI.xcodeproj">
+      <SchemeName>NTAI</SchemeName>
+    </XcodeProject>
+  </ItemGroup>
+
+</Project>

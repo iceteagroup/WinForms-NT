@@ -1,0 +1,35 @@
+<!-- Copyright (c) Ice Tea Group LLC. Licensed under the MIT license. -->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- NT Reactor for WinForms NT: components with state rendered onto WinForms NT controls (docs/REACTOR.md).
+       Generated/ is written by generate.sh from the public API of the WinForms-NT package. -->
+  <PropertyGroup>
+    <AssemblyName>WinFormsNt.Reactor</AssemblyName>
+    <RootNamespace>System.Windows.Forms.Reactor</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591;WFNT0001;WFO5001</NoWarn>
+    <PackageId>IceTeaGroup.WinForms-NT.Reactor</PackageId>
+    <Version>$(ReactorVersion)</Version>
+    <Authors>Ice Tea Group</Authors>
+    <Description>NT Reactor for WinForms NT: user interfaces written as C# components with state, rendered onto WinForms NT controls by a reconciler. No designer file.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageTags>winforms-nt;winforms;mvu;reactive;components</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="IceTeaGroup.WinForms-NT" Version="$(WinFormsNtPackageVersion)" />
+  </ItemGroup>
+
+  <ItemGroup Condition="Exists('$(NtReactorCoreProject)')">
+    <ProjectReference Include="$(NtReactorCoreProject)" />
+  </ItemGroup>
+  <ItemGroup Condition="!Exists('$(NtReactorCoreProject)')">
+    <PackageReference Include="IceTeaGroup.NT.Reactor" Version="$(NtReactorCoreVersion)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+</Project>

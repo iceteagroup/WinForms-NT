@@ -70,8 +70,20 @@ jobs:
           tools/pack.sh --version "$VERSION"
           # IceTeaGroup.WinForms-NT.Runner: the .NET tool winforms-nt (docs/RUNNER.md), with the same version.
           tools/pack-runner.sh --version "$VERSION"
-          # IceTeaGroup.WinForms-NT.AI: Device.AI, the on-device language model (src/System.Windows.Forms.AI), with the same version.
-          tools/pack-ai.sh --version "$VERSION"
+          ls -la artifacts/packages
+
+      # IceTeaGroup.WinForms-NT.AI: Device.AI, the on-device language model (src/System.Windows.Forms.AI), with the same
+      # version. When the iOS part does not pack, the package goes out without iOS (net10.0 and Android); when it does
+      # not pack at all, the release goes on without it.
+      - name: Pack Device.AI
+        continue-on-error: true
+        env:
+          VERSION: ${{ steps.pack.outputs.version }}
+        run: |
+          tools/pack-ai.sh --version "$VERSION" || {
+            echo "::warning::IceTeaGroup.WinForms-NT.AI $VERSION: the iOS part did not pack; packing it without iOS"
+            tools/pack-ai.sh no-ios --version "$VERSION"
+          }
           ls -la artifacts/packages
 
       - uses: actions/upload-artifact@v4

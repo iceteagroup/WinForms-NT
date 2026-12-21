@@ -70,6 +70,8 @@ jobs:
           tools/pack.sh --version "$VERSION"
           # IceTeaGroup.WinForms-NT.Runner: the .NET tool winforms-nt (docs/RUNNER.md), with the same version.
           tools/pack-runner.sh --version "$VERSION"
+          # IceTeaGroup.WinForms-NT.AI: Device.AI, the on-device language model (src/System.Windows.Forms.AI), with the same version.
+          tools/pack-ai.sh --version "$VERSION"
           ls -la artifacts/packages
 
       - uses: actions/upload-artifact@v4
@@ -144,12 +146,12 @@ jobs:
         with:
           user: ${{ vars.NUGET_USER }}
 
-      # WinForms-NT, the runner's .NET tool IceTeaGroup.WinForms-NT.Runner and, when packed, IceTeaGroup.WinForms-NT.Templates.
+      # WinForms-NT, the runner's .NET tool IceTeaGroup.WinForms-NT.Runner, IceTeaGroup.WinForms-NT.AI and, when packed, IceTeaGroup.WinForms-NT.Templates.
       - name: Push
         env:
           NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
         run: |
-          for p in packages/IceTeaGroup.WinForms-NT.[0-9]*.nupkg packages/IceTeaGroup.WinForms-NT.Runner.[0-9]*.nupkg packages/IceTeaGroup.WinForms-NT.Templates.[0-9]*.nupkg; do
+          for p in packages/IceTeaGroup.WinForms-NT.[0-9]*.nupkg packages/IceTeaGroup.WinForms-NT.Runner.[0-9]*.nupkg packages/IceTeaGroup.WinForms-NT.AI.[0-9]*.nupkg packages/IceTeaGroup.WinForms-NT.Templates.[0-9]*.nupkg; do
             if [ -f "$p" ]; then
               dotnet nuget push "$p" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json
             fi

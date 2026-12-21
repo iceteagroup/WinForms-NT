@@ -68,6 +68,7 @@
     <AndroidMavenLibrary Include="com.google.mlkit:genai-prompt" Version="1.0.0" Repository="Google" Bind="false" VerifyDependencies="false" />
     <AndroidMavenLibrary Include="com.google.mlkit:genai-common" Version="1.0.0" Repository="Google" Bind="false" />
     <AndroidMavenLibrary Include="com.google.mlkit:genai-schema" Version="1.0.0" Repository="Google" Bind="false" />
+    <!-- Bound, the ML Kit types it uses inside are not: class-parse warns BG8605/BG8606 about its download callback. -->
     <AndroidJavaSource Include="Android/NTAIBridge.java" Bind="true" />
     <PackageReference Include="Xamarin.Google.Android.DataTransport.TransportApi" Version="5.0.0" />
     <PackageReference Include="Xamarin.Google.Android.DataTransport.TransportBackendCct" Version="5.0.0" />

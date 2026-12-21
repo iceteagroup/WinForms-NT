@@ -1,0 +1,21 @@
+<!-- Copyright (c) Ice Tea Group LLC. Licensed under the MIT license. -->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- NT Reactor on WinForms NT: a window written as components, no XAML (docs/REACTOR.md).
+       Run:  dotnet run
+       Test: WINFORMS_NT_PLATFORM=headless dotnet bin/Debug/net10.0/ReactorSample.dll -script smoke.mcs (the script option of every WinForms NT application) -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="IceTeaGroup.WinForms-NT" Version="$(WinFormsNtPackageVersion)" />
+    <ProjectReference Include="../../WinFormsNt.Reactor/WinFormsNt.Reactor.csproj" />
+    <!-- The adapter keeps the core out of its package dependencies (it carries NT.Reactor.dll), so reference it here too. -->
+    <ProjectReference Include="$(NtReactorCoreProject)" />
+    <!-- The [ReactorWrapper] source generator, as the adapter package brings it in. -->
+    <ProjectReference Include="$(NtReactorGeneratorProject)" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+</Project>

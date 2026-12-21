@@ -2,34 +2,62 @@
 
 #nullable enable
 
-using System.Collections.Generic;
 using System.Runtime.Versioning;
 using System.Threading;
 using System.Threading.Tasks;
+using Com.Iceteagroup.Ntai;
 using Microsoft.Extensions.AI;
-using Microsoft.Maui.Essentials.AI;
-
-// Essentials.AI is a preview package: its API is marked experimental.
-#pragma warning disable MAUIAI0001
 
 namespace System.Windows.Forms.Devices;
 
 /// <summary>
-///  Gemini Nano through ML Kit's GenAI Prompt API, with the client of Microsoft.Maui.Essentials.AI
-///  (<see cref="GeminiNanoChatClient"/>), which does not depend on .NET MAUI. Needs API 26 or later (<see cref="DeviceAI"/>
-///  does not create it on older systems) and a device with AICore.
+///  Gemini Nano through ML Kit's GenAI Prompt API (AICore runs the model). Android/NTAIBridge.java is a small Java
+///  bridge over ML Kit's Java API, compiled and bound with this project (AndroidJavaSource), as iOS/Native/NTAI is over
+///  Foundation Models. Needs API 26 or later (<see cref="DeviceAI"/> does not create it on older systems) and a device
+///  with AICore.
 /// </summary>
+/// <remarks>
+///  The chat client (<see cref="BridgeChatClient"/>) supports text, streaming, system instructions, temperature and
+///  maximum output tokens. The model is downloaded only by <see cref="DownloadModelAsync"/>.
+/// </remarks>
 [SupportedOSPlatform("android26.0")]
 internal sealed class GeminiNanoBackend : IDeviceAIBackend
 {
-    private GeminiNanoChatClient? _chatClient;
+    // ML Kit's FeatureStatus and Feature values.
+    private const int StatusUnavailable = 0;
+    private const int StatusDownloadable = 1;
+    private const int StatusDownloading = 2;
+    private const int StatusAvailable = 3;
+    private const int FeatureThinkingMode = 2;
+
+    private GeminiChatClient? _chatClient;
 
     public string ModelName => "Gemini Nano";
 
-    public IChatClient ChatClient => LazyInitializer.EnsureInitialized(ref _chatClient, static () => new GeminiNanoChatClient());
+    public IChatClient ChatClient => LazyInitializer.EnsureInitialized(ref _chatClient, static () => new GeminiChatClient());
 
     public async Task<AIModelStatus> GetStatusAsync(CancellationToken cancellationToken)
-        => Convert(await GeminiNanoChatClient.GetModelStatusAsync(cancellationToken).ConfigureAwait(false));
+    {
+        StatusHandler handler = new();
+        NTAIBridge.CheckStatus(handler);
+        (int status, int features) = await handler.Result.WaitAsync(cancellationToken).ConfigureAwait(false);
+        AIModelAvailability availability = status switch
+        {
+            StatusAvailable => AIModelAvailability.Available,
+            StatusDownloadable => AIModelAvailability.Downloadable,
+            StatusDownloading => AIModelAvailability.Downloading,
+            StatusUnavailable => AIModelAvailability.DeviceNotEligible,
+            _ => AIModelAvailability.Unknown,
+        };
+
+        AIModelCapabilities capabilities = AIModelCapabilities.Text | AIModelCapabilities.Streaming;
+        if ((features & (1 << FeatureThinkingMode)) != 0)
+        {
+            capabilities |= AIModelCapabilities.Reasoning;
+        }
+
+        return new AIModelStatus(availability, capabilities);
+    }
 
     public async Task<bool> DownloadModelAsync(IProgress<double>? progress, CancellationToken cancellationToken)
     {
@@ -39,55 +67,87 @@ internal sealed class GeminiNanoBackend : IDeviceAIBackend
             return status.IsAvailable;
         }
 
-        long total = 0;
-        await foreach (GeminiNanoDownloadUpdate update in GeminiNanoChatClient.DownloadModelAsync(cancellationToken).ConfigureAwait(false))
+        DownloadHandler handler = new(progress);
+        NTAIBridge.Cancellation? download = NTAIBridge.Download(handler);
+        using (cancellationToken.Register(() => download?.Cancel()))
         {
-            switch (update.State)
-            {
-                case GeminiNanoDownloadState.Started:
-                    total = update.BytesToDownload ?? 0;
-                    progress?.Report(0);
-                    break;
-                case GeminiNanoDownloadState.Progress when total > 0 && update.BytesDownloaded is long downloaded:
-                    progress?.Report(Math.Clamp((double)downloaded / total, 0, 1));
-                    break;
-                case GeminiNanoDownloadState.Completed:
-                    progress?.Report(1);
-                    break;
-            }
+            await handler.Completion.ConfigureAwait(false);
         }
 
+        cancellationToken.ThrowIfCancellationRequested();
         return (await GetStatusAsync(cancellationToken).ConfigureAwait(false)).IsAvailable;
     }
 
-    internal static AIModelStatus Convert(ChatModelStatus status)
+    private sealed class GeminiChatClient() : BridgeChatClient("gemini-nano", "gemini-nano")
     {
-        AIModelAvailability availability = status.Availability switch
+        protected override IDisposable Start(string requestJson, bool stream, BridgeResponse response)
         {
-            ChatModelAvailability.Available => AIModelAvailability.Available,
-            ChatModelAvailability.NotReady => AIModelAvailability.Downloadable,
-            ChatModelAvailability.Downloading => AIModelAvailability.Downloading,
-            ChatModelAvailability.Disabled => AIModelAvailability.NotEnabled,
-            ChatModelAvailability.Unavailable or ChatModelAvailability.RequirementsNotMet => AIModelAvailability.DeviceNotEligible,
-            ChatModelAvailability.NotSupported => AIModelAvailability.NotSupported,
-            _ => AIModelAvailability.Unknown,
-        };
+            ResponseHandler handler = new(response);
+            NTAIBridge.Cancellation? cancellation = NTAIBridge.Respond(requestJson, stream, handler);
+            return new Cancellation(cancellation, handler);
+        }
+    }
 
-        AIModelCapabilities capabilities = AIModelCapabilities.None;
-        foreach (ChatModelCapability capability in status.Capabilities ?? (IReadOnlyCollection<ChatModelCapability>)[])
+    /// <summary>Cancels the request and keeps its handler alive until then.</summary>
+    private sealed class Cancellation(NTAIBridge.Cancellation? token, ResponseHandler handler) : IDisposable
+    {
+        private int _done;
+
+        public void Dispose()
         {
-            capabilities |= capability switch
+            if (Interlocked.Exchange(ref _done, 1) == 0)
             {
-                ChatModelCapability.Text => AIModelCapabilities.Text,
-                ChatModelCapability.Streaming => AIModelCapabilities.Streaming,
-                ChatModelCapability.ImageInput => AIModelCapabilities.ImageInput,
-                ChatModelCapability.ToolCalling => AIModelCapabilities.ToolCalling,
-                ChatModelCapability.StructuredOutput => AIModelCapabilities.StructuredOutput,
-                ChatModelCapability.Reasoning => AIModelCapabilities.Reasoning,
-                _ => AIModelCapabilities.None,
-            };
+                token?.Cancel();
+                GC.KeepAlive(handler);
+            }
+        }
+    }
+
+    private sealed class StatusHandler : Java.Lang.Object, NTAIBridge.IStatusHandler
+    {
+        private readonly TaskCompletionSource<(int Status, int Features)> _result = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task<(int Status, int Features)> Result => _result.Task;
+
+        public void OnStatus(int status, int features, string? error) => _result.TrySetResult((status, features));
+    }
+
+    private sealed class DownloadHandler(IProgress<double>? progress) : Java.Lang.Object, NTAIBridge.IDownloadHandler
+    {
+        private readonly TaskCompletionSource _completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task Completion => _completion.Task;
+
+        public void OnProgress(long downloaded, long total)
+        {
+            if (total > 0)
+            {
+                progress?.Report(Math.Clamp((double)downloaded / total, 0, 1));
+            }
         }
 
-        return new AIModelStatus(availability, capabilities);
+        public void OnComplete(bool succeeded, string? error)
+        {
+            if (succeeded)
+            {
+                progress?.Report(1);
+                _completion.TrySetResult();
+            }
+            else if (error is not null)
+            {
+                _completion.TrySetException(new InvalidOperationException(error));
+            }
+            else
+            {
+                _completion.TrySetResult();
+            }
+        }
+    }
+
+    private sealed class ResponseHandler(BridgeResponse response) : Java.Lang.Object, NTAIBridge.IResponseHandler
+    {
+        public void OnDelta(string? text) => response.OnDelta(text);
+
+        public void OnComplete(string? text, string? error, bool cancelled) => response.OnComplete(text, error, cancelled);
     }
 }

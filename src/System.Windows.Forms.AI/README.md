@@ -6,7 +6,7 @@ runs on the phone or tablet itself, as a [Microsoft.Extensions.AI](https://learn
 
 | Platform | Model | Requirements |
 |---|---|---|
-| Android | Gemini Nano (ML Kit GenAI, through `Microsoft.Maui.Essentials.AI`) | Android 8 (API 26) or later, a device with AICore |
+| Android | Gemini Nano (ML Kit GenAI Prompt API, run by AICore) | Android 8 (API 26) or later, a device with AICore |
 | iOS, iPadOS | Apple Intelligence (Foundation Models) | iOS 26 or later, Apple Intelligence turned on |
 | Windows, macOS, Linux, browser | none | `Device.AI.IsSupported` is `false` |
 
@@ -22,7 +22,9 @@ is never in your app: the system downloads it and shares it between apps.
 dotnet add package IceTeaGroup.WinForms-NT.AI
 ```
 
-Use the same version as your `IceTeaGroup.WinForms-NT` package. The package adds `AI` to
+Use the same version as your `IceTeaGroup.WinForms-NT` package. On Android the application needs
+`<SupportedOSPlatformVersion>26</SupportedOSPlatformVersion>` or later (ML Kit GenAI's minimum); the package adds
+the AICore permission and package query to the application's manifest by itself. The package adds `AI` to
 `System.Windows.Forms.Devices.Device` with a C# 14 extension member, so it appears next to `Device.Media`,
 `Device.Share` and the other modules. Visual Basic has no extension members and uses `DeviceAI.Current`, which is the same object.
 
@@ -106,12 +108,14 @@ await foreach (ChatResponseUpdate update in chat.GetStreamingResponseAsync(histo
 
 ## What each platform supports
 
+Both platforms support the same subset of `IChatClient`:
+
 | | Android (Gemini Nano) | iOS (Apple Intelligence) |
 |---|---|---|
-| Text, system instructions | ✓ | ✓ |
+| Text, system instructions, conversation history | ✓ | ✓ |
 | Streaming | ✓ | ✓ |
-| Image input | ✓ | throws `NotSupportedException` |
-| Tool calling, JSON schema responses | on capable models | throws `NotSupportedException` |
+| `ChatOptions.Temperature`, `ChatOptions.MaxOutputTokens` | ✓ | ✓ |
+| Images, tool calling, JSON schema responses | throws `NotSupportedException` | throws `NotSupportedException` |
 
 ## API
 
@@ -143,10 +147,11 @@ on the UI thread, the code after `await` runs on the UI thread as usual.
 
 ## Notes
 
-- `Microsoft.Maui.Essentials.AI` (from [dotnet/maui-labs](https://github.com/dotnet/maui-labs)) is a preview package.
-  It does not depend on .NET MAUI.
-- On iOS the package includes a small Swift framework (`NTAI`) that exposes Foundation Models to .NET, because
-  Apple's API is Swift-only.
+- The package talks to the platform models through two small bridges of its own, with no other .NET AI library in
+  between: a Java class over ML Kit's GenAI Prompt API 1.0.0 on Android, and a Swift framework (`NTAI`) over Foundation
+  Models on iOS, whose API is Swift-only.
+- On Android the package brings ML Kit GenAI and the libraries it needs (Google Play services, Guava, Kotlin) from
+  the Xamarin binding packages. Trimming and R8 remove what the application doesn't use.
 - The on-device models are small. They're good for summaries, rewriting, classification, extraction and short
   answers, not for broad knowledge or long reasoning.
 

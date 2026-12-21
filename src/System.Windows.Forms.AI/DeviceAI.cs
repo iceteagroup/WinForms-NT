@@ -10,7 +10,7 @@ using Microsoft.Extensions.AI;
 namespace System.Windows.Forms.Devices;
 
 /// <summary>
-///  The on-device language model: Gemini Nano on Android (through Microsoft.Maui.Essentials.AI and ML Kit), Apple
+///  The on-device language model: Gemini Nano on Android (ML Kit GenAI, through AICore), Apple
 ///  Intelligence on iOS (Foundation Models). No cloud service is used. The model is exposed as a
 ///  <c>Microsoft.Extensions.AI</c> <see cref="IChatClient"/> (<see cref="ChatClient"/>), so that the code written for it
 ///  also works with any other chat client.

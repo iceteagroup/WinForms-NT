@@ -41,6 +41,7 @@ public sealed class MainPage : ReactorComponent<MainState>
                 .OnClick(_ => SetState(s => s.Items = [.. s.Items, $"Item {s.Items.Count + 1}"])),
             Label().Text($"Items: {State.Items.Count}").AutoSize().Name("ItemCount").Cell(5, 1),
             ListBox().Items(State.Items).Name("List").Dock(DockStyle.Fill).Cell(6, 0, rowSpan: 3),
+            Badge().Caption("Stars").Count(State.Count).Name("Stars").Cell(9, 0),
             new ChildCounter { Title = "Child component" }.WithKey("child"));
 }
 

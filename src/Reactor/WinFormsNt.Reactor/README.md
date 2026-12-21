@@ -28,3 +28,6 @@ Every public control and tool strip item of WinForms NT has a factory (`Button()
 the designer resets it (the control's Reset method, its `[DefaultValue]`, or its `PropertyDescriptor`), so ambient
 properties such as `BackColor` and `Font` inherit from the parent again. The same model is available for WPF NT
 (`IceTeaGroup.WPF-NT.Reactor`) and MAUI NT (`IceTeaGroup.MAUI-NT.Reactor`).
+
+Your own and third-party controls get the same methods from `[assembly: ReactorWrapper(typeof(MyControl))]`: the
+package includes a source generator that writes them at compile time.

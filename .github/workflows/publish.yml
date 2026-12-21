@@ -113,11 +113,38 @@ jobs:
           name: winforms-nt-templates
           path: artifacts/templates/*.nupkg
 
+  # IceTeaGroup.WinForms-NT.Reactor (docs/REACTOR.md): the NT Reactor adapter with the core from the src/Reactor/core
+  # submodule (iceteagroup/Reactor-NT.Core), as reactor.yml packs it, with the package's version.
+  reactor:
+    name: Pack NT Reactor
+    needs: pack
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check out the NT Reactor core
+        run: git submodule update --init --depth 1 src/Reactor/core
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Pack
+        env:
+          VERSION: ${{ needs.pack.outputs.version }}
+        run: dotnet pack src/Reactor/WinFormsNt.Reactor -c Release -nologo -v q -o artifacts/reactor -p:ReactorVersion="$VERSION"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: winforms-nt-reactor
+          path: artifacts/reactor/*.nupkg
+
   push:
     name: Push to nuget.org
-    needs: [pack, templates]
+    needs: [pack, templates, reactor]
     # A tag push always publishes (it has no inputs, so inputs.publish is null there).
-    if: ${{ !cancelled() && (github.event_name == 'push' || inputs.publish) && needs.pack.result == 'success' && needs.templates.result != 'failure' }}
+    if: ${{ !cancelled() && (github.event_name == 'push' || inputs.publish) && needs.pack.result == 'success' && needs.templates.result != 'failure' && needs.reactor.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: nuget
@@ -136,6 +163,11 @@ jobs:
           name: winforms-nt-templates
           path: packages
 
+      - uses: actions/download-artifact@v4
+        with:
+          name: winforms-nt-reactor
+          path: packages
+
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
@@ -146,12 +178,12 @@ jobs:
         with:
           user: ${{ vars.NUGET_USER }}
 
-      # WinForms-NT, the runner's .NET tool IceTeaGroup.WinForms-NT.Runner, IceTeaGroup.WinForms-NT.AI and, when packed, IceTeaGroup.WinForms-NT.Templates.
+      # WinForms-NT, the runner's .NET tool IceTeaGroup.WinForms-NT.Runner, IceTeaGroup.WinForms-NT.AI, IceTeaGroup.WinForms-NT.Reactor and, when packed, IceTeaGroup.WinForms-NT.Templates.
       - name: Push
         env:
           NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
         run: |
-          for p in packages/IceTeaGroup.WinForms-NT.[0-9]*.nupkg packages/IceTeaGroup.WinForms-NT.Runner.[0-9]*.nupkg packages/IceTeaGroup.WinForms-NT.AI.[0-9]*.nupkg packages/IceTeaGroup.WinForms-NT.Templates.[0-9]*.nupkg; do
+          for p in packages/IceTeaGroup.WinForms-NT.[0-9]*.nupkg packages/IceTeaGroup.WinForms-NT.Runner.[0-9]*.nupkg packages/IceTeaGroup.WinForms-NT.AI.[0-9]*.nupkg packages/IceTeaGroup.WinForms-NT.Reactor.[0-9]*.nupkg packages/IceTeaGroup.WinForms-NT.Templates.[0-9]*.nupkg; do
             if [ -f "$p" ]; then
               dotnet nuget push "$p" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json
             fi

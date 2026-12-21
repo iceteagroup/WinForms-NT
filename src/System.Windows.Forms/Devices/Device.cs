@@ -66,6 +66,7 @@ public static class Device
     private static DeviceFlashlight? s_flashlight;
     private static DeviceGeocoding? s_geocoding;
     private static DeviceAppShortcuts? s_appShortcuts;
+    private static DeviceAI? s_ai;
 
     /// <summary>
     ///  Whether the application runs on a platform with native device features (a mobile platform), as Wisej.NET
@@ -179,6 +180,9 @@ public static class Device
     /// <summary>The shortcuts of the application on the home screen.</summary>
     public static DeviceAppShortcuts AppShortcuts => s_appShortcuts ??= new();
 
+    /// <summary>The on-device language model (Gemini Nano on Android, Apple Intelligence on iOS) as an <c>IChatClient</c>.</summary>
+    public static DeviceAI AI => s_ai ??= new();
+
     /// <summary>The device features of the current platform, or <see langword="null"/>.</summary>
     internal static IPlatformDevice? Native => NTPlatform.IsInitialized ? NTPlatform.Current.Device : null;
 
@@ -222,6 +226,7 @@ public static class Device
         s_flashlight = null;
         s_geocoding = null;
         s_appShortcuts = null;
+        s_ai = null;
     }
 
     internal static PlatformNotSupportedException NotSupported(string module)

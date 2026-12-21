@@ -99,6 +99,14 @@ public class DeviceCommunicationTests : HeadlessTest, IDisposable
             Assert.False(Device.HapticFeedback.IsSupported);
             Assert.Throws<PlatformNotSupportedException>(() => Device.HapticFeedback.Perform(HapticFeedbackType.Click));
 
+            // No on-device language model.
+            Assert.False(Device.AI.IsSupported);
+            Assert.Null(Device.AI.ModelName);
+            Assert.Equal(AIModelAvailability.NotSupported, Run(Device.AI.GetStatusAsync()).Availability);
+            Assert.Throws<PlatformNotSupportedException>(() => Device.AI.ChatClient);
+            Assert.Throws<PlatformNotSupportedException>(() => { _ = Device.AI.DownloadModelAsync(); });
+            Assert.Throws<PlatformNotSupportedException>(() => { _ = Device.AI.AskAsync("Hello"); });
+
             // E-mail, dialer and maps open links with the shell; mailto: cannot attach files.
             Assert.True(Device.Email.IsSupported);
             Assert.True(Device.Email.IsComposeSupported);

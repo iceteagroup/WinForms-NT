@@ -113,6 +113,9 @@ public interface IPlatformDevice
 
     /// <summary>The shortcuts of the application on the home screen (<see cref="Device.AppShortcuts"/>).</summary>
     IPlatformAppShortcuts? AppShortcuts => null;
+
+    /// <summary>The on-device language model (<see cref="Device.AI"/>).</summary>
+    IPlatformAI? AI => null;
 }
 
 /// <summary>Runtime permissions. See <see cref="DevicePermissions"/>.</summary>

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Regenerates WinFormsNt.Reactor/Generated (the property and event keys, the fluent methods and the factories,
 # docs/REACTOR.md) from the public API of the IceTeaGroup.WinForms-NT package the adapter builds against. Needs a
-# checkout of iceteagroup/NT-Reactor (the generator, tools/reactor-gen): next to this repository, or NT_REACTOR=<folder>.
+# checkout of iceteagroup/Reactor-NT.Core (the generator, tools/reactor-gen): the core/ submodule, or NT_REACTOR=<folder>.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
-reactor="${NT_REACTOR:-$here/../../../NT-Reactor}"
+reactor="${NT_REACTOR:-$here/core}"
 dotnet restore "$here/WinFormsNt.Reactor" >/dev/null
 packages="${NUGET_PACKAGES:-$HOME/.nuget/packages}"
 assets="$here/WinFormsNt.Reactor/obj/project.assets.json"

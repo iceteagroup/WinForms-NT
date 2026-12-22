@@ -250,6 +250,7 @@ dotnet run --project samples/AllControls -- --theme windows11-dark --rtl --tab 4
 | Modern: Visual | KpiPanel, SegmentedButton, ChartView (every chart type, live data), MeterBar, RadialGauge, Sparkline, HeatmapCalendar, ChipLabel, ChipGroup, Avatar, AvatarGroup, EmptyState |
 | Modern: Workflow | Stepper, ApprovalTrail, Timeline, ActionCard, ActionCardList (2,000 cards), QueryBuilder over 5,000 deals, DiffViewer, DropZone, CommandPalette |
 | Modern: Planning | KanbanBoard, GanttView, SchedulerView, OrgChart, MapView |
+| Modern: Chat | ChatBox (a scripted conversation with replies that arrive piece by piece, tools, attachments, suggestions, a chart and an approval card in messages, older messages, JSON), MarkdownView beside an editor, HtmlView with a style sheet |
 | Media, Web & Images | MediaPlayerView, MediaPlayer, WebBrowser, WebView2, PictureBox in every size mode, ImageList |
 | Dialogs & Components | Common dialogs, MessageBox, TaskDialog, ThreadExceptionDialog, a modal form, ErrorProvider, HelpProvider, ToolTip, NotifyIcon, Timer, BackgroundWorker, Animator, MDI, WindowChrome, a tool window |
 | Printing | PrintPreviewControl with a multi-page report, PrintDialog, PageSetupDialog, PrintPreviewDialog |

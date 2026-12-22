@@ -9242,4 +9242,92 @@
     <value>모두 선택(&amp;A)</value>
     <comment>WinForms-NT: machine translation, needs review</comment>
   </data>
+  <data name="NTModern_MarkupCopyCode" xml:space="preserve">
+    <value>코드 복사</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxDefaultAccessibleText" xml:space="preserve">
+    <value>대화</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxMessages" xml:space="preserve">
+    <value>메시지</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxMessage" xml:space="preserve">
+    <value>메시지</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxPlaceholder" xml:space="preserve">
+    <value>메시지 입력</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxSend" xml:space="preserve">
+    <value>보내기</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxStop" xml:space="preserve">
+    <value>중지</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxEmpty" xml:space="preserve">
+    <value>아직 메시지가 없습니다</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxToday" xml:space="preserve">
+    <value>오늘</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxYesterday" xml:space="preserve">
+    <value>어제</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxStatusSending" xml:space="preserve">
+    <value>보내는 중</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxStatusSent" xml:space="preserve">
+    <value>보냄</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxStatusRead" xml:space="preserve">
+    <value>읽음</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxStatusFailed" xml:space="preserve">
+    <value>보내지 못함</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxTypingOne" xml:space="preserve">
+    <value>{0} 님이 입력 중…</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxTypingTwo" xml:space="preserve">
+    <value>{0} 님과 {1} 님이 입력 중…</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxTypingMany" xml:space="preserve">
+    <value>여러 사람이 입력 중…</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxRemoveAttachment" xml:space="preserve">
+    <value>{0} 제거</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxAttach" xml:space="preserve">
+    <value>파일 첨부</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxAttachDrop" xml:space="preserve">
+    <value>파일을 놓아 첨부하세요</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxAttachFilter" xml:space="preserve">
+    <value>허용된 파일</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxPastedImage" xml:space="preserve">
+    <value>붙여넣은 이미지.png</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
 </root>

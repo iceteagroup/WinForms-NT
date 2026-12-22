@@ -171,6 +171,25 @@ internal static class WorkflowDraw
         g.FillPath(brush, path);
     }
 
+    /// <summary>
+    ///  A border of whole pixels inside <paramref name="r"/>: the area between two rounded rectangles. (A pen of one pixel
+    ///  is between two pixels with <see cref="PixelOffsetMode.Half"/>, as in GDI+.)
+    /// </summary>
+    internal static void Border(Graphics g, Color color, RectangleF r, float radius, float width = 1)
+    {
+        if (color.A == 0 || r.Width <= width * 2 || r.Height <= width * 2)
+        {
+            return;
+        }
+
+        using SolidBrush brush = new(color);
+        using GraphicsPath path = RoundRect(r, radius);
+        using GraphicsPath inner = RoundRect(RectangleF.Inflate(r, -width, -width), Math.Max(0, radius - width));
+        path.FillMode = FillMode.Alternate;
+        path.AddPath(inner, connect: false);
+        g.FillPath(brush, path);
+    }
+
     /// <summary>Strokes a rounded rectangle inside <paramref name="r"/> (CSS border-box semantics).</summary>
     internal static void Stroke(Graphics g, Color color, RectangleF r, float radius, float width = 1, bool dashed = false)
     {

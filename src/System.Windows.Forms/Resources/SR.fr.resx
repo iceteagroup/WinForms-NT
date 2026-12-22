@@ -9242,4 +9242,92 @@ Pour remplacer cette boîte de dialogue par défaut, traitez l'événement DataE
     <value>&amp;Sélectionner tout</value>
     <comment>WinForms-NT: machine translation, needs review</comment>
   </data>
+  <data name="NTModern_MarkupCopyCode" xml:space="preserve">
+    <value>Copier le code</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxDefaultAccessibleText" xml:space="preserve">
+    <value>Conversation</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxMessages" xml:space="preserve">
+    <value>Messages</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxMessage" xml:space="preserve">
+    <value>Message</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxPlaceholder" xml:space="preserve">
+    <value>Écrire un message</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxSend" xml:space="preserve">
+    <value>Envoyer</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxStop" xml:space="preserve">
+    <value>Arrêter</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxEmpty" xml:space="preserve">
+    <value>Aucun message pour l’instant</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxToday" xml:space="preserve">
+    <value>Aujourd’hui</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxYesterday" xml:space="preserve">
+    <value>Hier</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxStatusSending" xml:space="preserve">
+    <value>envoi en cours</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxStatusSent" xml:space="preserve">
+    <value>envoyé</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxStatusRead" xml:space="preserve">
+    <value>lu</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxStatusFailed" xml:space="preserve">
+    <value>non envoyé</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxTypingOne" xml:space="preserve">
+    <value>{0} écrit…</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxTypingTwo" xml:space="preserve">
+    <value>{0} et {1} écrivent…</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxTypingMany" xml:space="preserve">
+    <value>Plusieurs personnes écrivent…</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxRemoveAttachment" xml:space="preserve">
+    <value>Supprimer {0}</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxAttach" xml:space="preserve">
+    <value>Joindre des fichiers</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxAttachDrop" xml:space="preserve">
+    <value>Déposez les fichiers pour les joindre</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxAttachFilter" xml:space="preserve">
+    <value>Fichiers autorisés</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxPastedImage" xml:space="preserve">
+    <value>Image collée.png</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
 </root>

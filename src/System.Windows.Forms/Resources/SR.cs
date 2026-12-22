@@ -2939,4 +2939,26 @@ internal static partial class SR
     internal static string @NTEditMenuPaste => GetResourceString("NTEditMenuPaste");
     internal static string @NTEditMenuDelete => GetResourceString("NTEditMenuDelete");
     internal static string @NTEditMenuSelectAll => GetResourceString("NTEditMenuSelectAll");
+    internal static string @NTModern_MarkupCopyCode => GetResourceString("NTModern_MarkupCopyCode");
+    internal static string @NTModern_ChatBoxDefaultAccessibleText => GetResourceString("NTModern_ChatBoxDefaultAccessibleText");
+    internal static string @NTModern_ChatBoxMessages => GetResourceString("NTModern_ChatBoxMessages");
+    internal static string @NTModern_ChatBoxMessage => GetResourceString("NTModern_ChatBoxMessage");
+    internal static string @NTModern_ChatBoxPlaceholder => GetResourceString("NTModern_ChatBoxPlaceholder");
+    internal static string @NTModern_ChatBoxSend => GetResourceString("NTModern_ChatBoxSend");
+    internal static string @NTModern_ChatBoxStop => GetResourceString("NTModern_ChatBoxStop");
+    internal static string @NTModern_ChatBoxEmpty => GetResourceString("NTModern_ChatBoxEmpty");
+    internal static string @NTModern_ChatBoxToday => GetResourceString("NTModern_ChatBoxToday");
+    internal static string @NTModern_ChatBoxYesterday => GetResourceString("NTModern_ChatBoxYesterday");
+    internal static string @NTModern_ChatBoxStatusSending => GetResourceString("NTModern_ChatBoxStatusSending");
+    internal static string @NTModern_ChatBoxStatusSent => GetResourceString("NTModern_ChatBoxStatusSent");
+    internal static string @NTModern_ChatBoxStatusRead => GetResourceString("NTModern_ChatBoxStatusRead");
+    internal static string @NTModern_ChatBoxStatusFailed => GetResourceString("NTModern_ChatBoxStatusFailed");
+    internal static string @NTModern_ChatBoxTypingOne => GetResourceString("NTModern_ChatBoxTypingOne");
+    internal static string @NTModern_ChatBoxTypingTwo => GetResourceString("NTModern_ChatBoxTypingTwo");
+    internal static string @NTModern_ChatBoxTypingMany => GetResourceString("NTModern_ChatBoxTypingMany");
+    internal static string @NTModern_ChatBoxRemoveAttachment => GetResourceString("NTModern_ChatBoxRemoveAttachment");
+    internal static string @NTModern_ChatBoxAttach => GetResourceString("NTModern_ChatBoxAttach");
+    internal static string @NTModern_ChatBoxAttachDrop => GetResourceString("NTModern_ChatBoxAttachDrop");
+    internal static string @NTModern_ChatBoxAttachFilter => GetResourceString("NTModern_ChatBoxAttachFilter");
+    internal static string @NTModern_ChatBoxPastedImage => GetResourceString("NTModern_ChatBoxPastedImage");
 }

@@ -9242,4 +9242,92 @@ Para substituir a caixa de diálogo padrão, manipule o evento DataError.</value
     <value>Selecionar &amp;tudo</value>
     <comment>WinForms-NT: machine translation, needs review</comment>
   </data>
+  <data name="NTModern_MarkupCopyCode" xml:space="preserve">
+    <value>Copiar código</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxDefaultAccessibleText" xml:space="preserve">
+    <value>Conversa</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxMessages" xml:space="preserve">
+    <value>Mensagens</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxMessage" xml:space="preserve">
+    <value>Mensagem</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxPlaceholder" xml:space="preserve">
+    <value>Escreva uma mensagem</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxSend" xml:space="preserve">
+    <value>Enviar</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxStop" xml:space="preserve">
+    <value>Parar</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxEmpty" xml:space="preserve">
+    <value>Nenhuma mensagem ainda</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxToday" xml:space="preserve">
+    <value>Hoje</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxYesterday" xml:space="preserve">
+    <value>Ontem</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxStatusSending" xml:space="preserve">
+    <value>enviando</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxStatusSent" xml:space="preserve">
+    <value>enviada</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxStatusRead" xml:space="preserve">
+    <value>lida</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxStatusFailed" xml:space="preserve">
+    <value>não enviada</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxTypingOne" xml:space="preserve">
+    <value>{0} está digitando…</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxTypingTwo" xml:space="preserve">
+    <value>{0} e {1} estão digitando…</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxTypingMany" xml:space="preserve">
+    <value>Várias pessoas estão digitando…</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxRemoveAttachment" xml:space="preserve">
+    <value>Remover {0}</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxAttach" xml:space="preserve">
+    <value>Anexar arquivos</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxAttachDrop" xml:space="preserve">
+    <value>Solte os arquivos para anexá-los</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxAttachFilter" xml:space="preserve">
+    <value>Arquivos permitidos</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxPastedImage" xml:space="preserve">
+    <value>Imagem colada.png</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
 </root>

@@ -9242,4 +9242,92 @@
     <value>Выделить &amp;все</value>
     <comment>WinForms-NT: machine translation, needs review</comment>
   </data>
+  <data name="NTModern_MarkupCopyCode" xml:space="preserve">
+    <value>Копировать код</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxDefaultAccessibleText" xml:space="preserve">
+    <value>Беседа</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxMessages" xml:space="preserve">
+    <value>Сообщения</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxMessage" xml:space="preserve">
+    <value>Сообщение</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxPlaceholder" xml:space="preserve">
+    <value>Напишите сообщение</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxSend" xml:space="preserve">
+    <value>Отправить</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxStop" xml:space="preserve">
+    <value>Остановить</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxEmpty" xml:space="preserve">
+    <value>Сообщений пока нет</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxToday" xml:space="preserve">
+    <value>Сегодня</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxYesterday" xml:space="preserve">
+    <value>Вчера</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxStatusSending" xml:space="preserve">
+    <value>отправляется</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxStatusSent" xml:space="preserve">
+    <value>отправлено</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxStatusRead" xml:space="preserve">
+    <value>прочитано</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxStatusFailed" xml:space="preserve">
+    <value>не отправлено</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxTypingOne" xml:space="preserve">
+    <value>{0} печатает…</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxTypingTwo" xml:space="preserve">
+    <value>{0} и {1} печатают…</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxTypingMany" xml:space="preserve">
+    <value>Несколько человек печатают…</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxRemoveAttachment" xml:space="preserve">
+    <value>Удалить {0}</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxAttach" xml:space="preserve">
+    <value>Прикрепить файлы</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxAttachDrop" xml:space="preserve">
+    <value>Перетащите файлы, чтобы прикрепить их</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxAttachFilter" xml:space="preserve">
+    <value>Разрешенные файлы</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_ChatBoxPastedImage" xml:space="preserve">
+    <value>Вставленное изображение.png</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
 </root>

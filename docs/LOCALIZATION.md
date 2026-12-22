@@ -31,7 +31,7 @@ Chinese Simplified (`zh-Hans`) and Chinese Traditional (`zh-Hant`).
 | Strings | Count per language | Source |
 |---|---|---|
 | dotnet/winforms strings (exception messages, accessibility names, designer descriptions, MonthCalendar, PrintPreviewDialog, MDI window list, collection editors...) | 2,369 | the official translations of dotnet/winforms (MIT), from its xlf files at the commit of `tests/System.Windows.Forms.UpstreamTests/upstream-commit.txt`: the SR strings of System.Windows.Forms, System.Windows.Forms.Primitives and System.Windows.Forms.Design, and the form resources of PrintPreviewDialog, mdiwindowdialog, CollectionEditor and StringCollectionEditor (`tools/localization/upstream-map.txt`) |
-| WinForms-NT strings (dialogs drawn by WinForms-NT, system menu, tabbed MDI, RichTextBox toolbar, modern controls, the DataRepeater, mobile and macOS texts, platform errors, the accessibility texts of WinForms-NT: scroll bar parts, the role descriptions of TalkBack, the table position and insertion point of VoiceOver hints) | 419 | `Resources/Localization/NT.<culture>.txt`: machine translations (to review), and the translations of Wisej.NET where it has the same texts (de, es, fr, it, pt, tr: 35 modern control texts and 5 file dialog texts) |
+| WinForms-NT strings (dialogs drawn by WinForms-NT, system menu, tabbed MDI, RichTextBox toolbar, modern controls, the DataRepeater, mobile and macOS texts, platform errors, the accessibility texts of WinForms-NT: scroll bar parts, the role descriptions of TalkBack, the table position and insertion point of VoiceOver hints) | 541 | `Resources/Localization/NT.<culture>.txt`: machine translations (to review), and the translations of Wisej.NET where it has the same texts (de, es, fr, it, pt, tr: 35 modern control texts and 5 file dialog texts) |
 | not translated | about 30 | strings of dotnet/winforms without a translation there (System.Private.Windows.Core is not localized upstream) |
 
 An upstream translation is used only when its English source is exactly the English text of our SR.resx: a string that
@@ -63,7 +63,7 @@ The generated `SR.<culture>.resx` files are committed (the build does not need t
 
 Every WinForms-NT translation is marked in the generated resources: `<comment>WinForms-NT: machine translation, needs
 review</comment>` or `<comment>WinForms-NT: from Wisej.NET</comment>`. The review list is
-`src/System.Windows.Forms/Resources/Localization/NT.<culture>.txt`: 419 strings per language (the 26 accessibility texts are machine translations in their own `# source: machine` block), all machine translated
+`src/System.Windows.Forms/Resources/Localization/NT.<culture>.txt`: 541 strings per language (the 26 accessibility texts are machine translations in their own `# source: machine` block), all machine translated
 except the Wisej.NET ones (de, es, fr, it, pt-BR: 40; tr: 39). A reviewer edits the file and runs
 `import-translations.py`; reviewed lines can be moved under a `# source: reviewed` line. Points to check first:
 

@@ -322,6 +322,8 @@ The data comes from, in this order:
    | CommandPalette (a component) | the commands: `Text`, `Group`, `Shortcut`, `Enabled`, `Description`, `Listed` | open, the query, the listed results |
    | QueryBuilder | the conditions depth first: `Group`, `Index`, `Join`, `Field`, `Operator`, `Value` | the expression, the fields |
    | DropZone | the files: `Name`, `Size`, `Status`, `Message`, `Path` | the state, the accepted types and sizes |
+   | ChatBox | the messages: `Sender`, `Time`, `Text`, `Status` | the title, the input, its attachments, suggestions, who is typing, tools |
+   | MarkdownView, HtmlView | the text, a row per line | the links |
    | MediaPlayerView | `Source`, `State`, `Position`, `Duration`, `Volume`, `Muted`, `Rate`, `Captions` | the tracks, the current cues |
 
 3. **The list behind any other control with a `DataSource`** (through its `BindingContext`): one column per property.
@@ -400,6 +402,8 @@ winforms-nt mcp data type:ProductsView --limit 1
    | CommandPalette (a component) | `open`, `close`, `search` (typed), `run_command` (through the palette: `CommandExecuted`) |
    | QueryBuilder | `add_condition`, `remove_condition`, `set_condition`, `add_group`, `remove_group`, `set_logic`, `clear` |
    | DropZone | `drop_files` (through the window's drop target, as a drag of files from another application), `browse`, `upload`, `cancel_upload`, `remove_file`, `click_file`, `clear` |
+   | ChatBox | `send` (types and clicks), `attach_files` (what a drop does), `remove_attachment`, `stop`, `click_suggestion`, `click_tool`, `click_link`, `click_attachment`, `scroll_to_message` |
+   | MarkdownView, HtmlView | `click_link`, `select_text` |
    | MediaPlayerView | `open`, `play`, `pause`, `stop`, `seek`, `set_volume`, `mute`, `unmute`, `set_rate`, `select_track`, `toggle_captions` |
 
    Not covered: drag edits of the scheduler, Gantt and org chart (move, resize, reparent), MapView region clicks

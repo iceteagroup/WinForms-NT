@@ -28,9 +28,9 @@ public class ModernCategoryTests
 
     private static readonly HashSet<string> s_modern =
     [
-        "ActionCard", "ActionCardList", "ApprovalTrail", "Avatar", "AvatarGroup", "ChartView", "ChipGroup", "ChipLabel",
-        "CommandPalette", "DiffViewer", "DropZone", "EmptyState", "GanttView", "HeatmapCalendar", "KanbanBoard", "KpiPanel",
-        "MapView", "MediaPlayerView", "MeterBar", "OrgChart", "QueryBuilder", "RadialGauge", "SchedulerView", "SegmentedButton",
+        "ActionCard", "ActionCardList", "ApprovalTrail", "Avatar", "AvatarGroup", "ChartView", "ChatBox", "ChipGroup", "ChipLabel",
+        "CommandPalette", "DiffViewer", "DropZone", "EmptyState", "GanttView", "HeatmapCalendar", "HtmlView", "KanbanBoard", "KpiPanel",
+        "MapView", "MarkdownView", "MediaPlayerView", "MeterBar", "OrgChart", "QueryBuilder", "RadialGauge", "SchedulerView", "SegmentedButton",
         "Sparkline", "Stepper", "Timeline",
     ];
 

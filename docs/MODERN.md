@@ -36,12 +36,81 @@ The modern controls of Wisej.NET 4.2 (`Wisej/Wisej.Framework/Web/Controls/Modern
 | Workflow | Stepper, Timeline, ApprovalTrail, ActionCard, ActionCardList, CommandPalette, DropZone, QueryBuilder/Filtering, DiffViewer | done |
 | Planning | KanbanBoard, GanttView, SchedulerView, OrgChart, MapView | done (tiles: OSM/Azure/custom via HttpClient, off in tests) |
 | Grid columns | DataGridViewSubtitleColumn, DataGridViewChipColumn, DataGridViewAvatarColumn, DataGridViewMeterColumn, DataGridViewSparklineColumn, DataGridViewActionsColumn (DataGridViewVisualCell) | done |
+| Chat | ChatBox, MarkdownView, HtmlView: WinForms-NT additions, not in Wisej; see [below](#chatbox-markdownview-and-htmlview) | done |
 
 ## MediaPlayerView
 
 `Modern/MediaPlayerView` is not a Wisej.NET port: it is the video control of WinForms-NT's audio and video support,
 styled like the modern controls (theme palette names `MediaPlayerView.Accent`, `MediaPlayerView.AudioBack`,
 `MediaPlayerView.AudioFore`). See [MEDIA.md](MEDIA.md).
+
+## ChatBox, MarkdownView and HtmlView
+
+`MarkdownView` and `HtmlView` show formatted text; `ChatBox` shows a conversation made of it and an input. SDM
+(`System.Drawing.Markup`, IceTeaGroup.SystemDrawing-NT 4.2.1-beta.6 or later) reads, lays out and draws the text; the
+controls add selection, links, controls inside the text, scrolling, theme colors and automation. No WinForms-NT
+assembly has SDM's markup types in its API. All three are in the toolbox and the designer.
+
+```csharp
+MarkdownView notes = new() { Text = "# Order 2041\n\n- 24 x **Outback Lager**", Dock = DockStyle.Fill };
+notes.LinkClick += (s, e) => OpenLink(e);
+HtmlView invoice = new() { Html = html, StyleSheet = "h1 { font-size: 20px }", Dock = DockStyle.Fill };
+```
+
+- The text takes the font and `ForeColor` of the control. `StyleSheet` is CSS of the application on top of it.
+- The control loads and opens nothing: `ImageLoading` occurs for each image source (set `Image`, or call `SetImage`
+  later), `LinkClick` for a link.
+- `BlockTemplates` puts controls in the text: ` ```chart ` in Markdown and `<object name="chart">` in HTML become the
+  control that the function of the template `chart` returns for the block (`MarkupBlock`). It keeps its size, and takes
+  the width of the text when it is docked or anchored left and right.
+- `MarkdownView.AppendText` adds text as it arrives, from any thread. Only the end of the document is read again.
+- The user selects with the mouse and the keyboard (`IsTextSelectionEnabled`), and copies; `Select`, `SelectedText`.
+
+`ChatBox` knows nothing about where messages come from or go to: a colleague, a service, a log, a program.
+
+```csharp
+chat.User = me;
+chat.MessageSent += (s, e) => service.Post(e.Message);           // the user sent something
+
+ChatBoxMessage answer = chat.Messages.Add(anna);                  // an empty message ...
+await foreach (string text in service.ReadAsync())
+{
+    answer.AppendText(text);                                      // ... that grows, from any thread
+}
+
+chat.CanAttach = true;                                            // add button, drop and paste of files
+chat.AttachmentAdding += (s, e) => e.Cancel |= e.Attachment.Length > 25_000_000;
+
+chat.Tools.Add(new ChatBoxTool("Urgent") { Kind = ChatBoxToolKind.Toggle });
+chat.Tools.Add(new ChatBoxTool("Copy") { Placement = ChatBoxToolPlacement.Message });
+chat.PartTemplates["approval"] = part => new ApprovalCard((Order)part.Data);
+answer.Parts.Add(new ChatBoxPart("approval", order));             // a control between the texts of a message
+```
+
+- **Messages** have a sender, a time, a status and parts: text (Markdown, plain or HTML), attachments, and parts of
+  the application's own types with a control for each (`PartTemplates`; `BlockTemplates` for controls inside the text).
+  `Messages.ToJson` and `LoadJson` keep a conversation.
+- **Sending**: `MessageSending` (change it or cancel), the message in `Messages`, then `MessageSent`. Enter sends and
+  Shift+Enter starts a line (`SendOnEnter`). With `IsBusy` the send button is a stop button (`StopClick`).
+- **Tools** are buttons, toggles or menus in the header, beside the input or under each message. Toggles under messages
+  keep their state in `ChatBoxMessage.CheckedTools`.
+- **Attachments**: with `CanAttach` the message box has an add button (the file dialog), files can be dropped anywhere
+  on the control, and files and pictures pasted into the input. `AllowedExtensions` limits them. `AttachmentAdding` occurs
+  for each file and can refuse it. The files wait in `Attachments`, shown above the text with a thumbnail or their size
+  and a remove button, and go with the next message. The control uploads nothing: the application reads the content with
+  `ChatBoxAttachmentPart.OpenRead`, and sets `Progress` and `Error`, from any thread. The message cannot be sent while a
+  file is loading or has an error. `FromFile` and `FromBytes` make attachments in code.
+- **Suggestions** and `TypingUsers` are collections.
+- **Scrolling**: the list follows its end until the user scrolls up. `LoadOlder` occurs at the first message;
+  `Messages.InsertOlder` adds above it and the view stays where it is.
+- **Regions**: `Header`, `InputArea` and `EmptyView` take a control that replaces the whole region, `IsReadOnly` removes the
+  input, and `Send(text)` sends from a replaced one.
+- **Colors**: palette names `ChatBox.*` and `Markdown.*`; a theme without them gets the default colors.
+
+Messages out of view are laid out and not drawn. Code is shown without syntax colors.
+
+![ChatBox, light](images/modern/chatbox-light.png)
+![ChatBox, dark](images/modern/chatbox-dark.png)
 
 ## DataGridView columns
 

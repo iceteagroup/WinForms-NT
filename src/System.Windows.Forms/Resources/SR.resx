@@ -8882,4 +8882,70 @@ To replace this default dialog please handle the DataError event.</value>
   <data name="NTEditMenuSelectAll" xml:space="preserve">
     <value>Select &amp;All</value>
   </data>
+  <data name="NTModern_MarkupCopyCode" xml:space="preserve">
+    <value>Copy code</value>
+  </data>
+  <data name="NTModern_ChatBoxDefaultAccessibleText" xml:space="preserve">
+    <value>Conversation</value>
+  </data>
+  <data name="NTModern_ChatBoxMessages" xml:space="preserve">
+    <value>Messages</value>
+  </data>
+  <data name="NTModern_ChatBoxMessage" xml:space="preserve">
+    <value>Message</value>
+  </data>
+  <data name="NTModern_ChatBoxPlaceholder" xml:space="preserve">
+    <value>Write a message</value>
+  </data>
+  <data name="NTModern_ChatBoxSend" xml:space="preserve">
+    <value>Send</value>
+  </data>
+  <data name="NTModern_ChatBoxStop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="NTModern_ChatBoxEmpty" xml:space="preserve">
+    <value>No messages yet</value>
+  </data>
+  <data name="NTModern_ChatBoxToday" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="NTModern_ChatBoxYesterday" xml:space="preserve">
+    <value>Yesterday</value>
+  </data>
+  <data name="NTModern_ChatBoxStatusSending" xml:space="preserve">
+    <value>sending</value>
+  </data>
+  <data name="NTModern_ChatBoxStatusSent" xml:space="preserve">
+    <value>sent</value>
+  </data>
+  <data name="NTModern_ChatBoxStatusRead" xml:space="preserve">
+    <value>read</value>
+  </data>
+  <data name="NTModern_ChatBoxStatusFailed" xml:space="preserve">
+    <value>not sent</value>
+  </data>
+  <data name="NTModern_ChatBoxTypingOne" xml:space="preserve">
+    <value>{0} is typing…</value>
+  </data>
+  <data name="NTModern_ChatBoxTypingTwo" xml:space="preserve">
+    <value>{0} and {1} are typing…</value>
+  </data>
+  <data name="NTModern_ChatBoxTypingMany" xml:space="preserve">
+    <value>Several people are typing…</value>
+  </data>
+  <data name="NTModern_ChatBoxRemoveAttachment" xml:space="preserve">
+    <value>Remove {0}</value>
+  </data>
+  <data name="NTModern_ChatBoxAttach" xml:space="preserve">
+    <value>Attach files</value>
+  </data>
+  <data name="NTModern_ChatBoxAttachDrop" xml:space="preserve">
+    <value>Drop files to attach them</value>
+  </data>
+  <data name="NTModern_ChatBoxAttachFilter" xml:space="preserve">
+    <value>Allowed files</value>
+  </data>
+  <data name="NTModern_ChatBoxPastedImage" xml:space="preserve">
+    <value>Pasted image.png</value>
+  </data>
 </root>

@@ -2,7 +2,7 @@
 
 `DataRepeater` displays data in a customizable list format: the controls placed on its **item template** are repeated
 for each record of a data source, in a scrolling list of items. It is the `Wisej.Web.DataRepeater` of Wisej.NET
-(`Wisej/Wisej.Framework/Web/Controls/DataRepeater` in iceteagrouplab/Wisej.NET; the control Visual Basic Power Packs
+(`Wisej/Wisej.Framework/Web/Controls/DataRepeater` in iceteagroup/Wisej.NET; the control Visual Basic Power Packs
 introduced) rebuilt for WinForms-NT, in System.Windows.Forms (namespace `System.Windows.Forms`, sources in
 `src/System.Windows.Forms/Controls/DataRepeater`). Its designers are built into the
 [WinForms-NT designer](https://github.com/iceteagroup/WinForms-NT-Designer) ([DESIGNER.md](DESIGNER.md)).

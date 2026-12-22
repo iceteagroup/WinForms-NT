@@ -34,6 +34,9 @@ public abstract partial class ReactorComponent
     /// <summary>A node for a new <see cref="global::System.Windows.Forms.ChartView"/>.</summary>
     public static Node<global::System.Windows.Forms.ChartView> ChartView() => new();
 
+    /// <summary>A node for a new <see cref="global::System.Windows.Forms.ChatBox"/>.</summary>
+    public static Node<global::System.Windows.Forms.ChatBox> ChatBox() => new();
+
     /// <summary>A node for a new <see cref="global::System.Windows.Forms.CheckBox"/>.</summary>
     public static Node<global::System.Windows.Forms.CheckBox> CheckBox() => new();
 
@@ -103,6 +106,9 @@ public abstract partial class ReactorComponent
     /// <summary>A node for a new <see cref="global::System.Windows.Forms.HeatmapCalendar"/>.</summary>
     public static Node<global::System.Windows.Forms.HeatmapCalendar> HeatmapCalendar() => new();
 
+    /// <summary>A node for a new <see cref="global::System.Windows.Forms.HtmlView"/>.</summary>
+    public static Node<global::System.Windows.Forms.HtmlView> HtmlView() => new();
+
     /// <summary>A node for a new <see cref="global::System.Windows.Forms.KanbanBoard"/>.</summary>
     public static Node<global::System.Windows.Forms.KanbanBoard> KanbanBoard() => new();
 
@@ -123,6 +129,9 @@ public abstract partial class ReactorComponent
 
     /// <summary>A node for a new <see cref="global::System.Windows.Forms.MapView"/>.</summary>
     public static Node<global::System.Windows.Forms.MapView> MapView() => new();
+
+    /// <summary>A node for a new <see cref="global::System.Windows.Forms.MarkdownView"/>.</summary>
+    public static Node<global::System.Windows.Forms.MarkdownView> MarkdownView() => new();
 
     /// <summary>A node for a new <see cref="global::System.Windows.Forms.MaskedTextBox"/>.</summary>
     public static Node<global::System.Windows.Forms.MaskedTextBox> MaskedTextBox() => new();

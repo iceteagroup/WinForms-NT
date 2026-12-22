@@ -15,6 +15,7 @@
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageTags>winforms-nt;winforms;mvu;reactive;components</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>winforms-nt-logo.png</PackageIcon>
   </PropertyGroup>
 
   <ItemGroup>
@@ -57,6 +58,7 @@
 
   <ItemGroup>
     <None Include="README.md" Pack="true" PackagePath="/" />
+    <None Include="../../../packaging/images/winforms-nt-logo.png" Pack="true" PackagePath="/" />
   </ItemGroup>
 
 </Project>

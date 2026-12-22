@@ -20,8 +20,8 @@ The same application, one code base, on every platform: the Northwind dashboard 
 
 - **Your code, unchanged in most cases:** forms, controls, layout, data binding, the designer's InitializeComponent,
   dialogs, menus, printing.
-- **Native windows on each platform:** Win32 on Windows, AppKit on macOS, X11 on Linux (SDL3 on Wayland-only
-  sessions), Android and iOS/iPadOS apps, and a page in the browser.
+- **Native windows on each platform:** Win32 on Windows, AppKit on macOS, Wayland and X11 on
+  Linux, Android and iOS/iPadOS apps, and a page in the browser.
 - **Modern look:** themes (Windows 11, macOS, GNOME, Material, iOS, Bootstrap, React, classic, light and dark), HiDPI,
   touch with fling scrolling, right to left, accessibility.
 - **Beyond the classic controls:** RichTextBox with RTF and HTML, WebBrowser on the system web engine (WebView2,
@@ -65,19 +65,19 @@ static class Program
 ```
 
 dotnet run opens the same window on Windows, macOS and Linux: one build, the platform is chosen at run time
-(WINFORMS\_NT\_PLATFORM=Win32, Mac, X11, Sdl or Headless, in any case, overrides it; an application missing its
+(WINFORMS\_NT\_PLATFORM=Win32, Mac, Wayland, X11, Sdl, Remote or Headless, in any case, overrides it; an application missing its
 backend DLL fails with the name of the DLL to ship instead of running without windows). The package adds the global usings
 System.Drawing and System.Windows.Forms and generates ApplicationConfiguration, as Microsoft's Windows Forms SDK does.
 
 - **Android, iOS:** net10.0-android or net10.0-ios with OutputType Exe (or &lt;TargetFrameworks&gt;net10.0;net10.0-android&lt;/TargetFrameworks&gt;),
   with an activity derived from WinFormsActivity (iOS: WinFormsApplicationDelegate) that returns the main form.
 - **Browser:** use the package as the project's MSBuild SDK, which makes the page: &lt;Project
-  Sdk="IceTeaGroup.WinForms-NT/1.0.0-preview.2"&gt; (or Sdk="IceTeaGroup.WinForms-NT" and { "msbuild-sdks": { "IceTeaGroup.WinForms-NT": "1.0.0-preview.2" } }
+  Sdk="IceTeaGroup.WinForms-NT/1.0.0-preview.21"&gt; (or Sdk="IceTeaGroup.WinForms-NT" and { "msbuild-sdks": { "IceTeaGroup.WinForms-NT": "1.0.0-preview.21" } }
   in global.json) with &lt;RuntimeIdentifier&gt;browser-wasm&lt;/RuntimeIdentifier&gt;; dotnet publish -c Release writes
   the page to bin/Release/net10.0/publish/wwwroot. The same Main runs in Chrome and Edge; await
   Application.RunAsync(new Form1()) in an async Task Main runs in every browser. Needs the wasm-tools workload.
 
-**Or as the project SDK** for any project: &lt;Project Sdk="IceTeaGroup.WinForms-NT/1.0.0-preview.2"&gt; and no PackageReference
+**Or as the project SDK** for any project: &lt;Project Sdk="IceTeaGroup.WinForms-NT/1.0.0-preview.21"&gt; and no PackageReference
 (WinExe becomes Exe on Android and iOS by itself).
 
 ## Platforms
@@ -86,7 +86,7 @@ System.Drawing and System.Windows.Forms and generates ApplicationConfiguration, 
 |---|---|---|
 | Windows | net10.0 | Win32 windows |
 | macOS | net10.0 | AppKit windows |
-| Linux | net10.0 | X11 (also under XWayland); SDL3 on Wayland-only sessions. WebBrowser needs WebKitGTK 6.0 |
+| Linux | net10.0 | Wayland on Wayland sessions, X11 on X sessions (also under XWayland); SDL3 is the fallback. WebBrowser needs WebKitGTK 6.0 |
 | Android | net10.0-android | derive the activity from WinFormsActivity |
 | iOS, iPadOS | net10.0-ios | derive the application delegate from WinFormsApplicationDelegate |
 | Browser | net10.0 and &lt;RuntimeIdentifier&gt;browser-wasm&lt;/RuntimeIdentifier&gt; | the wasm-tools workload; the main form is the page |

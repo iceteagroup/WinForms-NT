@@ -4,7 +4,7 @@
 
 Windows Forms for Windows, macOS, Linux, Android, iOS and the browser (WebAssembly): the Windows Forms controls and
 API, rewritten without any native operating system call or window message. Everything is C#; all drawing is done by
-[System.Drawing.Managed](https://github.com/iceteagrouplab/System.Drawing.Managed) (SDM).
+[System.Drawing.Managed](https://github.com/iceteagroup/System.Drawing.Managed) (SDM).
 
 - **Target framework:** .NET, the plain netX.0 target framework (not netX.0-windows).
 - **API:** source compatible with the System.Windows.Forms API of .NET. Members that only make sense with native
@@ -98,19 +98,19 @@ ApplicationHighDpiMode, ApplicationDefaultFont, ApplicationVisualStyles and Appl
   net10.0-android. On the phone the main form comes from an activity derived from WinFormsActivity (iOS: an application delegate derived
   from WinFormsApplicationDelegate) instead of Main ([docs/MOBILE-NATIVE.md](docs/MOBILE-NATIVE.md)).
 - **Browser:** the package is also an MSBuild project SDK, which makes the page for you: &lt;Project
-  Sdk="IceTeaGroup.WinForms-NT/1.0.0-preview.2"&gt; (or Sdk="IceTeaGroup.WinForms-NT" with the version in global.json "msbuild-sdks"), add
+  Sdk="IceTeaGroup.WinForms-NT/1.0.0-preview.21"&gt; (or Sdk="IceTeaGroup.WinForms-NT" with the version in global.json "msbuild-sdks"), add
   &lt;RuntimeIdentifier&gt;browser-wasm&lt;/RuntimeIdentifier&gt; and run dotnet publish -c Release:
   bin/Release/net10.0/publish/wwwroot is the page, for any static web server. The same Program.cs runs in Chrome
   and Edge; an async Task Main with await Application.RunAsync(new Form1()) runs in every browser. Needs the
   wasm-tools workload ([docs/WASM.md](docs/WASM.md)).
 - **Linux web views:** WebBrowser and WebView2 need WebKitGTK 6.0 on X11 (Ubuntu, Debian:
   sudo apt install libwebkitgtk-6.0-4, not installed by default on Ubuntu 24.04; Fedora: webkitgtk6.0; Arch:
-  webkitgtk-6.0) or WPE WebKit 2.0 (WINFORMS\_NT\_WEBVIEW=wpe, and on Wayland: libwpewebkit-2.0-1,
+  webkitgtk-6.0) or WPE WebKit 2.0 (WINFORMSNT\_WEBVIEW=WPE, and on Wayland: libwpewebkit-2.0-1,
   libwpebackend-fdo-1.0-1). Without them the rest of the application runs; EnsureCoreWebView2Async throws
   WebView2RuntimeNotFoundException naming the missing library and the standard error says how to install it
   ([docs/WEBBROWSER.md](docs/WEBBROWSER.md)).
 
-The project SDK works for desktop and mobile projects too (&lt;Project Sdk="IceTeaGroup.WinForms-NT/1.0.0-preview.2"&gt;, no
+The project SDK works for desktop and mobile projects too (&lt;Project Sdk="IceTeaGroup.WinForms-NT/1.0.0-preview.21"&gt;, no
 PackageReference; WinExe becomes Exe on Android and iOS by itself). Details:
 [docs/PACKAGING.md](docs/PACKAGING.md).
 
@@ -166,7 +166,7 @@ new TableLayoutPanel()
 | samples/WebView2Demo | The WebView2 control used as with Microsoft's package (messages, host objects, capture) |
 | tools/winforms-nt, tools/binary-compat, tests/binary-compat | winforms-nt, the runner of compiled Windows Forms applications (the .NET tool package IceTeaGroup.WinForms-NT.Runner, built by tools/pack-runner.sh): the launcher, the facade generator and API diff tool, the compat directory, and the sample applications with their scripted runs. Outside WinFormsNT.slnx (they need Microsoft's reference assemblies, downloaded by tools/binary-compat/fetch-refpacks.sh). User guide: [docs/RUNNER.md](docs/RUNNER.md); design: [docs/BINARY-COMPAT.md](docs/BINARY-COMPAT.md) |
 | tools/winforms-nt/Serve, tests/remote | winforms-nt serve, the broker of the remote backend (the page, one process per browser on a Unix domain socket, sessions that survive a lost connection, the token, TLS, limits), and its end-to-end tests (AllControls, drops, web views, keys, an unmodified Windows build; Playwright): [docs/REMOTE.md](docs/REMOTE.md) |
-| mcp, tests/mcp | The MCP agent inside WinForms-NT and its protocol: an AI agent (or winforms-nt mcp on the command line) sees and drives running applications on every backend, headless included: windows, control trees, properties, screenshots, mouse and keyboard, dialogs, exceptions, scripts. Design and use: [docs/MCP.md](docs/MCP.md) |
+| src/System.Windows.Forms.Mcp, tests/mcp | The MCP agent inside WinForms-NT and its protocol: an AI agent (or winforms-nt mcp on the command line) sees and drives running applications on every backend, headless included: windows, control trees, properties, screenshots, mouse and keyboard, dialogs, exceptions, scripts. Design and use: [docs/MCP.md](docs/MCP.md) |
 | tools | Porting tools (see [docs/PORTING.md](docs/PORTING.md)); tools/ios: the iOS simulator smoke run of CI; tools/markup-gen.sh: regenerates the generated fluent markup methods ([docs/MARKUP.md](docs/MARKUP.md)) |
 
 ## In the browser (WebAssembly)
@@ -220,7 +220,7 @@ Solutions:
   restores only the projects of the open solution (otherwise NU1105).
 
 **All controls.** samples/AllControls puts every public control and component of WinForms-NT in one window
-(Win32, macOS, X11, SDL3 and headless): a TabControl of 17 pages, each built on its first selection, with seeded data
+(Win32, macOS, X11, SDL3 and headless): a TabControl of 18 pages, each built on its first selection, with seeded data
 sets (10,000 bound orders and a million virtual rows in DataGridView, 100,000 virtual ListView items, thousands of tree
 nodes, AutoComplete entries, cards, tasks and appointments) and dynamic actions everywhere (add, remove, move, edit,
 filter, sort, undo, live timers), a theme switcher, a right-to-left toggle, a command palette (Ctrl+K) and a status
@@ -295,7 +295,7 @@ ported and [docs/LOCALIZATION.md](docs/LOCALIZATION.md) for the languages and ho
 
 | Project | What it is | Website | Source |
 |---|---|---|---|
-| SystemDrawing-NT | System.Drawing, fully managed: the drawing engine under the other three | [system-drawing.org](https://system-drawing.org) | [iceteagrouplab/System.Drawing.Managed](https://github.com/iceteagrouplab/System.Drawing.Managed) |
+| SystemDrawing-NT | System.Drawing, fully managed: the drawing engine under the other three | [systemdrawing-nt.org](https://systemdrawing-nt.org) | [iceteagroup/System.Drawing.Managed](https://github.com/iceteagroup/System.Drawing.Managed) |
 | **WinForms-NT** (this repository) | Windows Forms on every platform | [winforms-nt.org](https://winforms-nt.org) | [iceteagroup/WinForms-NT](https://github.com/iceteagroup/WinForms-NT) |
 | WPF-NT | WPF on every platform | [wpf-nt.org](https://wpf-nt.org) | [iceteagroup/WPF-NT](https://github.com/iceteagroup/WPF-NT) |
 | MAUI-NT | .NET MAUI on every platform, every control drawn | [maui-nt.org](https://maui-nt.org) | [iceteagroup/MAUI-NT](https://github.com/iceteagroup/MAUI-NT) |

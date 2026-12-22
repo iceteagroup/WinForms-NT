@@ -19,7 +19,7 @@ is never in your app: the system downloads it and shares it between apps.
 ## Install
 
 ```shell
-dotnet add package IceTeaGroup.WinForms-NT.AI
+dotnet add package IceTeaGroup.WinForms-NT.AI --prerelease
 ```
 
 Use the same version as your `IceTeaGroup.WinForms-NT` package. On Android the application needs

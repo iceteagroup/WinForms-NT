@@ -31,6 +31,51 @@ partial class Dialog1
     /// </summary>
     private void InitializeComponent()
     {
+#if (modernCode)
+        okButton = new();
+        cancelButton = new();
+        SuspendLayout();
+        //
+        // okButton
+        //
+        okButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
+        okButton.DialogResult = DialogResult.OK;
+        okButton.Location = new(212, 126);
+        okButton.Name = "okButton";
+        okButton.Size = new(90, 30);
+        okButton.TabIndex = 0;
+        okButton.Text = "OK";
+        okButton.UseVisualStyleBackColor = true;
+        //
+        // cancelButton
+        //
+        cancelButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
+        cancelButton.DialogResult = DialogResult.Cancel;
+        cancelButton.Location = new(308, 126);
+        cancelButton.Name = "cancelButton";
+        cancelButton.Size = new(90, 30);
+        cancelButton.TabIndex = 1;
+        cancelButton.Text = "Cancel";
+        cancelButton.UseVisualStyleBackColor = true;
+        //
+        // Dialog1
+        //
+        AcceptButton = okButton;
+        AutoScaleDimensions = new(7F, 15F);
+        AutoScaleMode = AutoScaleMode.Font;
+        CancelButton = cancelButton;
+        ClientSize = new(410, 168);
+        Controls.Add(cancelButton);
+        Controls.Add(okButton);
+        FormBorderStyle = FormBorderStyle.FixedDialog;
+        MaximizeBox = false;
+        MinimizeBox = false;
+        Name = "Dialog1";
+        ShowInTaskbar = false;
+        StartPosition = FormStartPosition.CenterParent;
+        Text = "Dialog1";
+        ResumeLayout(false);
+#else
         okButton = new Button();
         cancelButton = new Button();
         SuspendLayout();
@@ -74,6 +119,7 @@ partial class Dialog1
         StartPosition = FormStartPosition.CenterParent;
         Text = "Dialog1";
         ResumeLayout(false);
+#endif
     }
 
     #endregion

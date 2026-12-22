@@ -6,6 +6,7 @@
     { "id": "theme", "isVisible": true },
     { "id": "mcp", "isVisible": true },
     { "id": "ui", "isVisible": true },
+    { "id": "code", "isVisible": true },
     { "id": "reference", "isVisible": true },
     { "id": "android", "isVisible": true },
     { "id": "ios", "isVisible": true },

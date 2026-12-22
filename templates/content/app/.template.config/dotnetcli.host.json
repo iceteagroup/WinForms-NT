@@ -5,6 +5,7 @@
     "theme": { "longName": "theme", "shortName": "" },
     "mcp": { "longName": "mcp", "shortName": "" },
     "ui": { "longName": "ui", "shortName": "" },
+    "code": { "longName": "code", "shortName": "" },
     "reference": { "longName": "reference", "shortName": "" },
     "NtVersion": { "longName": "nt-version", "shortName": "" },
     "android": { "longName": "android", "shortName": "" },

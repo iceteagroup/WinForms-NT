@@ -4,7 +4,7 @@
 # Packs IceTeaGroup.WinForms-NT.Templates, installs it into a private template hive and checks every template the way a user
 # would get it: dotnet new, build, and run (templates/README.md).
 #
-#   app        default, --theme each built-in, --ui markup, --reference sdk, --mcp always|off, --browser (publish),
+#   app        default, --theme each built-in, --ui markup, --reference sdk, --mcp always|off, --code classic, --browser (publish),
 #              --android/--ios (generated only: those builds need the workloads; --mobile builds them)
 #   lib, controllib, test (dotnet test against a generated app, so the UI test drives a real MainForm)
 #   items      every item template added to one app, which must build
@@ -91,6 +91,7 @@ app HelloSdk --reference sdk
 app AppMarkup --ui markup --theme bootstrap
 app AppMcpAlways --mcp always --theme dark
 app AppMcpOff --mcp off --nt-version float
+app AppClassicCode --code classic
 if [ $QUICK = 0 ]; then
   for theme in windows11 macos gnome android ios react classic light; do app "AppTheme_$theme" --theme "$theme"; done
   check AppBrowser bash -c "cd '$WORK' && dotnet new winforms-nt -o AppBrowser -n AppBrowser --browser --no-restore --debug:custom-hive '$HIVE' && dotnet build AppBrowser/AppBrowser/AppBrowser.csproj -nologo -v q -warnaserror && dotnet publish AppBrowser/AppBrowser.Browser -c Release -nologo -v q && test -f AppBrowser/AppBrowser.Browser/bin/Release/net10.0/browser-wasm/publish/wwwroot/index.html -o -f AppBrowser/AppBrowser.Browser/bin/Release/net10.0/publish/wwwroot/index.html"
@@ -130,6 +131,8 @@ check Items bash -c "cd '$WORK' && dotnet new winforms-nt -o ItemsApp -n ItemsAp
   && for t in form dialog usercontrol component markupform theme pdfform; do dotnet new winforms-nt-\$t --debug:custom-hive '$HIVE' || exit 1; done \
   && if [ $PDF_BUILD = 0 ]; then test -f PdfViewerForm1.cs && mv PdfViewerForm1.cs PdfViewerForm1.cs.skipped; fi \
   && dotnet new winforms-nt-form -n CustomerForm --debug:custom-hive '$HIVE' \
+  && dotnet new winforms-nt-dialog -n ClassicDialog --code classic --debug:custom-hive '$HIVE' \
+  && grep -q 'okButton = new();' Dialog1.Designer.cs && grep -q 'okButton = new Button();' ClassicDialog.Designer.cs \
   && grep -q 'namespace ItemsApp;' CustomerForm.cs && test -f Themes/Theme1.json && grep -q IceTeaGroup.WinForms-NT.PdfViewer ItemsApp.csproj \
   && dotnet build -nologo -v q -warnaserror"
 

@@ -28,9 +28,15 @@ partial class UserControl1
     /// </summary>
     private void InitializeComponent()
     {
+#if (modernCode)
+        components = new System.ComponentModel.Container();
+        AutoScaleMode = AutoScaleMode.Font;
+        Size = new(320, 240);
+#else
         components = new System.ComponentModel.Container();
         AutoScaleMode = AutoScaleMode.Font;
         Size = new Size(320, 240);
+#endif
     }
 
     #endregion

@@ -31,10 +31,17 @@ partial class Form1
     /// </summary>
     private void InitializeComponent()
     {
+#if (modernCode)
+        components = new System.ComponentModel.Container();
+        AutoScaleMode = AutoScaleMode.Font;
+        ClientSize = new(800, 450);
+        Text = "Form1";
+#else
         components = new System.ComponentModel.Container();
         AutoScaleMode = AutoScaleMode.Font;
         ClientSize = new Size(800, 450);
         Text = "Form1";
+#endif
     }
 
     #endregion

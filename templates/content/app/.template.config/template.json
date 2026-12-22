@@ -125,6 +125,23 @@
       "defaultValue": "designer",
       "displayName": "Main form"
     },
+    "code": {
+      "type": "parameter",
+      "description": "With --ui designer, how the designer file's InitializeComponent is written: 'modern' with target-typed new() (okButton = new();, Location = new(12, 12)), 'classic' with the type after every new, as Visual Studio writes it. The WinForms NT designer reads both.",
+      "datatype": "choice",
+      "choices": [
+        {
+          "choice": "modern",
+          "description": "Target-typed new(): okButton = new();"
+        },
+        {
+          "choice": "classic",
+          "description": "The type after every new: okButton = new Button();"
+        }
+      ],
+      "defaultValue": "modern",
+      "displayName": "Designer code"
+    },
     "reference": {
       "type": "parameter",
       "description": "How the project gets WinForms-NT.",
@@ -263,6 +280,10 @@
     "HostIdentifier": {
       "type": "bind",
       "binding": "HostIdentifier"
+    },
+    "modernCode": {
+      "type": "computed",
+      "value": "(code == \"modern\")"
     }
   },
   "sources": [

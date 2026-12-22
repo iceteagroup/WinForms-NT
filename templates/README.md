@@ -45,13 +45,14 @@ dotnet new winforms-nt -n MyApp --android --ios --reference sdk
 |---|---|---|
 | `--theme` | `default` (the platform theme), or a built-in theme such as `windows11`, `macos`, `gnome`, `bootstrap`, `dark` | `default` |
 | `--ui` | `designer` (Form + .Designer.cs + .resx, editable in the designer) or `markup` (fluent C# markup, no designer file) | `designer` |
+| `--code` | how the designer file's InitializeComponent is written: `modern` (target-typed `new()`: `okButton = new();`, `Location = new(12, 12)`) or `classic` (the type after every `new`, as Visual Studio writes it: `new Button()`, `new Point(12, 12)`). The WinForms NT designer reads both | `modern` |
 | `--mcp` | `debug` calls `Application.EnableMcp()` in Debug builds only, `always` in every build, `off` never | `debug` |
 | `--android`, `--ios`, `--browser` | add the platform head (Android and iOS are target frameworks of the app; browser is a separate WebAssembly project) | off |
 | `--reference` | `package` (a PackageReference to the WinForms NT package) or `sdk` (an MSBuild project SDK `IceTeaGroup.WinForms-NT/<version>`) | `package` |
 | `--nt-version` | the NT package version, or `float` for the newest prerelease (`*-*`) | the version this pack was built with |
 | `--no-restore` | skip the restore after creating | off |
 
-Library and test templates take `--reference`, `--nt-version` and `--no-restore`. The test template also takes `--app <path to .csproj>` to reference the app under test.
+Library and test templates take `--reference`, `--nt-version` and `--no-restore`; the control library also takes `--code`. The form, dialog and user control item templates take `--code` too (`dotnet new winforms-nt-form -n CustomerForm --code classic`). An IDE dialog that shows no template options (an Add New Item dialog may not) creates the default, `modern`; the component template has no code that `--code` changes. The Visual Basic templates are unchanged. The test template also takes `--app <path to .csproj>` to reference the app under test.
 
 Every app includes `Properties/launchSettings.json` with profiles for the normal run, headless with MCP on, remote (browser) and MCP on, using `WINFORMS_NT_PLATFORM`, `WINFORMS_NT_MCP`, `WINFORMS_NT_REMOTE`. It also includes `.mcp.json` so AI agents can drive the running app, and `global.json` pinning the .NET SDK.
 

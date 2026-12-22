@@ -8,6 +8,10 @@
       "isVisible": true
     },
     {
+      "id": "code",
+      "isVisible": true
+    },
+    {
       "id": "NtVersion",
       "isVisible": false
     }

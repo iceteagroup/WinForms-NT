@@ -8,6 +8,10 @@
       "longName": "reference",
       "shortName": ""
     },
+    "code": {
+      "longName": "code",
+      "shortName": ""
+    },
     "NtVersion": {
       "longName": "nt-version",
       "shortName": ""

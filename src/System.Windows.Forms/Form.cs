@@ -3047,6 +3047,14 @@ public partial class Form : ContainerControl
         if (IsMdiChild)
         {
             UpdateFocusedControl();
+
+            // NT: the containers in the child kept their active controls too (dotnet/winforms#2799).
+            ContainerControl container = this;
+            while (container.ActiveControl is ContainerControl { ActiveControl: not null } inner && inner != container)
+            {
+                inner.UpdateFocusedControl();
+                container = inner;
+            }
         }
     }
 

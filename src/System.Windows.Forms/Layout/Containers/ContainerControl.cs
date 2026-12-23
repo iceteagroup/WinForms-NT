@@ -384,7 +384,7 @@ public partial class ContainerControl : ScrollableControl, IContainerControl
             containerControl = parent.GetContainerControl() as ContainerControl;
             if (containerControl is not null)
             {
-                updateContainerActiveControl = (containerControl.ActiveControl != this);
+                updateContainerActiveControl = containerControl.ActiveControl != this || NTIsInInactiveMdiChild(containerControl);
             }
         }
 
@@ -1443,6 +1443,41 @@ public partial class ContainerControl : ScrollableControl, IContainerControl
     }
 
     /// <summary>
+    ///  Whether <paramref name="container"/> is, or is in, an MDI child that is not the active control of its parent. The
+    ///  child keeps its own chain of active controls, so the chain is complete up to the child but not above it.
+    /// </summary>
+    private static bool NTIsInInactiveMdiChild(ContainerControl container)
+    {
+        for (Control? control = container; control is not null; control = control.ParentInternal)
+        {
+            if (control.ParentInternal is MdiClient client)
+            {
+                return client.ParentInternal?.GetContainerControl() is ContainerControl parent && parent.ActiveControl != control;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    ///  Whether the focus leaves the MDI child that <paramref name="container"/> is, or is in. The child keeps its chain
+    ///  of active controls, also the part in split containers and user controls: the same control gets the focus back
+    ///  when the child is activated again (dotnet/winforms#2799).
+    /// </summary>
+    private bool NTIsInLeftMdiChild(ContainerControl container)
+    {
+        for (Control? control = container; control is not null && control != this; control = control.ParentInternal)
+        {
+            if (control.ParentInternal is MdiClient)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
     ///  Updates the focusedControl variable by walking towards the activeControl variable, firing
     ///  enter and leave events and validation as necessary.
     /// </summary>
@@ -1509,7 +1544,7 @@ public partial class ContainerControl : ScrollableControl, IContainerControl
                     if (innerMostFCC != this)
                     {
                         innerMostFCC._focusedControl = null;
-                        if (innerMostFCC.ParentInternal is not (not null and MdiClient))
+                        if (!NTIsInLeftMdiChild(innerMostFCC))
                         {
                             // Don't reset the active control of a MDIChild that loses the focus
                             innerMostFCC._activeControl = null;
@@ -1527,7 +1562,10 @@ public partial class ContainerControl : ScrollableControl, IContainerControl
                         if (containerControl is not null && containerControl != this)
                         {
                             containerControl._focusedControl = null;
-                            containerControl._activeControl = null;
+                            if (!NTIsInLeftMdiChild(containerControl))
+                            {
+                                containerControl._activeControl = null;
+                            }
                         }
                     }
                 }

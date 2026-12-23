@@ -892,4 +892,44 @@ public class ToolStripTests : HeadlessTest
             DoEvents();
         }
     }
+
+    private sealed class BoxWithNewMenus : TextBox
+    {
+        public int MenusCreated { get; private set; }
+
+        [System.Diagnostics.CodeAnalysis.AllowNull]
+        public override ContextMenuStrip ContextMenuStrip
+        {
+            get
+            {
+                MenusCreated++;
+                ContextMenuStrip menu = new();
+                menu.Items.Add("Item");
+                return menu;
+            }
+            set => base.ContextMenuStrip = value;
+        }
+    }
+
+    [Fact]
+    public void Shortcut_WithContextMenuStripCreatedOnRead_IsSearchedInAllToolStrips()
+    {
+        int clicks = 0;
+        using Form form = new();
+        MenuStrip menuStrip = new();
+        ToolStripMenuItem item = new("Run", null, (_, _) => clicks++, Keys.Control | Keys.F9);
+        menuStrip.Items.Add(new ToolStripMenuItem("File", null, item));
+        BoxWithNewMenus box = new();
+        form.Controls.Add(menuStrip);
+        form.Controls.Add(box);
+        form.Show();
+        box.Focus();
+        DoEvents();
+
+        // "Collection was modified": the new menus registered themselves during the search.
+        WindowOf(form).KeyPress(Keys.Control | Keys.F9);
+        DoEvents();
+
+        Assert.Equal(1, clicks);
+    }
 }

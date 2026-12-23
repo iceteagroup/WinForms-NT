@@ -75,6 +75,12 @@ public sealed class GStreamerFactAttribute : FactAttribute
     }
 }
 
+/// <summary>A <see cref="GStreamerFactAttribute"/> with data.</summary>
+public sealed class GStreamerTheoryAttribute : TheoryAttribute
+{
+    public GStreamerTheoryAttribute() => Skip = new GStreamerFactAttribute().Skip;
+}
+
 /// <summary>A test that decodes real media with AVFoundation (macOS; CI macos-latest).</summary>
 public sealed class MacFactAttribute : FactAttribute
 {
@@ -222,6 +228,33 @@ public class MediaBackendTests : HeadlessTest
         WaitFor(() => player.CurrentCaptions.Count == 1 && player.CurrentCaptions[0].Text == "First caption", 15000);
         Assert.True(player.CurrentCaptions[0].Runs[1].Italic);
         form.Close();
+    }
+
+    /// <summary>
+    ///  Selecting a caption track of a playing clip, then seeking and changing the speed at once: GStreamer 1.28 froze
+    ///  the UI thread in the seek that follows the selection.
+    /// </summary>
+    [GStreamerTheory]
+    [InlineData("bars-subtitles.mkv")]
+    [InlineData("tone-subtitles.mka")]
+    public void GStreamer_EmbeddedSubtitles_SelectedWhilePlaying(string clip)
+    {
+        using MediaPlayer player = new() { Backend = new System.Windows.Forms.Platform.Linux.GStreamerMediaPlayback() };
+        player.Open(Clip(clip));
+        WaitFor(() => player.State != MediaPlayerState.Opening, 15000);
+        Assert.True(player.LastError is null, player.LastError?.Message);
+        WaitFor(() => player.Captions.Count == 2, 5000);
+        player.Play();
+        WaitFor(() => player.Position > TimeSpan.FromSeconds(0.3), 15000);
+
+        player.Captions[1].IsSelected = true;
+        WaitFor(() => player.CurrentCaptions.Count == 1 && player.CurrentCaptions[0].Text == "Zweiter Untertitel", 15000);
+
+        player.Captions[0].IsSelected = true;
+        player.Position = TimeSpan.FromSeconds(0.1);
+        player.SpeedRatio = 0.5;
+        WaitFor(() => player.CurrentCaptions.Count == 1 && player.CurrentCaptions[0].Text == "First caption", 15000);
+        Assert.Equal(MediaPlayerState.Playing, player.State);
     }
 
     [GStreamerFact]

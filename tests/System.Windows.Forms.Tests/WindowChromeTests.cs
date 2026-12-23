@@ -883,8 +883,10 @@ public class WindowChromeTests : HeadlessTest
         Assert.Equal(form.ClientSize, logical.Size);
         int borderWidth = NTFormChrome.GetBorderWidth(form);
         int stroke = borderWidth > 0 ? Math.Max(1, (int)Math.Floor(borderWidth * scale + 0.25f)) : 0;
-        int radius = maximized ? 0 : NTTheme.GetMetric("Window.CornerRadius", 0);
-        Assert.True(maximized || radius > 0);
+
+        // A maximized form is square, except on macOS, where a zoomed window keeps its rounded corners.
+        int radius = NTFormChrome.SquareWhenMaximized(form) ? 0 : NTTheme.GetMetric("Window.CornerRadius", 0);
+        Assert.Equal(maximized && !OperatingSystem.IsMacOS(), radius == 0);
         float r = radius * scale;
         int corner = (int)Math.Ceiling(r) + 2;
         int border = NTTheme.Get(form.Active ? "Window.Border.Active" : "Window.Border.Inactive").ToArgb();

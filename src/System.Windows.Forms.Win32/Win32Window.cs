@@ -465,12 +465,21 @@ internal sealed unsafe partial class Win32Window : IPlatformWindow, IPlatformTex
             _topMost = value;
             if (_hwnd != 0 && !IsPopup)
             {
+                // A window stays above its owner: HWND_NOTOPMOST would put it below an owner that is top-most
+                // (dotnet/winforms#6190).
                 using (Platform.EnterCall())
                 {
-                    User32.SetWindowPos(_hwnd, value ? HWND_TOPMOST : HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+                    User32.SetWindowPos(_hwnd, value || IsOwnerTopMost() ? HWND_TOPMOST : HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
                 }
             }
         }
+    }
+
+    /// <summary>Whether the owner is top-most now, also when another process made it the owner.</summary>
+    private bool IsOwnerTopMost()
+    {
+        nint owner = User32.GetWindow(_hwnd, GW_OWNER);
+        return owner != 0 && (User32.GetWindowLong(owner, GWL_EXSTYLE) & (int)WS_EX_TOPMOST) != 0;
     }
 
     public double Opacity

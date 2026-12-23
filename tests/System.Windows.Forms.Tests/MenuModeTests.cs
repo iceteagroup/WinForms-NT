@@ -51,6 +51,67 @@ public class MenuModeTests : HeadlessTest
         }
     }
 
+    [Fact]
+    public void DropDownMenu_TooLong_ScrollsWithTheMouseWheel()
+    {
+        using Form form = new() { StartPosition = FormStartPosition.Manual };
+        form.Show();
+        using ContextMenuStrip menu = new() { MaximumSize = new Size(300, 150) };
+        for (int i = 0; i < 20; i++)
+        {
+            menu.Items.Add($"Item {i}");
+        }
+
+        menu.Show(form, Point.Empty);
+        DoEvents();
+        ToolStripItem first = menu.Items[0];
+        ToolStripItem last = menu.Items[19];
+        int top = first.Bounds.Top;
+        int itemHeight = menu.Items[1].Bounds.Top - top;
+
+        // A notch scrolls as many items as it scrolls lines elsewhere.
+        Wheel(-120);
+        Assert.Equal(top - (SystemInformation.MouseWheelScrollLines * itemHeight), first.Bounds.Top);
+        Assert.True(menu.Visible);
+
+        // Small steps (a touchpad) add up to an item.
+        int before = first.Bounds.Top;
+        int step = 120 / SystemInformation.MouseWheelScrollLines / 2;
+        Wheel(-step);
+        Assert.Equal(before, first.Bounds.Top);
+        Wheel(-step);
+        Assert.Equal(before - itemHeight, first.Bounds.Top);
+
+        // It stops at the last item, and at the first one on the way back.
+        for (int i = 0; i < 10; i++)
+        {
+            Wheel(-120);
+        }
+
+        Assert.False(menu.DownScrollButton.Enabled);
+        Assert.True(last.Bounds.Bottom <= menu.DisplayRectangle.Bottom);
+        for (int i = 0; i < 10; i++)
+        {
+            Wheel(120);
+        }
+
+        Assert.False(menu.UpScrollButton.Enabled);
+        Assert.Equal(top, first.Bounds.Top);
+
+        // An application that handles the wheel itself.
+        menu.MouseWheel += (_, e) => ((HandledMouseEventArgs)e).Handled = true;
+        Wheel(-120);
+        Assert.Equal(top, first.Bounds.Top);
+        menu.Close();
+
+        void Wheel(int delta)
+        {
+            Rectangle display = menu.DisplayRectangle;
+            WindowOf(menu).Wheel(display.X + 5, display.Y + 5, delta);
+            DoEvents();
+        }
+    }
+
     [Theory]
     [InlineData(0, 2)]
     [InlineData(5, 4)]

@@ -132,6 +132,91 @@ public class DesignEditorTests : HeadlessTest
         Assert.Equal("second", items[1].Name);
     }
 
+    /// <summary>
+    ///  The groups of a list can be chosen for its items in the dialog, also for an item that is not in the list yet, and
+    ///  the items keep them.
+    /// </summary>
+    [Theory]
+    [InlineData(DialogResult.OK)]
+    [InlineData(DialogResult.Cancel)]
+    public void TheListViewItemEditor_SetsTheGroupOfItems(DialogResult result)
+    {
+        using ListView listView = new();
+        ListViewGroup one = new("One");
+        ListViewGroup two = new("Two");
+        listView.Groups.AddRange([one, two]);
+        ListViewItem existing = listView.Items.Add(new ListViewItem("existing", one));
+        FakeService service = new(dialog: form =>
+        {
+            PropertyGrid grid = (PropertyGrid)form.Controls.Find("properties", searchAllChildren: false)[0];
+            Button add = (Button)form.Controls.Find("add", searchAllChildren: false)[0];
+            add.PerformClick();
+            ListViewItem added = (ListViewItem)grid.SelectedObject!;
+            PropertyDescriptor property = TypeDescriptor.GetProperties(added)["Group"]!;
+            TypeDescriptorContext context = new(added);
+            Assert.Equal([one, two, null], property.Converter.GetStandardValues(context)!.Cast<ListViewGroup?>());
+            property.SetValue(added, property.Converter.ConvertFrom(context, null, "Two"));
+
+            // A second one that is removed again must not stay in the group.
+            add.PerformClick();
+            ((ListViewItem)grid.SelectedObject!).Group = two;
+            ((Button)form.Controls.Find("remove", searchAllChildren: false)[0]).PerformClick();
+            return result;
+        });
+
+        PropertyDescriptor items = TypeDescriptor.GetProperties(listView)["Items"]!;
+        new ListViewItemCollectionEditor(typeof(ListView.ListViewItemCollection)).EditValue(new TypeDescriptorContext(listView, items), service, listView.Items);
+        Assert.Same(one, existing.Group);
+        Assert.Equal([existing], one.Items.Cast<ListViewItem>());
+        if (result == DialogResult.OK)
+        {
+            Assert.Equal(2, listView.Items.Count);
+            Assert.Same(two, listView.Items[1].Group);
+            Assert.Equal([listView.Items[1]], two.Items.Cast<ListViewItem>());
+        }
+        else
+        {
+            Assert.Equal([existing], listView.Items.Cast<ListViewItem>());
+            Assert.Empty(two.Items.Cast<ListViewItem>());
+        }
+    }
+
+    /// <summary>Several items of one list selected in a property grid can be put into a group together.</summary>
+    [Fact]
+    public void TheListViewGroupConverter_ListsTheGroupsOfSeveralItems()
+    {
+        using ListView listView = new();
+        using ListView other = new();
+        ListViewGroup group = new("One");
+        listView.Groups.Add(group);
+        ListViewItem[] items = [listView.Items.Add("a"), listView.Items.Add("b")];
+        TypeConverter converter = TypeDescriptor.GetConverter(typeof(ListViewGroup));
+        TypeDescriptorContext context = new(items);
+        Assert.Equal([group, null], converter.GetStandardValues(context)!.Cast<ListViewGroup?>());
+        Assert.True(converter.CanConvertFrom(context, typeof(string)));
+        Assert.Same(group, converter.ConvertFrom(context, null, "One"));
+
+        // Items of different lists have no group in common.
+        Assert.Null(converter.GetStandardValues(new TypeDescriptorContext(new[] { items[0], other.Items.Add("c") })));
+    }
+
+    private sealed class TypeDescriptorContext(object instance, PropertyDescriptor? property = null) : ITypeDescriptorContext
+    {
+        public IContainer? Container => null;
+
+        public object Instance => instance;
+
+        public PropertyDescriptor? PropertyDescriptor => property;
+
+        public object? GetService(Type serviceType) => null;
+
+        public void OnComponentChanged()
+        {
+        }
+
+        public bool OnComponentChanging() => true;
+    }
+
     /// <summary>A long item name widens the dialog so "properties" stays readable; the list of members does not grow.</summary>
     [Fact]
     public void TheCollectionEditor_WidensForALongItemName()

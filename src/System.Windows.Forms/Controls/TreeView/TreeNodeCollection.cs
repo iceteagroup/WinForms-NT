@@ -58,6 +58,17 @@ public class TreeNodeCollection : IList
                     return;
                 }
 
+                if (value._parent == _owner)
+                {
+                    // Another node of this collection: the two nodes change places, so that no node is in the
+                    // collection twice and a swap or a sort by index works.
+                    (_owner._children[index], _owner._children[value._index]) = (value, actual);
+                    (value._index, actual._index) = (actual._index, value._index);
+                    return;
+                }
+
+                // Before the node is removed: when the new one is refused, nothing changes.
+                _owner.CheckParentingCycle(value);
                 Remove(actual);
                 Insert(index, value);
                 return;

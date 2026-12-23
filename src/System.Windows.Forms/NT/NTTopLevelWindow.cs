@@ -1062,6 +1062,22 @@ internal sealed partial class NTTopLevelWindow : IPlatformWindowSink, IPlatformT
         }
     }
 
+    void IPlatformWindowSink.OnVisibilityChanged(bool visible)
+    {
+        // Queued notifications: the window may have been shown or hidden again since.
+        if (IsDisposed || Window.Visible != visible)
+        {
+            return;
+        }
+
+        Root.NTOnPlatformVisibilityChanged(visible);
+        if (visible && !IsDisposed)
+        {
+            InvalidateAll();
+            Paint();
+        }
+    }
+
     void IPlatformWindowSink.OnActivated(bool active)
     {
         if (IsDisposed || IsActive == active)

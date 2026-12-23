@@ -764,4 +764,26 @@ public class TabControlTests : HeadlessTest
             System.Globalization.CultureInfo.CurrentCulture = saved;
         }
     }
+
+    [Fact]
+    public void TabPage_RefusedByAnotherParent_DoesNotStayInItsControls()
+    {
+        using Panel panel = new();
+        using Button button = new();
+        using TabPage page = new();
+        panel.Controls.Add(button);
+
+        Assert.Throws<ArgumentException>(() => panel.Controls.Add(page));
+
+        Assert.Same(button, Assert.Single(panel.Controls.Cast<Control>()));
+        Assert.Null(page.Parent);
+
+        // It never ended while the refused page was in the collection.
+        panel.Controls.Clear();
+        Assert.Empty(panel.Controls);
+
+        using TabControl tabs = new();
+        tabs.TabPages.Add(page);
+        Assert.Same(tabs, page.Parent);
+    }
 }

@@ -176,6 +176,15 @@ public interface IPlatformWindowSink
 
     void OnWindowStateChanged(FormWindowState state);
 
+    /// <summary>
+    ///  The window was shown or hidden from outside WinForms-NT (a native call on its handle), not by
+    ///  <see cref="IPlatformWindow.Show"/> or <see cref="IPlatformWindow.Hide"/>. <see cref="IPlatformWindow.Visible"/>
+    ///  has the new value already.
+    /// </summary>
+    void OnVisibilityChanged(bool visible)
+    {
+    }
+
     /// <summary>The window gained or lost the activation (keyboard focus).</summary>
     void OnActivated(bool active);
 

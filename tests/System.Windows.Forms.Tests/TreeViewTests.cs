@@ -1255,6 +1255,52 @@ public class TreeViewTests : HeadlessTest
         Assert.Equal(2, parent.Nodes.Count);
         Assert.Same(replacement, parent.Nodes[0]);
     }
+
+    private static void AssertNodes(TreeNode parent, params string[] expected)
+    {
+        Assert.Equal(expected, parent.Nodes.Cast<TreeNode>().Select(n => n.Text));
+        Assert.All(parent.Nodes.Cast<TreeNode>(), n => Assert.Same(parent, n.Parent));
+        Assert.Equal(Enumerable.Range(0, expected.Length), parent.Nodes.Cast<TreeNode>().Select(n => n.Index));
+    }
+
+    [Fact]
+    public void NodeSetByIndex_ToAnotherNodeOfTheSameParent_WithoutTreeView_ExchangesThem()
+    {
+        TreeNode parent = new("parent");
+        parent.Nodes.AddRange([new TreeNode("a"), new TreeNode("b"), new TreeNode("c"), new TreeNode("d")]);
+        TreeNodeCollection nodes = parent.Nodes;
+
+        nodes[0] = nodes[3];
+        AssertNodes(parent, "d", "b", "c", "a");
+
+        // The usual ways to swap: with a tuple and with a variable.
+        (nodes[0], nodes[3]) = (nodes[3], nodes[0]);
+        AssertNodes(parent, "a", "b", "c", "d");
+        TreeNode saved = nodes[1];
+        nodes[1] = nodes[2];
+        nodes[2] = saved;
+        AssertNodes(parent, "a", "c", "b", "d");
+
+        // A rotation.
+        (nodes[0], nodes[1], nodes[2]) = (nodes[1], nodes[2], nodes[0]);
+        AssertNodes(parent, "c", "b", "a", "d");
+
+        // The nodes work in a tree view afterwards.
+        using TreeView tree = new();
+        tree.Nodes.Add(parent);
+        tree.CreateControl();
+        AssertNodes(parent, "c", "b", "a", "d");
+    }
+
+    [Fact]
+    public void NodeSetByIndex_ToItsParent_WithoutTreeView_ThrowsAndChangesNothing()
+    {
+        TreeNode parent = new("parent");
+        parent.Nodes.Add("a");
+
+        Assert.Throws<ArgumentException>(() => parent.Nodes[0] = parent);
+        AssertNodes(parent, "a");
+    }
 }
 
 internal static class TreeViewTestExtensions

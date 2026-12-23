@@ -242,4 +242,59 @@ public class ToggleSwitchTests : HeadlessTest
 
         return count;
     }
+
+    /// <summary>
+    ///  A toggle switch shows its image next to the switch, placed by TextImageRelation, and AutoSize makes room for it
+    ///  (dotnet/winforms#15265, #15292).
+    /// </summary>
+    [Theory]
+    [InlineData(TextImageRelation.ImageBeforeText)]
+    [InlineData(TextImageRelation.TextBeforeImage)]
+    [InlineData(TextImageRelation.ImageAboveText)]
+    [InlineData(TextImageRelation.TextAboveImage)]
+    [InlineData(TextImageRelation.Overlay)]
+    public void ToggleSwitch_ShowsItsImage(TextImageRelation relation)
+    {
+        using Bitmap image = new(20, 20);
+        using (Graphics g = Graphics.FromImage(image))
+        {
+            g.Clear(Color.Magenta);
+        }
+
+        using Form form = new() { VisualStylesMode = VisualStylesMode.Net11, ClientSize = new Size(300, 100), FormBorderStyle = FormBorderStyle.None };
+        CheckBox plain = new() { Text = "Switch", Appearance = Appearance.ToggleSwitch, AutoSize = true, Location = new Point(10, 60) };
+        CheckBox checkBox = new() { Text = "Switch", Appearance = Appearance.ToggleSwitch, AutoSize = true, Location = new Point(10, 5), Image = image, TextImageRelation = relation };
+        form.Controls.Add(plain);
+        form.Controls.Add(checkBox);
+        form.Show();
+        Bitmap surface = Snapshot(form, $"ToggleSwitch_Image_{relation}");
+
+        Rectangle found = Rectangle.Empty;
+        for (int y = checkBox.Top; y < checkBox.Bottom; y++)
+        {
+            for (int x = checkBox.Left; x < checkBox.Right; x++)
+            {
+                Color color = surface.GetPixel(x, y);
+                if (color.R > 230 && color.G < 30 && color.B > 230)
+                {
+                    Rectangle pixel = new(x - checkBox.Left, y - checkBox.Top, 1, 1);
+                    found = found.IsEmpty ? pixel : Rectangle.Union(found, pixel);
+                }
+            }
+        }
+
+        Assert.Equal(new Size(20, 20), found.Size);
+        Assert.True(found.Left >= 26, $"{found}");
+        bool beside = relation is TextImageRelation.ImageBeforeText or TextImageRelation.TextBeforeImage;
+        bool stacked = relation is TextImageRelation.ImageAboveText or TextImageRelation.TextAboveImage;
+        Assert.Equal(plain.Width + (beside ? 20 : 0), checkBox.Width);
+        Assert.Equal(stacked ? plain.Height + 20 : 20, checkBox.Height, tolerance: 2);
+        switch (relation)
+        {
+            case TextImageRelation.ImageBeforeText: Assert.True(found.Left < 40, $"{found}"); break;
+            case TextImageRelation.TextBeforeImage: Assert.True(found.Right >= checkBox.Width - 2, $"{found}"); break;
+            case TextImageRelation.ImageAboveText: Assert.True(found.Top <= 1, $"{found}"); break;
+            case TextImageRelation.TextAboveImage: Assert.True(found.Bottom >= checkBox.Height - 1, $"{found}"); break;
+        }
+    }
 }

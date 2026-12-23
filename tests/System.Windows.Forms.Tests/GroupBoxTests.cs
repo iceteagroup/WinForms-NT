@@ -101,4 +101,36 @@ public class GroupBoxTests : HeadlessTest
         Assert.True(box.Width >= child.Right + box.Padding.Right, box.Size.ToString());
         Assert.True(box.Height >= child.Bottom + box.Padding.Bottom, box.Size.ToString());
     }
+
+    [Fact]
+    public void ForeColor_OfTheParent_PaintsTheText()
+    {
+        static int RedPixels(Action<Form, GroupBox> setColor)
+        {
+            using Form form = new();
+            GroupBox box = new() { Text = "HELLO", Size = new Size(200, 60) };
+            form.Controls.Add(box);
+            setColor(form, box);
+            form.Show();
+            DoEvents();
+            using Bitmap bitmap = new(box.Width, box.Height);
+            box.DrawToBitmap(bitmap, new Rectangle(Point.Empty, box.Size));
+            int count = 0;
+            for (int y = 0; y < bitmap.Height; y++)
+            {
+                for (int x = 0; x < bitmap.Width; x++)
+                {
+                    Color pixel = bitmap.GetPixel(x, y);
+                    count += pixel.R > pixel.G + 80 ? 1 : 0;
+                }
+            }
+
+            return count;
+        }
+
+        int own = RedPixels((_, box) => box.ForeColor = Color.Red);
+        Assert.True(own > 0);
+        Assert.Equal(own, RedPixels((form, _) => form.ForeColor = Color.Red));
+        Assert.Equal(0, RedPixels((_, _) => { }));
+    }
 }

@@ -772,7 +772,7 @@ public partial class ContainerControl : ScrollableControl, IContainerControl
             // to scale in Dpi mode (during WM_DPICHANGED event).
             // This may require scaling/relayout of the form. AutoScaleFactor will take
             // AutoScaleMode into account while scaling the controls.
-            if (AutoScaleMode != AutoScaleMode.None)
+            if (NTScalesOnFontChanged())
             {
                 _currentAutoScaleDimensions = SizeF.Empty;
                 _currentAutoScaleFactor = AutoScaleFactor;
@@ -801,6 +801,28 @@ public partial class ContainerControl : ScrollableControl, IContainerControl
         {
             _currentAutoScaleFactor = previousAutoScaleFactor;
         }
+    }
+
+    /// <summary>
+    ///  NT: whether a font change scales this container now. Before the handle is created only the containers that
+    ///  scale with the font do (as in .NET Framework), and those that inherit their mode, with the factor of their parent.
+    /// </summary>
+    private bool NTScalesOnFontChanged()
+    {
+        if (IsHandleCreated)
+        {
+            return AutoScaleMode != AutoScaleMode.None;
+        }
+
+        if (AutoScaleMode == AutoScaleMode.Font && _state[s_stateScalingNeededOnLayout])
+        {
+            // The scaling from the dimensions of the designer still waits for the layout. Scaling now would record the
+            // new dimensions and lose it: the layout scales once, with the dimensions of the new font.
+            _currentAutoScaleDimensions = SizeF.Empty;
+            return false;
+        }
+
+        return AutoScaleMode is AutoScaleMode.Font or AutoScaleMode.Inherit;
     }
 
     /// <summary>
@@ -1028,7 +1050,11 @@ public partial class ContainerControl : ScrollableControl, IContainerControl
                 {
                     ourExternalContainerFactor = SizeF.Empty;
 
-                    bool scaleUs = (requestingControl != this || _state[s_stateParentChanged] || causedByFontChanged);
+                    // NT: before the handle is created, a font change scales the container itself only when its parent
+                    // scales with the font too (as in .NET Framework). Otherwise it scales the content only.
+                    bool scaleUs = requestingControl != this
+                        || _state[s_stateParentChanged]
+                        || (causedByFontChanged && (IsHandleCreated || GetParentAutoScaleFactor() != new SizeF(1F, 1F)));
 
                     // For design time support:  we may be parented within another form
                     // that is not part of the designer.

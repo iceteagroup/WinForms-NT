@@ -843,6 +843,87 @@ public class DataGridViewTests : HeadlessTest
     }
 
     [Fact]
+    public void ContextMenuStrip_DoesNotKeepRemovedRowsAndCells()
+    {
+        using ContextMenuStrip menu = new();
+        (Form form, DataGridView grid) = Create(g => CreateUnbound(g, 5));
+        using (form)
+        {
+            List<WeakReference> removed = AddMenusAndRemove();
+            for (int i = 0; i < 3; i++)
+            {
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+            }
+
+            Assert.DoesNotContain(removed, reference => reference.IsAlive);
+        }
+
+        // Not inlined: the rows must not stay in a register or a local of the test.
+        [Runtime.CompilerServices.MethodImpl(Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        List<WeakReference> AddMenusAndRemove()
+        {
+            List<WeakReference> references = [];
+            foreach (DataGridViewRow row in grid.Rows)
+            {
+                if (!row.IsNewRow)
+                {
+                    row.ContextMenuStrip = menu;
+                    row.Cells[0].ContextMenuStrip = menu;
+                    references.Add(new WeakReference(row));
+                    references.Add(new WeakReference(row.Cells[0]));
+                }
+            }
+
+            grid.Rows.RemoveAt(0);
+            grid.Rows.Clear();
+            DoEvents();
+            return references;
+        }
+    }
+
+    [Fact]
+    public void ContextMenuStrip_Disposed_LeavesRowsAndCells()
+    {
+        ContextMenuStrip menu = new();
+        (Form form, DataGridView grid) = Create(g => CreateUnbound(g, 3));
+        using (form)
+        {
+            DataGridViewRow inGrid = grid.Rows[0];
+            inGrid.ContextMenuStrip = menu;
+            inGrid.Cells[0].ContextMenuStrip = menu;
+            DataGridViewRow removed = grid.Rows[1];
+            removed.ContextMenuStrip = menu;
+            removed.Cells[0].ContextMenuStrip = menu;
+            grid.Rows.Remove(removed);
+            Assert.Same(menu, removed.ContextMenuStrip);
+            Assert.Same(menu, removed.Cells[0].ContextMenuStrip);
+
+            int changes = 0;
+            grid.RowContextMenuStripChanged += (_, _) => changes++;
+            grid.CellContextMenuStripChanged += (_, _) => changes++;
+            menu.Dispose();
+            Assert.Equal(2, changes);
+            Assert.Null(inGrid.ContextMenuStrip);
+            Assert.Null(inGrid.Cells[0].ContextMenuStrip);
+
+            // Outside the grid too, and when the row comes back.
+            Assert.Null(removed.ContextMenuStrip);
+            Assert.Null(removed.Cells[0].ContextMenuStrip);
+            grid.Rows.Add(removed);
+            Assert.Null(removed.ContextMenuStrip);
+
+            // A menu set outside the grid is followed once the row is in it.
+            ContextMenuStrip second = new();
+            DataGridViewRow added = new() { ContextMenuStrip = second };
+            int index = grid.Rows.Add(added);
+            Assert.Same(second, grid.Rows[index].ContextMenuStrip);
+            second.Dispose();
+            Assert.Null(grid.Rows[index].ContextMenuStrip);
+        }
+    }
+
+    [Fact]
     public void RightClick_ShowsTheCellContextMenu()
     {
         ContextMenuStrip gridMenu = new();

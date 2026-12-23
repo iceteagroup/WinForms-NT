@@ -131,7 +131,7 @@ internal sealed class NTPickerList : ListBox
 
         Item item = (Item)Items[e.Index];
         bool selected = item.Enabled && (e.State & DrawItemState.Selected) != 0;
-        using (SolidBrush back = new(selected ? SystemColors.Highlight : BackColor))
+        using (var back = (selected ? SystemColors.Highlight : BackColor).GetCachedSolidBrushScope())
         {
             e.Graphics.FillRectangle(back, e.Bounds);
         }
@@ -140,7 +140,7 @@ internal sealed class NTPickerList : ListBox
         if (_framed)
         {
             Rectangle box = new(e.Bounds.X + 2, e.Bounds.Y + 2, _picture.Width, e.Bounds.Height - 4);
-            using (SolidBrush face = new(SystemColors.Control))
+            using (var face = SystemColors.Control.GetCachedSolidBrushScope())
             {
                 NTPixelGrid.FillSnapped(e.Graphics, face, box);
             }

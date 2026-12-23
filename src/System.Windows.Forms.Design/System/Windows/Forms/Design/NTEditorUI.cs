@@ -98,7 +98,7 @@ internal static class NTEditorUI
 
     /// <summary>
     ///  A button with a picture instead of a text (move up, move down, delete, promote, demote), as Classic's dialogs have beside a
-    ///  list: an arrow or a cross drawn in the color of the text, gray while the button is disabled. Its name for a
+    ///  list: a thin line arrow or cross drawn in the color of the text, gray while the button is disabled. Its name for a
     ///  screen reader is <paramref name="accessibleName"/>.
     /// </summary>
     public static Button GlyphButton(string name, Glyph glyph, string accessibleName, Rectangle bounds, Action click)
@@ -118,28 +118,30 @@ internal static class NTEditorUI
         g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
         try
         {
+            using Pen pen = new(color, 1.3f)
+            {
+                StartCap = System.Drawing.Drawing2D.LineCap.Round,
+                EndCap = System.Drawing.Drawing2D.LineCap.Round,
+                LineJoin = System.Drawing.Drawing2D.LineJoin.Round,
+            };
             if (glyph == Glyph.Delete)
             {
-                using Pen pen = new(color, 1.6f);
                 g.DrawLine(pen, x - 4, y - 4, x + 4, y + 4);
                 g.DrawLine(pen, x - 4, y + 4, x + 4, y - 4);
                 return;
             }
 
-            using SolidBrush brush = new(color);
-            if (glyph is Glyph.Left or Glyph.Right)
+            // A thin line arrow in a box of 10: a shaft and an open head, as Visual Studio's and VS Code's icons.
+            (float dx, float dy) = glyph switch
             {
-                // The same arrow turned to point left or right.
-                float h = glyph == Glyph.Left ? 1 : -1;
-                g.FillPolygon(brush, [new PointF(x - 5.5f * h, y), new PointF(x - 0.5f * h, y - 4.5f), new PointF(x - 0.5f * h, y + 4.5f)]);
-                g.FillRectangle(brush, Math.Min(x - 0.5f * h, x + 5 * h), y - 1, 5.5f, 2);
-                return;
-            }
-
-            // An arrow: a head of 9 by 5 on a shaft of 2 by 5, pointing up or down.
-            float d = glyph == Glyph.Up ? 1 : -1;
-            g.FillPolygon(brush, [new PointF(x, y - 5.5f * d), new PointF(x - 4.5f, y - 0.5f * d), new PointF(x + 4.5f, y - 0.5f * d)]);
-            g.FillRectangle(brush, x - 1, Math.Min(y - 0.5f * d, y + 5 * d), 2, 5.5f);
+                Glyph.Up => (0f, -1f),
+                Glyph.Down => (0f, 1f),
+                Glyph.Left => (-1f, 0f),
+                _ => (1f, 0f),
+            };
+            PointF tip = new(x + 5 * dx, y + 5 * dy);
+            g.DrawLine(pen, new PointF(x - 5 * dx, y - 5 * dy), tip);
+            g.DrawLines(pen, [new PointF(x + dx - 4 * dy, y + dy - 4 * dx), tip, new PointF(x + dx + 4 * dy, y + dy + 4 * dx)]);
         }
         finally
         {

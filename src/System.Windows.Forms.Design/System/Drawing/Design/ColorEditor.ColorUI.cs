@@ -277,9 +277,8 @@ public partial class ColorEditor
 
             _editor.PaintValue(value, graphics, new Rectangle(die.Bounds.X + 2, die.Bounds.Y + 2, 22, die.Bounds.Height - 4));
             graphics.DrawRectangle(SystemPens.WindowText, new Rectangle(die.Bounds.X + 2, die.Bounds.Y + 2, 22 - 1, die.Bounds.Height - 4 - 1));
-            Brush foreBrush = new SolidBrush(die.ForeColor);
+            using var foreBrush = die.ForeColor.GetCachedSolidBrushScope();
             graphics.DrawString(value.Name, font, foreBrush, die.Bounds.X + 26, die.Bounds.Y);
-            foreBrush.Dispose();
         }
 
         private void OnListKeyDown(object? sender, KeyEventArgs ke)

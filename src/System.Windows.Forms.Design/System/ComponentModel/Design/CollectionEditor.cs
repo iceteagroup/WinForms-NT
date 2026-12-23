@@ -481,7 +481,7 @@ public class CollectionEditor : UITypeEditor
 
             bool selected = (e.State & DrawItemState.Selected) != 0;
             Rectangle text = new(e.Bounds.X + width, e.Bounds.Y, e.Bounds.Width - width, e.Bounds.Height);
-            using (SolidBrush back = new(selected ? SystemColors.Highlight : SystemColors.Window))
+            using (var back = (selected ? SystemColors.Highlight : SystemColors.Window).GetCachedSolidBrushScope())
             {
                 g.FillRectangle(back, text);
             }

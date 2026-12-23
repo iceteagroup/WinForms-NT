@@ -333,7 +333,7 @@ internal sealed class ImageCollectionDialog : Form
         }
 
         bool selected = (e.State & DrawItemState.Selected) != 0;
-        using (SolidBrush back = new(selected ? SystemColors.Highlight : _list.BackColor))
+        using (var back = (selected ? SystemColors.Highlight : _list.BackColor).GetCachedSolidBrushScope())
         {
             e.Graphics.FillRectangle(back, e.Bounds);
         }

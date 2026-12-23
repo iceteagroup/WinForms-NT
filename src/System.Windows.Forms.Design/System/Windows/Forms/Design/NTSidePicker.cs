@@ -171,7 +171,7 @@ internal abstract class NTSidePicker : NTEditorDropDown
         // so the box is sunken and the block in it a raised button (ControlPaint draws the theme's frames here).
         NTClassic.DrawEdge(g, box, (int)Border3DStyle.Sunken, (int)(Border3DSide.Left | Border3DSide.Top | Border3DSide.Right | Border3DSide.Bottom));
         Rectangle block = Block(box);
-        using (SolidBrush face = new(SystemColors.Control))
+        using (var face = SystemColors.Control.GetCachedSolidBrushScope())
         {
             NTPixelGrid.FillSnapped(g, face, block);
         }

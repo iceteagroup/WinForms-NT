@@ -64,7 +64,7 @@ dotnet new winforms-nt -n MyApp --android --ios --reference sdk
 | `--mcp` | `debug` calls `Application.EnableMcp()` in Debug builds only, `always` in every build, `off` never | `debug` |
 | `--android`, `--ios`, `--browser` | add the platform head (Android and iOS are target frameworks of the app; browser is a separate WebAssembly project) | off |
 | `--reference` | `package` (a PackageReference to the WinForms NT package) or `sdk` (an MSBuild project SDK `IceTeaGroup.WinForms-NT/<version>`) | `package` |
-| `--nt-version` | the NT package version, or `float` for the newest prerelease (`*-*`) | the version this pack was built with |
+| `--nt-version` | the NT package version, or `float` for the newest prerelease (`*-*`) | `float`; `--reference sdk` needs an exact version and takes the one this pack was built with |
 | `--no-restore` | skip the restore after creating | off |
 
 Library and test templates take `--reference`, `--nt-version` and `--no-restore`; the control library also takes `--code`. The form, dialog and user control item templates take `--code` too (`dotnet new winforms-nt-form -n CustomerForm --code classic`). An IDE dialog that shows no template options (an Add New Item dialog may not) creates the default, `modern`; the component template has no code that `--code` changes. The Visual Basic templates are unchanged. The test template also takes `--app <path to .csproj>` to reference the app under test.
@@ -89,7 +89,7 @@ dotnet new winforms-nt-form -lang VB -n CustomerForm
 
 ## Versioning
 
-The pack is released with WinForms NT, under the same version number. Each pack is stamped at build time with the WinForms NT version it was tested against, which becomes the default of `--nt-version`, so a new project restores a known-good version. Pass `--nt-version float` to follow the newest prerelease instead.
+The pack is released with WinForms NT, under the same version number. Each pack is stamped at build time with the WinForms NT version it was tested against, but new projects are not pinned to it: they reference the newest version, prereleases included (`*-*`). Only `--reference sdk` writes the stamped version, in `global.json`, because an MSBuild project SDK needs an exact one. Pass `--nt-version <version>` to pin a project to a version. A pack built without a version takes the newest on nuget.org.
 
 ## Build and test
 

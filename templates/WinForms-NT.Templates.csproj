@@ -11,12 +11,12 @@
     PackageVersion is the pack's own version. NtVersion and PdfViewerVersion are the versions of WinForms-NT and
     IceTeaGroup.WinForms-NT.PdfViewer that the generated projects reference: they replace @NT_VERSION@ and @PDFVIEWER_VERSION@ in
     the templates when packing (StampTemplates below), so the sources under content/ hold only the placeholders.
+    Without NtVersion, packing takes the newest WinForms-NT on nuget.org (NewestNtVersion below).
   -->
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>
     <PackageId>IceTeaGroup.WinForms-NT.Templates</PackageId>
     <PackageVersion Condition="'$(PackageVersion)' == ''">1.0.0-preview.1</PackageVersion>
-    <NtVersion Condition="'$(NtVersion)' == ''">1.0.0-preview.4</NtVersion>
     <PdfViewerVersion Condition="'$(PdfViewerVersion)' == ''">*-*</PdfViewerVersion>
     <!-- The NT version a new project references unless asked otherwise: float (*-*, the newest), as published; templates/test.sh
          packs with the version it tests. Projects never pin a version by default; the sdk reference style must (global.json). -->
@@ -49,8 +49,21 @@
     <_TemplateSource Include="content/**/*" Exclude="content/**/bin/**;content/**/obj/**" />
   </ItemGroup>
 
+  <!-- The newest WinForms-NT on nuget.org, whose index lists the versions in order, the newest last. -->
+  <Target Name="NewestNtVersion" Condition="'$(NtVersion)' == ''">
+    <DownloadFile SourceUrl="https://api.nuget.org/v3-flatcontainer/iceteagroup.winforms-nt/index.json"
+                  DestinationFolder="$(BaseIntermediateOutputPath)" DestinationFileName="winforms-nt-versions.json" Retries="2" ContinueOnError="true">
+      <Output TaskParameter="DownloadedFile" PropertyName="_NtVersionsFile" />
+    </DownloadFile>
+    <PropertyGroup Condition="'$(_NtVersionsFile)' != ''">
+      <NtVersion>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(_NtVersionsFile)')), '[^"]+(?="\s*\])').Value)</NtVersion>
+    </PropertyGroup>
+    <Error Condition="'$(NtVersion)' == ''" Text="The newest WinForms-NT version could not be read from nuget.org: give it with -p:NtVersion=&lt;version&gt;." />
+    <Message Importance="high" Text="WinForms-NT $(NtVersion) (the newest on nuget.org)" />
+  </Target>
+
   <!-- Copies content/ to obj/stamped/ with the versions filled in, and packs that copy. -->
-  <Target Name="StampTemplates" BeforeTargets="_GetPackageFiles;GenerateNuspec">
+  <Target Name="StampTemplates" BeforeTargets="_GetPackageFiles;GenerateNuspec" DependsOnTargets="NewestNtVersion">
     <StampTemplateFiles Files="@(_TemplateSource)" SourceRoot="$(MSBuildProjectDirectory)/content/" DestinationRoot="$(_StampedContent)"
                         Replacements="@NT_VERSION@=$(NtVersion)|@NT_DEFAULT@=$(NtDefault)|@PDFVIEWER_VERSION@=$(PdfViewerVersion)" />
     <ItemGroup>

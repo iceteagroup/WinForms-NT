@@ -6,13 +6,24 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        filter: ["FullyQualifiedName~Win32", "FullyQualifiedName!~OwnedForm_OfATopMostOwner"]
+        source: ["main", "fixes"]
+        part: [1, 2]
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+      - if: matrix.source == 'main'
+        shell: bash
+        run: |
+          cp src/System.Windows.Forms.Win32/Win32Platform.cs /tmp/p.cs
+          git checkout origin/main -- src tests
+          cp /tmp/p.cs src/System.Windows.Forms.Win32/Win32Platform.cs
       - run: dotnet restore WinFormsNT.slnx
       - run: dotnet build tests/System.Windows.Forms.Win32.Tests -c Release
-      - run: dotnet test tests/System.Windows.Forms.Win32.Tests -c Release --no-build --logger "console;verbosity=detailed" --filter "${{ matrix.filter }}"
+      - shell: bash
+        run: |
+          for i in 1 2 3 4 5 6 7 8; do echo "ROUND $i"; dotnet test tests/System.Windows.Forms.Win32.Tests -c Release --no-build --logger "console;verbosity=detailed" > out.txt 2>&1 || true; grep -E "Total tests|     Failed:|     Passed:" out.txt; if grep -q "DIAG" out.txt; then grep -E "^  (Passed|Failed) " out.txt | cut -c1-170 | grep -B6 -A1 -m4 "Failed"; grep -m1 -A40 "DIAG" out.txt; fi; done

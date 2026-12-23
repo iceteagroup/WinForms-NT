@@ -747,6 +747,19 @@ internal partial class DefaultLayout : LayoutEngine
         };
 
         Rectangle elementBounds = element.Bounds;
+        AnchorStyles anchor = GetAnchor(element);
+
+        // An element anchored to two opposite sides of a container that is too small for it has no width or height left,
+        // and its bounds no longer say how far it is from the right or bottom side. Keep the distances it was laid out with.
+        bool keepHorizontal = elementBounds.Width == 0
+            && IsAnchored(anchor, AnchorStyles.Left)
+            && IsAnchored(anchor, AnchorStyles.Right)
+            && IsCollapsed(element.Container.DisplayRectangle.X, element.Container.DisplayRectangle.Width, elementBounds.X, oldAnchorInfo.Left, oldAnchorInfo.Right);
+        bool keepVertical = elementBounds.Height == 0
+            && IsAnchored(anchor, AnchorStyles.Top)
+            && IsAnchored(anchor, AnchorStyles.Bottom)
+            && IsCollapsed(element.Container.DisplayRectangle.Y, element.Container.DisplayRectangle.Height, elementBounds.Y, oldAnchorInfo.Top, oldAnchorInfo.Bottom);
+
         anchorInfo.Left = elementBounds.Left;
         anchorInfo.Top = elementBounds.Top;
         anchorInfo.Right = elementBounds.Right;
@@ -763,10 +776,13 @@ internal partial class DefaultLayout : LayoutEngine
         anchorInfo.Right -= parentDisplayRect.X;
         anchorInfo.Bottom -= parentDisplayRect.Y;
 
-        AnchorStyles anchor = GetAnchor(element);
         if (IsAnchored(anchor, AnchorStyles.Right))
         {
-            if (ScaleHelper.IsScalingRequirementMet && (anchorInfo.Right - parentWidth > 0) && (oldAnchorInfo.Right < 0))
+            if (keepHorizontal)
+            {
+                anchorInfo.Right = oldAnchorInfo.Right;
+            }
+            else if (ScaleHelper.IsScalingRequirementMet && (anchorInfo.Right - parentWidth > 0) && (oldAnchorInfo.Right < 0))
             {
                 // Parent was resized to fit its parent, or screen, we need to reuse old anchors info to prevent losing control beyond right edge.
                 anchorInfo.Right = oldAnchorInfo.Right;
@@ -794,7 +810,11 @@ internal partial class DefaultLayout : LayoutEngine
 
         if (IsAnchored(anchor, AnchorStyles.Bottom))
         {
-            if (ScaleHelper.IsScalingRequirementMet && (anchorInfo.Bottom - parentHeight > 0) && (oldAnchorInfo.Bottom < 0))
+            if (keepVertical)
+            {
+                anchorInfo.Bottom = oldAnchorInfo.Bottom;
+            }
+            else if (ScaleHelper.IsScalingRequirementMet && (anchorInfo.Bottom - parentHeight > 0) && (oldAnchorInfo.Bottom < 0))
             {
                 // The parent was resized to fit its parent or the screen, we need to reuse the old anchors info
                 // to prevent positioning the control beyond the bottom edge.
@@ -821,6 +841,10 @@ internal partial class DefaultLayout : LayoutEngine
             anchorInfo.Bottom -= parentHeight / 2;
             anchorInfo.Top -= parentHeight / 2;
         }
+
+        // Whether the anchors put an element at this position and leave it no room between the two sides.
+        static bool IsCollapsed(int containerStart, int containerLength, int elementStart, int nearAnchor, int farAnchor)
+            => elementStart == containerStart + nearAnchor && containerLength + farAnchor < nearAnchor;
     }
 
     /// <summary>

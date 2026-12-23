@@ -84,6 +84,62 @@ public class ToolStripTests : HeadlessTest
         return (menu, file, edit);
     }
 
+    /// <summary>
+    ///  The text of a selected link label can be seen in high contrast (dotnet/winforms#14098): the background of the
+    ///  label is not filled with the highlight color, so the text must not have the color for it.
+    /// </summary>
+    [Theory]
+    [InlineData(ToolStripRenderMode.System, false)]
+    [InlineData(ToolStripRenderMode.System, true)]
+    [InlineData(ToolStripRenderMode.Professional, false)]
+    [InlineData(ToolStripRenderMode.Professional, true)]
+    public void HighContrast_SelectedLinkLabel_ShowsItsText(ToolStripRenderMode mode, bool statusLabel)
+    {
+        PlatformMetrics metrics = Platform.Metrics;
+        try
+        {
+            Platform.Metrics = new PlatformMetrics { HighContrast = true };
+            ReadHighContrastAgain();
+            using Form form = new() { ClientSize = new Size(300, 100), FormBorderStyle = FormBorderStyle.None };
+            using ToolStrip strip = new() { RenderMode = mode, GripStyle = ToolStripGripStyle.Hidden };
+            ToolStripLabel label = statusLabel ? new ToolStripStatusLabel() : new ToolStripLabel();
+            label.Text = "MMMMMM";
+            label.IsLink = true;
+            label.LinkBehavior = LinkBehavior.NeverUnderline;
+            strip.Items.Add(label);
+            form.Controls.Add(strip);
+            form.Show();
+            label.Select();
+            Assert.True(label.Selected);
+            Bitmap surface = Snapshot(form, $"ToolStrip_HighContrastLink_{mode}_{statusLabel}");
+
+            // The text and its background: the darkest and the lightest pixel in the middle of the label.
+            Point origin = form.PointToClient(strip.PointToScreen(label.Bounds.Location));
+            float min = 1;
+            float max = 0;
+            for (int y = origin.Y + 6; y < origin.Y + label.Height - 6; y++)
+            {
+                for (int x = origin.X + 6; x < origin.X + label.Width - 6; x++)
+                {
+                    float brightness = surface.GetPixel(x, y).GetBrightness();
+                    min = Math.Min(min, brightness);
+                    max = Math.Max(max, brightness);
+                }
+            }
+
+            Assert.True(max - min > 0.4f, $"text and background: {min} to {max}");
+        }
+        finally
+        {
+            Platform.Metrics = metrics;
+            ReadHighContrastAgain();
+        }
+    }
+
+    /// <summary>DisplayInformation keeps the setting.</summary>
+    private static void ReadHighContrastAgain()
+        => typeof(DisplayInformation).GetField("s_highContrastSettingValid", Reflection.BindingFlags.Static | Reflection.BindingFlags.NonPublic)!.SetValue(null, false);
+
     [Fact]
     public void MenuStrip_Layout()
     {

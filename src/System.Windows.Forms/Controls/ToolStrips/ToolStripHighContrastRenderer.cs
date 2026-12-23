@@ -215,7 +215,13 @@ internal class ToolStripHighContrastRenderer : ToolStripSystemRenderer
 
     protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
     {
-        if (e.Item.Selected && (!e.Item.Pressed || e.Item is ToolStripButton))
+        if (e.Item is ToolStripStatusLabel || (e.Item is ToolStripLabel && !FillWhenSelected))
+        {
+            // NT: the background of these labels is not filled with the highlight color, also not for a selected link:
+            // HighlightText cannot be seen on it (dotnet/winforms#14098).
+            e.DefaultTextColor = SystemColors.ControlText;
+        }
+        else if (e.Item.Selected && (!e.Item.Pressed || e.Item is ToolStripButton))
         {
             e.DefaultTextColor = SystemColors.HighlightText;
         }

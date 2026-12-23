@@ -3058,7 +3058,33 @@ public partial class Form : ContainerControl
             UpdateAutoScaleBaseSize();
         }
 
+        if (WindowState != FormWindowState.Maximized || !IsHandleCreated)
+        {
+            base.OnFontChanged(e);
+            return;
+        }
+
+        // NT: the scaling for the new font makes the form larger with its controls, but a maximized form has the size of
+        // the screen: it goes back to it, and the anchors of the controls follow (dotnet/winforms#12481). The bounds to
+        // restore are not changed by this.
+        Rectangle bounds = Bounds;
+        Rectangle restoredWindowBounds = _restoredWindowBounds;
+        BoundsSpecified restoredWindowBoundsSpecified = _restoredWindowBoundsSpecified;
+        Rectangle restoreBounds = _restoreBounds;
+        int widthIsClientSize = _formStateEx[s_formStateExWindowBoundsWidthIsClientSize];
+        int heightIsClientSize = _formStateEx[s_formStateExWindowBoundsHeightIsClientSize];
+
         base.OnFontChanged(e);
+
+        if (Bounds != bounds && WindowState == FormWindowState.Maximized)
+        {
+            Bounds = bounds;
+            _restoredWindowBounds = restoredWindowBounds;
+            _restoredWindowBoundsSpecified = restoredWindowBoundsSpecified;
+            _restoreBounds = restoreBounds;
+            _formStateEx[s_formStateExWindowBoundsWidthIsClientSize] = widthIsClientSize;
+            _formStateEx[s_formStateExWindowBoundsHeightIsClientSize] = heightIsClientSize;
+        }
     }
 
     protected override void OnGotFocus(EventArgs e)

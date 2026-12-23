@@ -135,4 +135,34 @@ public class FormTests : HeadlessTest
         Assert.False(form.Visible);
         Assert.Equal([true, false], changes);
     }
+
+    /// <summary>
+    ///  A font change scales the controls of a maximized form, not the form (dotnet/winforms#12481): it became larger
+    ///  than the screen, with the controls at its right and bottom sides out of sight.
+    /// </summary>
+    [Fact]
+    public void Maximized_FontChange_KeepsTheSizeAndTheAnchors()
+    {
+        using Form form = new() { ClientSize = new Size(500, 300), AutoScaleMode = AutoScaleMode.Font, AutoScaleDimensions = new SizeF(7, 15) };
+        Button button = new() { Bounds = new Rectangle(400, 250, 75, 23), Anchor = AnchorStyles.Right | AnchorStyles.Bottom };
+        form.Controls.Add(button);
+        form.Show();
+        Size normal = form.Size;
+        form.WindowState = FormWindowState.Maximized;
+        DoEvents();
+        Rectangle maximized = form.Bounds;
+
+        form.Font = new Font(form.Font.FontFamily, 14f);
+        DoEvents();
+
+        Assert.Equal(maximized, form.Bounds);
+        Assert.True(button.Width > 75);
+        Assert.InRange(form.ClientSize.Width - button.Right, 25, 50);
+        Assert.InRange(form.ClientSize.Height - button.Bottom, 27, 54);
+
+        form.WindowState = FormWindowState.Normal;
+        DoEvents();
+        Assert.Equal(normal, form.Size);
+        Assert.InRange(form.ClientSize.Width - button.Right, 25, 50);
+    }
 }

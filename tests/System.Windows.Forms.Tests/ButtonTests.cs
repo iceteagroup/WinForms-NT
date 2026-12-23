@@ -660,6 +660,22 @@ public class ButtonTests : HeadlessTest
         Assert.Equal(expected, button.ShowToolTip);
     }
 
+    /// <summary>The text of a toggle switch only has the space next to the switch.</summary>
+    [Theory]
+    [InlineData(100, false)]
+    [InlineData(60, true)]
+    public void AutoEllipsis_ShowsTheToolTipForACutText_NextToAToggleSwitch(int width, bool expected)
+    {
+        using Form form = new() { VisualStylesMode = VisualStylesMode.Net11 };
+        CheckBox checkBox = new() { Text = "button1", Appearance = Appearance.ToggleSwitch, AutoEllipsis = true, AutoSize = false, Size = new Size(width, 17) };
+        form.Controls.Add(checkBox);
+        form.Show();
+        checkBox.Refresh();
+        DoEvents();
+
+        Assert.Equal(expected, checkBox.ShowToolTip);
+    }
+
     /// <summary>
     ///  The text of a disabled themed button is ControlDark, as Windows Forms on Windows, unless that cannot be seen on
     ///  the theme's disabled face: then the theme's Button.DisabledText. In macos-dark and ios-dark ControlDark is about

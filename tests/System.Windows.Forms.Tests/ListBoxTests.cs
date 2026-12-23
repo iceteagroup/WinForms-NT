@@ -529,4 +529,36 @@ public class ListBoxTests : HeadlessTest
             Assert.True(b < textLeft + stop - 4, $"B at {b}");
         }
     }
+
+    /// <summary>
+    ///  An item drawn by the application with a brush of <see cref="DrawItemEventArgs.ForeColor"/> has the text color of
+    ///  the items the control draws, also when it is selected in dark mode (dotnet/winforms#13901).
+    /// </summary>
+    [Theory]
+    [InlineData(SystemColorMode.Classic)]
+    [InlineData(SystemColorMode.Dark)]
+    public void OwnerDraw_SelectedItem_HasTheTextColorOfTheOthers(SystemColorMode mode)
+    {
+        Application.SetColorMode(mode);
+        try
+        {
+            using Form form = new() { FormBorderStyle = FormBorderStyle.None, ClientSize = new Size(200, 100) };
+            ListBox listBox = new() { Dock = DockStyle.Fill, DrawMode = DrawMode.OwnerDrawFixed };
+            listBox.Items.AddRange(["Selected", "Other"]);
+            Dictionary<int, (Color Fore, Color Back)> colors = [];
+            listBox.DrawItem += (_, e) => colors[e.Index] = (e.ForeColor, e.BackColor);
+            form.Controls.Add(listBox);
+            listBox.SelectedIndex = 0;
+            form.Show();
+            DoEvents();
+
+            Assert.Equal(Color.White.ToArgb(), colors[0].Fore.ToArgb());
+            Assert.Equal(SystemColors.Highlight, colors[0].Back);
+            Assert.Equal(SystemColors.WindowText, colors[1].Fore);
+        }
+        finally
+        {
+            Application.SetColorMode(SystemColorMode.Classic);
+        }
+    }
 }

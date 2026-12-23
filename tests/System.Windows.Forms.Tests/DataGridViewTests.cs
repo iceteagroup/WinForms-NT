@@ -161,6 +161,39 @@ public class DataGridViewTests : HeadlessTest
     }
 
     [Fact]
+    public void CheckBoxCell_CurrentCell_ShowsItsErrorIcon()
+    {
+        (Form form, DataGridView grid) = Create(g => CreateUnbound(g));
+        using (form)
+        {
+            DataGridViewCell cell = grid.Rows[0].Cells[2];
+            cell.ErrorText = "Error";
+            DoEvents();
+            Rectangle icon = cell.ErrorIconBounds;
+            Assert.False(icon.IsEmpty);
+
+            // A check box cell has no editing control over it: the icon stays while the cell is edited.
+            ClickCell(form, grid, 2, 0);
+            Assert.True(grid.IsCurrentCellInEditMode);
+            Assert.Equal(icon, cell.ErrorIconBounds);
+
+            Rectangle bounds = grid.GetCellDisplayRectangle(2, 0, cutOverflow: false);
+            using Bitmap picture = Snapshot(form, "dgv-checkbox-error");
+            Point corner = grid.NTClientToSurface(new Point(bounds.X + icon.X, bounds.Y + icon.Y));
+            HashSet<int> colors = [];
+            for (int y = 0; y < icon.Height; y++)
+            {
+                for (int x = 0; x < icon.Width; x++)
+                {
+                    colors.Add(picture.GetPixel(corner.X + x, corner.Y + y).ToArgb());
+                }
+            }
+
+            Assert.True(colors.Count > 3, "The error icon is not painted.");
+        }
+    }
+
+    [Fact]
     public void CheckBoxCell_ClickAndSpaceToggle()
     {
         (Form form, DataGridView grid) = Create(g => CreateUnbound(g));

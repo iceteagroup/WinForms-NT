@@ -299,4 +299,36 @@ public class LayoutPanelTests : HeadlessTest
         Assert.Equal(500 - top.Height - bottom.Height, list.Height);
         Assert.Equal(new Point(900 - 120, top.Height), list.Location);
     }
+
+    [Theory]
+    [InlineData(150, 300, 100)]
+    [InlineData(50, 290, 55)]
+    [InlineData(0, 290, 5)]
+    public void AnchoredOnTwoSides_SqueezedToNothing_KeepsItsDistances(int near, int far, int small)
+    {
+        using Form form = new() { ClientSize = new Size(300, 300) };
+        Control vertical = new() { Bounds = Rectangle.FromLTRB(10, near, 20, far), Anchor = AnchorStyles.Top | AnchorStyles.Bottom };
+        Control horizontal = new() { Bounds = Rectangle.FromLTRB(near, 10, far, 20), Anchor = AnchorStyles.Left | AnchorStyles.Right };
+        form.Controls.AddRange([vertical, horizontal]);
+        form.Show();
+        Rectangle verticalBounds = vertical.Bounds;
+        Rectangle horizontalBounds = horizontal.Bounds;
+
+        form.MinimumSize = new Size(1, 1);
+        form.FormBorderStyle = FormBorderStyle.None;
+        form.ClientSize = new Size(small, small);
+        Assert.Equal(0, vertical.Height);
+        Assert.Equal(0, horizontal.Width);
+
+        // Another control makes the container look at the anchors again.
+        form.Controls.Add(new Control());
+        form.SuspendLayout();
+        form.Controls.Add(new Control());
+        form.ResumeLayout(performLayout: false);
+        form.PerformLayout();
+
+        form.ClientSize = new Size(300, 300);
+        Assert.Equal(verticalBounds, vertical.Bounds);
+        Assert.Equal(horizontalBounds, horizontal.Bounds);
+    }
 }

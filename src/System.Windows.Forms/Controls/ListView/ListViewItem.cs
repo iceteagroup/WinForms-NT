@@ -34,6 +34,12 @@ public partial class ListViewItem : ICloneable, ISerializable
     internal ListView? _listView;
 
     internal ListViewGroup? _group;
+
+    /// <summary>
+    ///  The list a collection editor will add this item to. The item is not in the list yet, but its Group can already be
+    ///  one of the groups of the list.
+    /// </summary>
+    internal ListView? NTEditedListView { get; set; }
     private string? _groupName;
 
     private ListViewSubItemCollection? _listViewSubItemCollection;

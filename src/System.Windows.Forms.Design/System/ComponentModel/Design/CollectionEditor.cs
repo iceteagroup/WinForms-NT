@@ -64,6 +64,7 @@ public class CollectionEditor : UITypeEditor
         {
             // The items are the collection's own: what the property grid changed in them is taken back.
             form.RestoreItems();
+            form.DiscardNewItems(kept: []);
             return value;
         }
 
@@ -84,18 +85,30 @@ public class CollectionEditor : UITypeEditor
                 // The same items in the same order: only their properties changed, the collection stays as it is.
                 if (!edited.SequenceEqual(original, ReferenceEqualityComparer.Instance))
                 {
-                    list.Clear();
-                    foreach (object? item in edited)
-                    {
-                        list.Add(item);
-                    }
+                    NTSetItems(list, edited);
                 }
 
+                form.DiscardNewItems(kept: edited);
                 context?.OnComponentChanged();
                 return value;
             default:
                 return value;
         }
+    }
+
+    /// <summary>Fills the collection with the edited items, when their number or their order changed.</summary>
+    private protected virtual void NTSetItems(IList list, IReadOnlyList<object?> items)
+    {
+        list.Clear();
+        foreach (object? item in items)
+        {
+            list.Add(item);
+        }
+    }
+
+    /// <summary>An item that Add made in the dialog does not go into the collection (Remove, or Cancel).</summary>
+    private protected virtual void NTDiscardItem(object item)
+    {
     }
 
     /// <summary>The types Add can create (the item type by default).</summary>
@@ -158,6 +171,9 @@ public class CollectionEditor : UITypeEditor
         /// <summary>The items the dialog was opened with, and the property values of those shown in the grid, for Cancel.</summary>
         private readonly HashSet<object> _original = new(ReferenceEqualityComparer.Instance);
         private readonly Dictionary<object, List<(PropertyDescriptor Property, object? Value)>> _snapshots = new(ReferenceEqualityComparer.Instance);
+
+        /// <summary>The items Add made in the dialog.</summary>
+        private readonly List<object> _new = [];
         private int _shown = -1;
         private bool _filling;
 
@@ -277,6 +293,18 @@ public class CollectionEditor : UITypeEditor
 
         public IReadOnlyList<object?> Items => _items;
 
+        /// <summary>Tells the editor about the items Add made that do not go into the collection.</summary>
+        public void DiscardNewItems(IReadOnlyList<object?> kept)
+        {
+            foreach (object item in _new)
+            {
+                if (!kept.Contains(item, ReferenceEqualityComparer.Instance))
+                {
+                    _editor.NTDiscardItem(item);
+                }
+            }
+        }
+
         /// <summary>The tool tips of the dialog (why Add is disabled).</summary>
         internal ToolTip NTTips => _tips;
 
@@ -338,7 +366,13 @@ public class CollectionEditor : UITypeEditor
                 return;
             }
 
-            _items.Add(_editor.CreateInstance(SelectedType));
+            object? item = _editor.CreateInstance(SelectedType);
+            if (item is not null)
+            {
+                _new.Add(item);
+            }
+
+            _items.Add(item);
             Refill(_items.Count - 1);
         }
 

@@ -50,4 +50,50 @@ public class MenuModeTests : HeadlessTest
             secondFile.HideDropDown();
         }
     }
+
+    [Theory]
+    [InlineData(0, 2)]
+    [InlineData(5, 4)]
+    public void DropDownMenu_WithHiddenItems_ScrollsToTheLastItemAndBack(int firstHidden, int hiddenCount)
+    {
+        using Form form = new() { StartPosition = FormStartPosition.Manual };
+        form.Show();
+        using ContextMenuStrip menu = new() { MaximumSize = new Size(300, 150) };
+        for (int i = 0; i < 20; i++)
+        {
+            // Hidden before the item is added: it never gets bounds.
+            menu.Items.Add(new ToolStripMenuItem($"Item {i}") { Available = i <= firstHidden || i > firstHidden + hiddenCount });
+        }
+
+        menu.Show(form, Point.Empty);
+        DoEvents();
+        Rectangle display = menu.DisplayRectangle;
+        ToolStripItem first = menu.Items[0];
+        ToolStripItem last = menu.Items[19];
+        Assert.False(menu.UpScrollButton.Enabled);
+        Assert.True(menu.DownScrollButton.Enabled);
+
+        for (int i = 0; i < 20 && menu.DownScrollButton.Enabled; i++)
+        {
+            int before = first.Bounds.Top;
+            menu.ScrollInternal(up: false);
+            DoEvents();
+            Assert.True(first.Bounds.Top < before, $"Scroll {i} down did not move the items.");
+        }
+
+        Assert.False(menu.DownScrollButton.Enabled);
+        Assert.True(last.Bounds.Bottom <= display.Bottom, $"{last.Bounds} {display}");
+
+        for (int i = 0; i < 20 && menu.UpScrollButton.Enabled; i++)
+        {
+            int before = first.Bounds.Top;
+            menu.ScrollInternal(up: true);
+            DoEvents();
+            Assert.True(first.Bounds.Top > before, $"Scroll {i} up did not move the items.");
+        }
+
+        Assert.False(menu.UpScrollButton.Enabled);
+        Assert.Equal(display.Top, first.Bounds.Top);
+        menu.Close();
+    }
 }

@@ -671,14 +671,15 @@ public partial class ToolStripDropDownMenu : ToolStripDropDown
         {
             if (up)
             {
-                if (_indexOfFirstDisplayedItem == 0)
+                int previous = GetAvailableItemIndex(_indexOfFirstDisplayedItem, step: -1);
+                if (previous == -1)
                 {
                     Debug.Fail("We're trying to scroll up, but the top item is displayed!!!");
                     delta = 0;
                 }
                 else
                 {
-                    ToolStripItem itemTop = Items[_indexOfFirstDisplayedItem - 1];
+                    ToolStripItem itemTop = Items[previous];
                     ToolStripItem itemBottom = Items[_indexOfFirstDisplayedItem];
                     // We use a delta between the tops, since it takes margin's and padding into account.
                     delta = itemTop.Bounds.Top - itemBottom.Bounds.Top;
@@ -686,14 +687,15 @@ public partial class ToolStripDropDownMenu : ToolStripDropDown
             }
             else
             {
-                if (_indexOfFirstDisplayedItem == Items.Count - 1)
+                int next = GetAvailableItemIndex(_indexOfFirstDisplayedItem, step: 1);
+                if (next == -1)
                 {
                     Debug.Fail("We're trying to scroll down, but the last item is displayed!!!");
                     return;
                 }
 
                 ToolStripItem itemTop = Items[_indexOfFirstDisplayedItem];
-                ToolStripItem itemBottom = Items[_indexOfFirstDisplayedItem + 1];
+                ToolStripItem itemBottom = Items[next];
                 // We use a delta between the tops, since it takes margin's and padding into account.
                 delta = itemBottom.Bounds.Top - itemTop.Bounds.Top;
             }
@@ -701,6 +703,23 @@ public partial class ToolStripDropDownMenu : ToolStripDropDown
 
         ScrollInternal(delta);
         UpdateScrollButtonLocations();
+    }
+
+    /// <summary>
+    ///  The nearest available item before or after an item, or -1. An item that is not available is not laid out, so its
+    ///  bounds say nothing about how far to scroll.
+    /// </summary>
+    private int GetAvailableItemIndex(int index, int step)
+    {
+        for (int i = index + step; i >= 0 && i < Items.Count; i += step)
+        {
+            if (Items[i].Available)
+            {
+                return i;
+            }
+        }
+
+        return -1;
     }
 
     protected override void SetDisplayedItems()

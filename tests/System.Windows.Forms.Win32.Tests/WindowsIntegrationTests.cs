@@ -19,6 +19,18 @@ public sealed class WindowsFactAttribute : FactAttribute
     }
 }
 
+/// <summary>The <see cref="WindowsFactAttribute"/> of a theory.</summary>
+public sealed class WindowsTheoryAttribute : TheoryAttribute
+{
+    public WindowsTheoryAttribute()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Skip = "Needs Windows (runs on the windows-latest CI job).";
+        }
+    }
+}
+
 /// <summary>
 ///  The backend on a real Windows desktop: each test runs on its own STA thread with its own
 ///  <see cref="Win32Platform"/>, like an application with <c>[STAThread]</c>.
@@ -323,6 +335,125 @@ public class WindowsIntegrationTests
                 Assert.Equal(new Rectangle(200, 200, 400, 300), form.Bounds);
                 Assert.Equal(frame, WindowRect(hwnd));
                 Assert.All(window.ResizeBorderHandles, h => Assert.True(User32.IsWindowVisible(h) != 0, "a resize border window is hidden after the restore"));
+                form.Close();
+                NTDispatcher.RunOnce(TimeSpan.Zero);
+            }
+            finally
+            {
+                NTPlatform.Reset(null);
+                NTDispatcher.Reset();
+            }
+        });
+    }
+
+    /// <summary>
+    ///  A native ShowWindow on the window of a form (another process, dotnet/winforms issue 16323): Visible, VisibleChanged
+    ///  and WindowState follow it, the form is painted, and WindowState can be set afterwards.
+    /// </summary>
+    [WindowsTheory]
+    [InlineData(FormWindowState.Normal, Win32Const.SW_SHOW, FormWindowState.Normal)]
+    [InlineData(FormWindowState.Normal, Win32Const.SW_SHOWNORMAL, FormWindowState.Normal)]
+    [InlineData(FormWindowState.Normal, Win32Const.SW_RESTORE, FormWindowState.Normal)]
+    [InlineData(FormWindowState.Maximized, Win32Const.SW_SHOW, FormWindowState.Maximized)]
+    [InlineData(FormWindowState.Maximized, Win32Const.SW_SHOWNORMAL, FormWindowState.Normal)]
+    [InlineData(FormWindowState.Maximized, Win32Const.SW_RESTORE, FormWindowState.Normal)]
+    public void NativeShow_OfAHiddenForm_UpdatesTheForm(FormWindowState hidden, int command, FormWindowState expected)
+    {
+        RunWithForm(form =>
+        {
+            form.WindowState = hidden;
+            RunDispatcher(20);
+            form.Hide();
+            RunDispatcher(20);
+            Assert.False(form.Visible);
+
+            nint hwnd = form.GetNativeWindowHandle();
+            List<(bool Visible, FormWindowState State)> changes = [];
+            int paints = 0;
+            form.VisibleChanged += (_, _) => changes.Add((form.Visible, form.WindowState));
+            form.Paint += (_, _) => paints++;
+
+            User32.ShowWindow(hwnd, command);
+            RunDispatcher(20);
+            Assert.True(User32.IsWindowVisible(hwnd) != 0);
+            Assert.True(form.Visible, "Visible is still false");
+            Assert.Equal((true, expected), Assert.Single(changes));
+            Assert.Equal(expected, form.WindowState);
+            Assert.True(paints > 0, "the form was not painted");
+
+            FormWindowState other = expected == FormWindowState.Normal ? FormWindowState.Maximized : FormWindowState.Normal;
+            form.WindowState = other;
+            RunDispatcher(20);
+            Assert.Equal(other == FormWindowState.Maximized, User32.IsZoomed(hwnd) != 0);
+
+            form.Hide();
+            RunDispatcher(20);
+            Assert.True(User32.IsWindowVisible(hwnd) == 0, "Hide does nothing after a native show");
+            Assert.Equal(2, changes.Count);
+        });
+    }
+
+    [WindowsFact]
+    public void NativeHide_OfAVisibleForm_UpdatesTheForm()
+    {
+        RunWithForm(form =>
+        {
+            nint hwnd = form.GetNativeWindowHandle();
+            List<bool> changes = [];
+            form.VisibleChanged += (_, _) => changes.Add(form.Visible);
+
+            User32.ShowWindow(hwnd, Win32Const.SW_HIDE);
+            RunDispatcher(20);
+            Assert.False(form.Visible, "Visible is still true");
+            Assert.False(Assert.Single(changes));
+
+            form.Show();
+            RunDispatcher(20);
+            Assert.True(User32.IsWindowVisible(hwnd) != 0, "Show does nothing after a native hide");
+            Assert.Equal([false, true], changes);
+        });
+    }
+
+    /// <summary>Windows hides an owned window while its owner is minimized: the owned form (a modal dialog) stays Visible.</summary>
+    [WindowsFact]
+    public void OwnerMinimized_OwnedFormStaysVisible()
+    {
+        RunWithForm(form =>
+        {
+            using Form owned = new() { StartPosition = FormStartPosition.Manual, Bounds = new Rectangle(250, 250, 200, 150) };
+            owned.Show(form);
+            RunDispatcher(20);
+            int changes = 0;
+            owned.VisibleChanged += (_, _) => changes++;
+
+            nint hwnd = form.GetNativeWindowHandle();
+            User32.ShowWindow(hwnd, Win32Const.SW_MINIMIZE);
+            RunDispatcher(20);
+            Assert.Equal(FormWindowState.Minimized, form.WindowState);
+            Assert.True(User32.IsWindowVisible(owned.GetNativeWindowHandle()) == 0, "Windows did not hide the owned window");
+            Assert.True(owned.Visible);
+
+            User32.ShowWindow(hwnd, Win32Const.SW_RESTORE);
+            RunDispatcher(20);
+            Assert.True(User32.IsWindowVisible(owned.GetNativeWindowHandle()) != 0);
+            Assert.True(owned.Visible);
+            Assert.Equal(0, changes);
+        });
+    }
+
+    private static void RunWithForm(Action<Form> test)
+    {
+        RunOnSta(platform =>
+        {
+            NTPlatform.Reset(platform);
+            NTDispatcher.Reset();
+            NTDispatcher.EnsureUIThread();
+            try
+            {
+                using Form form = new() { StartPosition = FormStartPosition.Manual, Bounds = new Rectangle(200, 200, 400, 300) };
+                form.Show();
+                RunDispatcher(20);
+                test(form);
                 form.Close();
                 NTDispatcher.RunOnce(TimeSpan.Zero);
             }

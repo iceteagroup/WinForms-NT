@@ -260,4 +260,24 @@ public class SplitterTests : HeadlessTest
             Assert.Equal(50, split.SplitterDistance);
         }
     }
+
+    [Fact]
+    public void Panel2MinSize_OfHorizontalSplitContainer_IsComparedWithTheHeightOfPanel2()
+    {
+        using Form form = new() { ClientSize = new Size(200, 500) };
+        SplitContainer split = new() { Orientation = Orientation.Horizontal, Dock = DockStyle.Fill };
+        form.Controls.Add(split);
+        form.Show();
+        DoEvents();
+        split.SplitterDistance = 200;
+        int panel2Height = split.Panel2.Height;
+        Assert.True(panel2Height > split.Panel2.Width);
+
+        // Higher than Panel2 is wide, but Panel2 is high enough.
+        split.Panel2MinSize = panel2Height - 10;
+        Assert.Equal(200, split.SplitterDistance);
+
+        split.Panel2MinSize = panel2Height + 50;
+        Assert.True(split.Panel2.Height >= panel2Height + 50, split.Panel2.Size.ToString());
+    }
 }

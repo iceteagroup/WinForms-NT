@@ -789,13 +789,17 @@ public static partial class ToolStripManager
 
         bool retVal = false;
 
+        // An override of ContextMenuStrip may create the menu each time it is read, and a new menu registers itself in
+        // ToolStrips: read the property once, and search a copy of the list.
+        ContextMenuStrip? activeContextMenuStrip = activeControl?.ContextMenuStrip;
+
         // Now search the toolstrips
-        foreach (ToolStrip toolStrip in ToolStrips)
+        foreach (ToolStrip toolStrip in ToolStrips.ToArray())
         {
             bool isAssociatedContextMenu = false;
             bool isDoublyAssignedContextMenuStrip = false;
 
-            if ((activeControl is not null && toolStrip == activeControl.ContextMenuStrip)
+            if ((activeContextMenuStrip is not null && toolStrip == activeContextMenuStrip)
                 || !toolStrip.Shortcuts.ContainsKey(shortcut))
             {
                 continue;
@@ -816,7 +820,7 @@ public static partial class ToolStripManager
                     isDoublyAssignedContextMenuStrip = topLevelContextMenu.IsAssignedToDropDownItem;
                     if (!isDoublyAssignedContextMenuStrip)
                     {
-                        if (topLevelContextMenu != activeControl!.ContextMenuStrip)
+                        if (topLevelContextMenu != activeContextMenuStrip)
                         {
                             // The toplevel context menu is NOT the same as the active control's context menu.
                             continue;

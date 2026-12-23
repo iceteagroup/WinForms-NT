@@ -1023,4 +1023,28 @@ public class DataGridViewTests : HeadlessTest
             Assert.Null(grid.RowPostPaintEventArgs.Graphics);
         }
     }
+
+    [Fact]
+    public void TopLeftHeaderCell_PlainHeaderCell_IsMeasuredWithTheColumnHeadersStyle()
+    {
+        using Form form = new();
+        DataGridView grid = new()
+        {
+            RowHeadersWidthSizeMode = DataGridViewRowHeadersWidthSizeMode.AutoSizeToAllHeaders,
+            ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize,
+            TopLeftHeaderCell = new DataGridViewHeaderCell(),
+        };
+        grid.Columns.Add("column", "Column");
+        grid.ColumnHeadersDefaultCellStyle.BackColor = Color.Orange;
+        form.Controls.Add(grid);
+
+        // It threw ArgumentOutOfRangeException (rowIndex) when the handle was created.
+        form.Show();
+        DoEvents();
+
+        DataGridViewCellStyle style = grid.TopLeftHeaderCell.GetInheritedStyle(null, -1, includeColors: true);
+        Assert.Equal(Color.Orange, style.BackColor);
+        Assert.Equal(grid.ColumnHeadersDefaultCellStyle.Font, style.Font);
+        Assert.Throws<ArgumentOutOfRangeException>(() => new DataGridViewTextBoxCell { DataGridView = grid }.GetInheritedStyle(null, -1, true));
+    }
 }

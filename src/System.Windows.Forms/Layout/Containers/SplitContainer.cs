@@ -1291,9 +1291,10 @@ public partial class SplitContainer : ContainerControl, ISupportInitialize
         }
 
         _panel2MinSize = value;
-        if (value > Panel2.Width)
+        int panel2Size = Orientation == Orientation.Horizontal ? Panel2.Height : Panel2.Width;
+        if (value > panel2Size)
         {
-            SplitterDistanceInternal = Panel2.Width + SplitterWidthInternal;  // Set the Splitter Distance to the start of Panel2
+            SplitterDistanceInternal = panel2Size + SplitterWidthInternal;  // Set the Splitter Distance to the start of Panel2
         }
     }
 

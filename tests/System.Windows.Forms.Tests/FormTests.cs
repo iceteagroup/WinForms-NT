@@ -101,4 +101,38 @@ public class FormTests : HeadlessTest
         form.Close();
         Assert.DoesNotContain(form, Application.OpenForms.Cast<Form>());
     }
+
+    /// <summary>
+    ///  The window of the form is shown or hidden by a native call that WinForms-NT did not make
+    ///  (IPlatformWindowSink.OnVisibilityChanged): the form follows it, without showing or hiding the window again.
+    /// </summary>
+    [Fact]
+    public void WindowShownOrHiddenFromOutside_UpdatesVisible()
+    {
+        using Form form = new() { Size = new Size(300, 200) };
+        form.Show();
+        form.Hide();
+        List<bool> changes = [];
+        int paints = 0;
+        form.VisibleChanged += (_, _) => changes.Add(form.Visible);
+        form.Paint += (_, _) => paints++;
+        System.Windows.Forms.Platform.IPlatformWindow window = form.NTOwnWindow!.Window;
+        System.Windows.Forms.Platform.IPlatformWindowSink sink = form.NTOwnWindow;
+
+        window.Show(activate: false);
+        sink.OnVisibilityChanged(true);
+        sink.OnVisibilityChanged(true);
+        Assert.True(form.Visible);
+        Assert.True(paints > 0);
+        Assert.Equal([true], changes);
+
+        // Out of date: the window is still visible.
+        sink.OnVisibilityChanged(false);
+        Assert.True(form.Visible);
+
+        window.Hide();
+        sink.OnVisibilityChanged(false);
+        Assert.False(form.Visible);
+        Assert.Equal([true, false], changes);
+    }
 }

@@ -95,9 +95,28 @@ internal sealed unsafe partial class Win32Window
                 break;
 
             case WM_SHOWWINDOW:
-                // lParam != 0: Windows hides or shows an owned window with its owner (minimized, restored).
-                _shownWithOwner = lParam != 0;
-                break;
+                if (lParam == 0)
+                {
+                    if (!_inOwnerShowWindow)
+                    {
+                        _hiddenWithOwner = false;
+                    }
+
+                    break;
+                }
+
+                // Windows hides or shows an owned window with its owner (minimized, restored). DefWindowProc does it, maybe
+                // with a ShowWindow that sends this message again with lParam = 0.
+                _hiddenWithOwner = wParam == 0;
+                _inOwnerShowWindow = true;
+                try
+                {
+                    return User32.DefWindowProc(hwnd, message, wParam, lParam);
+                }
+                finally
+                {
+                    _inOwnerShowWindow = false;
+                }
 
             case WM_WINDOWPOSCHANGED:
                 UpdateClientSize();
@@ -374,10 +393,9 @@ internal sealed unsafe partial class Win32Window
     /// </summary>
     private void OnNativeVisibilityChanged(uint flags)
     {
-        bool withOwner = _shownWithOwner;
-        _shownWithOwner = false;
         bool visible = (flags & SWP_SHOWWINDOW) != 0;
-        bool changed = !IsPopup && !withOwner && (flags & (SWP_SHOWWINDOW | SWP_HIDEWINDOW)) != 0 && visible != _visible;
+        bool changed = !IsPopup && (flags & (SWP_SHOWWINDOW | SWP_HIDEWINDOW)) != 0 && visible != _visible
+            && (visible || !_hiddenWithOwner);
         if (changed)
         {
             _visible = visible;

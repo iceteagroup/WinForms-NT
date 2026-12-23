@@ -1,0 +1,51 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Ice Tea Group",
+  "classifications": [
+    "WinForms NT"
+  ],
+  "identity": "IceTeaGroup.WinFormsNT.InheritedForm.VisualBasic",
+  "groupIdentity": "IceTeaGroup.WinFormsNT.InheritedForm",
+  "name": "WinForms NT Inherited Form",
+  "description": "A form that inherits from another form of the project, its references or its packages (Form1.vb, Form1.Designer.vb, Form1.resx): it starts with the base form's controls and opens in the WinForms NT designer.",
+  "shortName": "winforms-nt-inheritedform",
+  "defaultName": "Form1",
+  "sourceName": "Form1",
+  "preferDefaultName": true,
+  "tags": {
+    "language": "VB",
+    "type": "item"
+  },
+  "symbols": {
+    "base": {
+      "type": "parameter",
+      "description": "The form to inherit from: its full type name, as MyApp.BaseForm. It must be public (or in this project), not abstract, and have a constructor without parameters.",
+      "datatype": "string",
+      "isRequired": true,
+      "replaces": "TemplateBaseClass",
+      "displayName": "Base class"
+    },
+    "HostIdentifier": {
+      "type": "bind",
+      "binding": "HostIdentifier"
+    }
+  },
+  "primaryOutputs": [
+    {
+      "path": "Form1.vb"
+    }
+  ],
+  "postActions": [
+    {
+      "id": "editor",
+      "condition": "(HostIdentifier != \"dotnetcli\" && HostIdentifier != \"dotnetcli-preview\")",
+      "description": "Opens the main file in the editor.",
+      "manualInstructions": [],
+      "actionId": "84C0DA21-51C8-4541-9940-6CA19AF04EE6",
+      "args": {
+        "files": "0"
+      },
+      "continueOnError": true
+    }
+  ]
+}

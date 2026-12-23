@@ -1,0 +1,51 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Ice Tea Group",
+  "classifications": [
+    "WinForms NT"
+  ],
+  "identity": "IceTeaGroup.WinFormsNT.InheritedUserControl.VisualBasic",
+  "groupIdentity": "IceTeaGroup.WinFormsNT.InheritedUserControl",
+  "name": "WinForms NT Inherited User Control",
+  "description": "A user control that inherits from another one of the project, its references or its packages (UserControl1.vb, UserControl1.Designer.vb, UserControl1.resx): it starts with the base control's controls and opens in the WinForms NT designer.",
+  "shortName": "winforms-nt-inheritedusercontrol",
+  "defaultName": "UserControl1",
+  "sourceName": "UserControl1",
+  "preferDefaultName": true,
+  "tags": {
+    "language": "VB",
+    "type": "item"
+  },
+  "symbols": {
+    "base": {
+      "type": "parameter",
+      "description": "The user control to inherit from: its full type name, as MyApp.BaseControl. It must be public (or in this project), not abstract, and have a constructor without parameters.",
+      "datatype": "string",
+      "isRequired": true,
+      "replaces": "TemplateBaseClass",
+      "displayName": "Base class"
+    },
+    "HostIdentifier": {
+      "type": "bind",
+      "binding": "HostIdentifier"
+    }
+  },
+  "primaryOutputs": [
+    {
+      "path": "UserControl1.vb"
+    }
+  ],
+  "postActions": [
+    {
+      "id": "editor",
+      "condition": "(HostIdentifier != \"dotnetcli\" && HostIdentifier != \"dotnetcli-preview\")",
+      "description": "Opens the main file in the editor.",
+      "manualInstructions": [],
+      "actionId": "84C0DA21-51C8-4541-9940-6CA19AF04EE6",
+      "args": {
+        "files": "0"
+      },
+      "continueOnError": true
+    }
+  ]
+}

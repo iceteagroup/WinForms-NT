@@ -32,10 +32,21 @@ Run item templates inside a project folder; they pick up the project's root name
 | `winforms-nt-component` | WinForms NT Component | A component (Component1.cs, Component1.Designer.cs): a non-visual part that sits in the designer's component tray. |
 | `winforms-nt-dialog` | WinForms NT Dialog | A modal dialog with OK and Cancel (AcceptButton, CancelButton, fixed border), shown with ShowDialog(owner). |
 | `winforms-nt-form` | WinForms NT Form | A form (Form1.cs, Form1.Designer.cs, Form1.resx) that opens in the WinForms NT designer. |
+| `winforms-nt-inheritedform` | WinForms NT Inherited Form | A form that inherits from another form of the project, its references or its packages (`--base`): it starts with the base form's controls and opens in the WinForms NT designer. |
+| `winforms-nt-inheritedusercontrol` | WinForms NT Inherited User Control | A user control that inherits from another one of the project, its references or its packages (`--base`): it starts with the base control's controls and opens in the WinForms NT designer. |
 | `winforms-nt-markupform` | WinForms NT Markup Form | A form written in fluent markup (System.Windows.Forms.Markup): layout, bindings and handlers in one C# expression, no designer file. |
 | `winforms-nt-pdfform` | WinForms NT PDF Viewer Form | A form with the WinForms NT PDF viewer (view, annotate, fill and sign): adds the IceTeaGroup.WinForms-NT.PdfViewer package. |
 | `winforms-nt-theme` | WinForms NT Theme | A theme file (Themes/Theme1.json) built on a WinForms NT theme: palette and metrics, applied with Application.SetTheme("Themes/Theme1.json") and editable in the Theme Builder. |
 | `winforms-nt-usercontrol` | WinForms NT User Control | A user control (UserControl1.cs, .Designer.cs, .resx) that opens in the WinForms NT designer. |
+
+The two inherited items need `--base`, the full type name of the form or user control to inherit from:
+
+```sh
+dotnet new winforms-nt-inheritedform -n CustomerForm --base MyApp.BaseForm
+dotnet new winforms-nt-inheritedusercontrol -n AddressControl --base MyApp.BaseControl
+```
+
+In the IDEs the WinForms NT designer lists the forms and user controls to choose from: WinForms NT: New Item... in VS Code, Add New Item in Visual Studio (its own two items: this pack's are hidden there, since they would ask for no base class), and Add WinForms NT Inherited Form... on the solution explorer's menu in Rider.
 
 ## App options
 

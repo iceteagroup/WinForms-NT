@@ -133,6 +133,10 @@ check Items bash -c "cd '$WORK' && dotnet new winforms-nt -o ItemsApp -n ItemsAp
   && dotnet new winforms-nt-form -n CustomerForm --debug:custom-hive '$HIVE' \
   && dotnet new winforms-nt-dialog -n ClassicDialog --code classic --debug:custom-hive '$HIVE' \
   && grep -q 'okButton = new();' Dialog1.Designer.cs && grep -q 'okButton = new Button();' ClassicDialog.Designer.cs \
+  && dotnet new winforms-nt-inheritedform -n CustomerDetailForm --base ItemsApp.CustomerForm --debug:custom-hive '$HIVE' \
+  && dotnet new winforms-nt-inheritedusercontrol -n AddressControl --base ItemsApp.UserControl1 --debug:custom-hive '$HIVE' \
+  && ! dotnet new winforms-nt-inheritedform -n NoBaseForm --debug:custom-hive '$HIVE' \
+  && grep -q 'class CustomerDetailForm : ItemsApp.CustomerForm' CustomerDetailForm.cs && grep -q 'class AddressControl : ItemsApp.UserControl1' AddressControl.cs \
   && grep -q 'namespace ItemsApp;' CustomerForm.cs && test -f Themes/Theme1.json && grep -q IceTeaGroup.WinForms-NT.PdfViewer ItemsApp.csproj \
   && dotnet build -nologo -v q -warnaserror"
 
@@ -168,6 +172,9 @@ VB
 check VbItems bash -c "cd '$WORK' && dotnet new winforms-nt -lang VB -o VbItemsApp -n VbItemsApp --no-restore --debug:custom-hive '$HIVE' && cd VbItemsApp && dotnet restore -v q \
   && for t in form dialog usercontrol component markupform theme pdfform; do dotnet new winforms-nt-\$t -lang VB --debug:custom-hive '$HIVE' || exit 1; done \
   && if [ $PDF_BUILD = 0 ]; then test -f PdfViewerForm1.vb && mv PdfViewerForm1.vb PdfViewerForm1.vb.skipped; fi \
+  && dotnet new winforms-nt-inheritedform -lang VB -n DetailForm --base VbItemsApp.Form1 --debug:custom-hive '$HIVE' \
+  && dotnet new winforms-nt-inheritedusercontrol -lang VB -n AddressControl --base VbItemsApp.UserControl1 --debug:custom-hive '$HIVE' \
+  && grep -q 'Inherits VbItemsApp.Form1' DetailForm.Designer.vb \
   && test -f Form1.Designer.vb && test -f Themes/Theme1.json && grep -q IceTeaGroup.WinForms-NT.PdfViewer VbItemsApp.vbproj \
   && dotnet build -nologo -v q -warnaserror"
 

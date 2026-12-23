@@ -37,7 +37,8 @@ public partial class GroupBox
         }
 
         Rectangle bounds = new(0, 0, Width, Height);
-        if (ShouldSerializeForeColor() || !Enabled)
+        // ForeColor is ambient: a color set on the parent counts like one set here.
+        if (ShouldSerializeForeColor() || ForeColor != DefaultForeColor || !Enabled)
         {
             Color textColor = Enabled ? ForeColor : NTDisabledTextColor(BackColor);
             GroupBoxRenderer.DrawGroupBox(e.Graphics, bounds, Text, Font, textColor, textFlags, state);

@@ -975,6 +975,13 @@ public partial class Binding
             return false;
         }
 
+        // The control is not created yet (on a tab page never shown, for example): it takes the value when it is
+        // created. Pushing null meanwhile would reset the property, or fail when the property does not allow it.
+        if (!force && !IsBinding && IsBindable && !ComponentCreated && _bindingManagerBase.IsBinding)
+        {
+            return false;
+        }
+
         _state.ChangeFlags(BindingStates.InPushOrPull, true);
 
         try

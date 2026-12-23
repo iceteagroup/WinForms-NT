@@ -81,10 +81,13 @@ internal abstract partial class ButtonBaseAdapter
             return true;
         }
 
-        // A text that is too wide continues on the next line, so what does not fit is always a line. The line height
-        // has room for accents and descenders: a line that lacks a few pixels is still shown.
-        int height = options.NTGetFullTextHeight(layout.NTTextLineWidth);
-        return height - layout.TextBounds.Height > Control.Font.Height / 2;
+        // A text that is too wide continues on the next line; a single word that is too wide can also stay on its line
+        // (TextRenderer). The line height has room for accents and descenders, the width for the padding of
+        // TextRenderer: a line that lacks a few pixels is still shown.
+        Size size = options.NTGetFullTextSize(layout.NTTextLineWidth);
+        int fontHeight = Control.Font.Height;
+        return size.Width - layout.NTTextLineWidth > fontHeight / 4
+            || size.Height - layout.TextBounds.Height > fontHeight / 2;
     }
 
     internal LayoutData GetLayoutData(Rectangle contentBounds)

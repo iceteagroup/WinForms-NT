@@ -641,17 +641,24 @@ public class ButtonTests : HeadlessTest
     ///  always had the tooltip.
     /// </summary>
     [Theory]
-    [InlineData(FlatStyle.Standard, "button1", 75, false)]
-    [InlineData(FlatStyle.Flat, "button1", 75, false)]
-    [InlineData(FlatStyle.System, "button1", 75, false)]
-    [InlineData(FlatStyle.Standard, "A text that is too long", 75, true)]
-    [InlineData(FlatStyle.Flat, "A text that is too long", 75, true)]
-    [InlineData(FlatStyle.Standard, "Unbreakabletextwithoutspaces", 75, true)]
-    [InlineData(FlatStyle.Standard, "A text that is too long", 200, false)]
-    public void AutoEllipsis_ShowsTheToolTipOnlyForACutText(FlatStyle flatStyle, string text, int width, bool expected)
+    [InlineData(FlatStyle.Standard, "button1", 75, false, false)]
+    [InlineData(FlatStyle.Flat, "button1", 75, false, false)]
+    [InlineData(FlatStyle.System, "button1", 75, false, false)]
+    [InlineData(FlatStyle.Standard, "A text that is too long", 75, true, false)]
+    [InlineData(FlatStyle.Flat, "A text that is too long", 75, true, false)]
+    [InlineData(FlatStyle.Standard, "Unbreakabletextwithoutspaces", 75, true, false)]
+    [InlineData(FlatStyle.Standard, "A text that is too long", 200, false, false)]
+    [InlineData(FlatStyle.Standard, "button1", 75, false, true)]
+    [InlineData(FlatStyle.Flat, "button1", 75, false, true)]
+    [InlineData(FlatStyle.System, "button1", 75, false, true)]
+    [InlineData(FlatStyle.Standard, "A text that is too long", 75, true, true)]
+    [InlineData(FlatStyle.Flat, "A text that is too long", 75, true, true)]
+    [InlineData(FlatStyle.Standard, "Unbreakabletextwithoutspaces", 75, true, true)]
+    [InlineData(FlatStyle.Standard, "A text that is too long", 200, false, true)]
+    public void AutoEllipsis_ShowsTheToolTipOnlyForACutText(FlatStyle flatStyle, string text, int width, bool expected, bool compatibleTextRendering)
     {
         using Form form = new();
-        Button button = new() { Text = text, AutoEllipsis = true, FlatStyle = flatStyle, Size = new Size(width, 23) };
+        Button button = new() { Text = text, AutoEllipsis = true, FlatStyle = flatStyle, UseCompatibleTextRendering = compatibleTextRendering, Size = new Size(width, 23) };
         form.Controls.Add(button);
         form.Show();
         button.Refresh();

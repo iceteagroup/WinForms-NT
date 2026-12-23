@@ -673,8 +673,8 @@ internal abstract partial class ButtonBaseAdapter
             layout.TextBounds.Height = bottom - layout.TextBounds.Y;
         }
 
-        /// <summary>The height of all lines of the text, also of those that do not fit.</summary>
-        internal int NTGetFullTextHeight(int lineWidth) => GetTextSize(new Size(lineWidth, short.MaxValue)).Height;
+        /// <summary>The size of all lines of the text, also of those that do not fit.</summary>
+        internal Size NTGetFullTextSize(int lineWidth) => GetTextSize(new Size(lineWidth, short.MaxValue));
 
         protected virtual Size GetTextSize(Size proposedSize)
         {

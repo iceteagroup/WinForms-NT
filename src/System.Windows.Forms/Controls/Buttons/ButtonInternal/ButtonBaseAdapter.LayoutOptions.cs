@@ -506,6 +506,7 @@ internal abstract partial class ButtonBaseAdapter
             {
                 // Do not worry about text/image overlaying
                 Size textSize = GetTextSize(maxBounds.Size);
+                layout.NTTextLineWidth = maxBounds.Width;
 
                 // For .NET Framework 1.1 compatibility.
                 Size size = ImageSize;
@@ -522,6 +523,7 @@ internal abstract partial class ButtonBaseAdapter
                 // Rearrange text/image to prevent overlay. Pack text into maxBounds - space reserved for image.
                 Size maxTextSize = LayoutUtils.SubAlignedRegion(maxBounds.Size, ImageSize, textImageRelation);
                 Size textSize = GetTextSize(maxTextSize);
+                layout.NTTextLineWidth = maxTextSize.Width;
                 Rectangle maxCombinedBounds = maxBounds;
 
                 // Combine text & image into one rectangle that we center within maxBounds.
@@ -670,6 +672,9 @@ internal abstract partial class ButtonBaseAdapter
 
             layout.TextBounds.Height = bottom - layout.TextBounds.Y;
         }
+
+        /// <summary>The height of all lines of the text, also of those that do not fit.</summary>
+        internal int NTGetFullTextHeight(int lineWidth) => GetTextSize(new Size(lineWidth, short.MaxValue)).Height;
 
         protected virtual Size GetTextSize(Size proposedSize)
         {

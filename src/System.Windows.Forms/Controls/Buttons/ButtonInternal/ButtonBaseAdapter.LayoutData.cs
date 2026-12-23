@@ -18,6 +18,9 @@ internal abstract partial class ButtonBaseAdapter
         public Rectangle Focus;
         public Rectangle ImageBounds;
 
+        /// <summary>The width the lines of the text are broken at.</summary>
+        internal int NTTextLineWidth;
+
         // For .NET Framework 1.1 compatibility
         public Point ImageStart;
         public LayoutOptions Options;

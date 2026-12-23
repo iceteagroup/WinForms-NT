@@ -1,7 +1,7 @@
 # SDM: glyph masks of different sizes share a cache key
 
-**Status:** SDM bug, fix proposed in [`glyph-cache.patch`](glyph-cache.patch) (against SDM `c964bd5`, branch
-`42/no-sixlabors`). Fixed in SDM (commit e1128ad, in the package of `packages/`). No WinForms-NT workaround (see below).
+**Status:** SDM bug, fix proposed in [`glyph-cache.patch`](glyph-cache.patch) (against SDM 4.2 at
+`c964bd5`). Fixed in SDM (commit e1128ad, in the package of `packages/`). No WinForms-NT workaround (see below).
 
 ## Symptom
 

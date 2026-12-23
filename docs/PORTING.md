@@ -38,7 +38,7 @@ the caption font and fonts assigned to controls. The Font-based auto scaling use
 
 - **Glyph drawn at a wrong size: fixed.** The glyph mask cache key did not include the size of the cached outline
   (sizes on a quarter pixel shared masks). Diagnosis in `docs/sdm-issues/glyph-cache.md`; the fix is SDM commit
-  `e1128ad`, merged into `42/no-sixlabors`. Regression test: `GlyphMaskCacheTests`.
+  `e1128ad`, merged into SDM 4.2. Regression test: `GlyphMaskCacheTests`.
 
 WinForms-NT bridges these until SDM provides them:
 

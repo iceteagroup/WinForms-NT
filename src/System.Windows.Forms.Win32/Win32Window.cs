@@ -54,6 +54,12 @@ internal sealed unsafe partial class Win32Window : IPlatformWindow, IPlatformTex
     private Size _clientSize;
     private string _title;
     private bool _visible;
+
+    /// <summary>The last WM_SHOWWINDOW hides the window with its minimized owner: the form stays visible.</summary>
+    private bool _hiddenWithOwner;
+
+    /// <summary>DefWindowProc is handling the WM_SHOWWINDOW of the owner.</summary>
+    private bool _inOwnerShowWindow;
     private FormWindowState _state;
     private bool _topMost;
     private double _opacity = 1;

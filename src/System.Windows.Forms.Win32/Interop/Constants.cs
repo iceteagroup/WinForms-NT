@@ -13,6 +13,7 @@ internal static class Win32Const
     public const uint WM_ACTIVATE = 0x0006;
     public const uint WM_PAINT = 0x000F;
     public const uint WM_CLOSE = 0x0010;
+    public const uint WM_SHOWWINDOW = 0x0018;
     public const uint WM_QUIT = 0x0012;
     public const uint WM_ERASEBKGND = 0x0014;
     public const uint WM_SETTINGCHANGE = 0x001A;

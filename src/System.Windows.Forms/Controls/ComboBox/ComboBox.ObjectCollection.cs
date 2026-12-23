@@ -302,6 +302,12 @@ public partial class ComboBox
             else
             {
                 InnerList.Insert(index, new Entry(item));
+                if (!_owner.IsHandleCreated && index <= _owner._selectedIndex)
+                {
+                    // The selected item moved down, as the list does it once the handle is created.
+                    _owner._selectedIndex++;
+                }
+
                 if (_owner.IsHandleCreated)
                 {
                     bool successful = false;

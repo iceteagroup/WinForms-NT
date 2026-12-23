@@ -603,4 +603,28 @@ public class ComboBoxTests : HeadlessTest
             }
         }
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Insert_BeforeTheSelectedItem_KeepsItSelected(bool withHandle)
+    {
+        using ComboBox combo = new();
+        combo.Items.AddRange(["one", "two", "three"]);
+        if (withHandle)
+        {
+            Assert.NotEqual(IntPtr.Zero, combo.Handle);
+        }
+
+        combo.SelectedIndex = 1;
+
+        combo.Items.Insert(1, "at");
+        Assert.Equal((2, "two", "two"), (combo.SelectedIndex, combo.SelectedItem, combo.Text));
+
+        combo.Items.Insert(0, "before");
+        Assert.Equal((3, "two", "two"), (combo.SelectedIndex, combo.SelectedItem, combo.Text));
+
+        combo.Items.Insert(4, "after");
+        Assert.Equal((3, "two", "two"), (combo.SelectedIndex, combo.SelectedItem, combo.Text));
+    }
 }

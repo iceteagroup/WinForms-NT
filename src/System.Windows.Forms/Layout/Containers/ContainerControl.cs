@@ -981,6 +981,36 @@ public partial class ContainerControl : ScrollableControl, IContainerControl
     }
 
     /// <summary>
+    ///  Lays out the children of a container that was scaled by its parent, and had scaled its children before (in its
+    ///  constructor): they follow its new size by their anchors. The layout is suspended while scaling, and resuming it
+    ///  sets the anchors again from the current bounds: the children kept their size and the anchors were lost
+    ///  (dotnet/winforms#3007).
+    /// </summary>
+    private static void NTLayoutAnchoredChildren(Control container)
+    {
+        if (container.LayoutEngine != DefaultLayout.Instance || container.Controls is not { Count: > 0 } children)
+        {
+            return;
+        }
+
+        Size[] sizes = new Size[children.Count];
+        for (int i = 0; i < sizes.Length; i++)
+        {
+            sizes[i] = children[i].Size;
+        }
+
+        container.LayoutEngine.Layout(container, new LayoutEventArgs(container, PropertyNames.Bounds));
+
+        for (int i = 0; i < sizes.Length && i < children.Count; i++)
+        {
+            if (children[i].Size != sizes[i])
+            {
+                NTLayoutAnchoredChildren(children[i]);
+            }
+        }
+    }
+
+    /// <summary>
     ///  Overrides the default scaling mechanism to account for autoscaling. This override
     ///  behaves as follows: any unchanged controls are always scaled according to the container
     ///  control's <see cref="AutoScaleFactor"/>. Any changed controls are scaled according to the provided
@@ -1048,6 +1078,8 @@ public partial class ContainerControl : ScrollableControl, IContainerControl
                     }
                 }
 
+                Size sizeBeforeScaling = Size;
+
                 // Top-level window may be already scaled by WM_DPICHANGE message. So, we skip it in such case.
                 if (!_isScaledByDpiChangedEvent)
                 {
@@ -1057,6 +1089,11 @@ public partial class ContainerControl : ScrollableControl, IContainerControl
                 if (!_doNotScaleChildren)
                 {
                     ScaleChildControls(childIncludedFactor, ourExcludedFactor, requestingControl, causedByFontChanged);
+
+                    if (Size != sizeBeforeScaling && (ourExcludedFactor.IsEmpty || ourExcludedFactor == new SizeF(1, 1)))
+                    {
+                        NTLayoutAnchoredChildren(this);
+                    }
                 }
             }
         }

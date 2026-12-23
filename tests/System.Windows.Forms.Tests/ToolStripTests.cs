@@ -932,4 +932,54 @@ public class ToolStripTests : HeadlessTest
 
         Assert.Equal(1, clicks);
     }
+
+    [Theory]
+    [InlineData(DockStyle.Top, 0, 0)]
+    [InlineData(DockStyle.Top, 20, 6)]
+    [InlineData(DockStyle.Left, 0, 0)]
+    [InlineData(DockStyle.Left, 6, 20)]
+    public void LoadSettings_PutsTheToolStripsBackWhereTheyWereSaved(DockStyle dock, int left, int top)
+    {
+        // The rows of the tool strips when they are saved, and in the form that loads them.
+        int[][] layouts = [[0, 1, 2], [0, 0, 0], [1, 1, 0], [1, 0, 0]];
+        foreach (int[] saved in layouts)
+        {
+            foreach (int[] initial in layouts)
+            {
+                using Form first = Create(saved, out ToolStrip[] savedStrips);
+
+                // One that was dragged away from the start of its row.
+                savedStrips[2].Location = dock == DockStyle.Top
+                    ? new Point(savedStrips[2].Left + 100, savedStrips[2].Top)
+                    : new Point(savedStrips[2].Left, savedStrips[2].Top + 100);
+                DoEvents();
+                using Form second = Create(initial, out ToolStrip[] strips);
+                new ToolStripSettingsManager(second, "test").NTApplySettingsOf(savedStrips);
+                DoEvents();
+                Assert.Equal(savedStrips.Select(strip => strip.Location), strips.Select(strip => strip.Location));
+            }
+        }
+
+        Form Create(int[] rows, out ToolStrip[] strips)
+        {
+            Form form = new() { Size = new Size(600, 500) };
+            ToolStripPanel panel = new() { Name = "panel", Dock = dock, Padding = new Padding(left, top, 0, 0) };
+            form.Controls.Add(panel);
+            strips = [.. rows.Select((_, i) => new ToolStrip(new ToolStripButton("Button")) { Name = $"strip{i}" })];
+            for (int row = 0; row < 3; row++)
+            {
+                for (int i = strips.Length - 1; i >= 0; i--)
+                {
+                    if (rows[i] == row)
+                    {
+                        panel.Join(strips[i], row);
+                    }
+                }
+            }
+
+            form.Show();
+            DoEvents();
+            return form;
+        }
+    }
 }

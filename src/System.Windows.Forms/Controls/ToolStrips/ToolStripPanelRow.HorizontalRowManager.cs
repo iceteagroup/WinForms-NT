@@ -540,7 +540,7 @@ public partial class ToolStripPanelRow
                             if (cell is not null)
                             {
                                 Padding cellMargin = cell.Margin;
-                                cellMargin.Left = Math.Max(0, locationToDrag.X - Row.Margin.Left);
+                                cellMargin.Left = Math.Max(0, locationToDrag.X - ToolStripPanel.Padding.Left - Row.Margin.Left);
                                 cell.Margin = cellMargin;
                             }
                         }

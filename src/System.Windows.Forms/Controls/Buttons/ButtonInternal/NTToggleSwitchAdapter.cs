@@ -127,7 +127,18 @@ internal sealed class NTToggleSwitchAdapter : ButtonBaseAdapter
 
     internal override void PaintDown(PaintEventArgs e, CheckState state) => PaintSwitch(e, hot: true, pressed: true);
 
-    protected override LayoutOptions Layout(PaintEventArgs e) => CommonLayout();
+    /// <summary>The layout of the content next to the switch.</summary>
+    protected override LayoutOptions Layout(PaintEventArgs e) => GetContentLayout(GetLayout(GetMetrics()).Text);
+
+    private LayoutOptions GetContentLayout(Rectangle content)
+    {
+        LayoutOptions options = CommonLayout();
+        options.Client = content;
+        options.GrowBorderBy1PxWhenDefault = false;
+        options.BorderSize = 0;
+        options.TextImageInset = 0;
+        return options;
+    }
 
     internal override Size GetPreferredSizeCore(Size proposedSize)
     {

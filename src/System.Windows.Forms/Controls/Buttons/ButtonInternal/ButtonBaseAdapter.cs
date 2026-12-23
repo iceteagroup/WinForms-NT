@@ -71,6 +71,25 @@ internal abstract partial class ButtonBaseAdapter
 
     protected abstract LayoutOptions Layout(PaintEventArgs e);
 
+    /// <summary>Whether the button is too small to show its whole text.</summary>
+    internal bool NTIsTextCut(PaintEventArgs e)
+    {
+        LayoutOptions options = Layout(e);
+        LayoutData layout = options.Layout();
+        if (layout.NTTextLineWidth <= 0)
+        {
+            return true;
+        }
+
+        // A text that is too wide continues on the next line; a single word that is too wide can also stay on its line
+        // (TextRenderer). The line height has room for accents and descenders, the width for the padding of
+        // TextRenderer: a line that lacks a few pixels is still shown.
+        Size size = options.NTGetFullTextSize(layout.NTTextLineWidth);
+        int fontHeight = Control.Font.Height;
+        return size.Width - layout.NTTextLineWidth > fontHeight / 4
+            || size.Height - layout.TextBounds.Height > fontHeight / 2;
+    }
+
     internal LayoutData GetLayoutData(Rectangle contentBounds)
     {
         LayoutOptions options = CommonLayout();

@@ -42,6 +42,7 @@ public sealed unsafe class Win32Platform : IPlatform, IPlatformDragSource, IPlat
     internal const uint WM_NOTIFYICON = WM_APP + 2;
 
     private static Win32Platform? s_current;
+    private static string? s_diag;
     [ThreadStatic]
     private static Win32Window? t_creating;
     [ThreadStatic]
@@ -72,7 +73,7 @@ public sealed unsafe class Win32Platform : IPlatform, IPlatformDragSource, IPlat
 
         if (s_current is not null)
         {
-            throw new InvalidOperationException("A Win32 platform already exists.");
+            throw new InvalidOperationException($"A Win32 platform already exists. now {Environment.TickCount64} DIAG {s_diag}");
         }
 
         // Per-monitor v2: crisp surfaces at the DPI of each monitor, WM_DPICHANGED when a window moves to another one.
@@ -93,6 +94,7 @@ public sealed unsafe class Win32Platform : IPlatform, IPlatformDragSource, IPlat
         _uiThread = Environment.CurrentManagedThreadId;
         _instance = Kernel32.GetModuleHandle(null);
         s_current = this;
+        s_diag = $"created {Environment.TickCount64} thread {Environment.CurrentManagedThreadId} pool {Thread.CurrentThread.IsThreadPoolThread} {Thread.CurrentThread.Name}\n{Environment.StackTrace}";
         RegisterClasses();
         HelperWindow = CreateHelperWindow();
         fixed (char* name = "TaskbarCreated")

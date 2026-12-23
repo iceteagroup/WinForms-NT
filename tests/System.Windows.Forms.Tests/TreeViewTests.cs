@@ -1235,6 +1235,26 @@ public class TreeViewTests : HeadlessTest
             Application.ResetTheme();
         }
     }
+
+    [Fact]
+    public void NodeSetByIndex_InNodeWithoutTreeView_ReplacesTheNode()
+    {
+        TreeNode parent = new("parent");
+        TreeNode first = parent.Nodes.Add("first");
+        parent.Nodes.Add("second");
+        TreeNode replacement = new("replacement");
+
+        parent.Nodes[0] = replacement;
+
+        Assert.Equal(["replacement", "second"], parent.Nodes.Cast<TreeNode>().Select(n => n.Text));
+        Assert.Same(parent, replacement.Parent);
+        Assert.Null(first.Parent);
+
+        // The same node again: nothing to do.
+        parent.Nodes[0] = replacement;
+        Assert.Equal(2, parent.Nodes.Count);
+        Assert.Same(replacement, parent.Nodes[0]);
+    }
 }
 
 internal static class TreeViewTestExtensions

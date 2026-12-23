@@ -3144,6 +3144,7 @@ public partial class DataGridView
                         if (EditingControl is not null)
                         {
                             ((IDataGridViewEditingControl)EditingControl).EditingControlFormattedValue = _uneditedFormattedValue;
+                            (CurrentCellInternal as DataGridViewComboBoxCell)?.RestoreSelectedItem();
                             ((IDataGridViewEditingControl)EditingControl).EditingControlValueChanged = false;
                         }
                         else

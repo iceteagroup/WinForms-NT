@@ -294,6 +294,67 @@ public class DataGridViewTests : HeadlessTest
         }
     }
 
+    public class ComboItem(string name, int id)
+    {
+        public string Name { get; } = name;
+
+        public int Id { get; } = id;
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ComboBoxColumn_ItemsWithTheSameText_KeepTheValueOfTheSelectedItem(bool dataSource)
+    {
+        ComboItem[] items = [new("One", 1), new("Same", 2), new("Same", 3), new("Four", 4)];
+        DataGridViewComboBoxColumn column = new() { DisplayMember = "Name", ValueMember = "Id" };
+        if (dataSource)
+        {
+            column.DataSource = items;
+        }
+        else
+        {
+            column.Items.AddRange(items);
+        }
+
+        (Form form, DataGridView grid) = Create(g =>
+        {
+            g.AllowUserToAddRows = false;
+            g.Columns.Add(column);
+            g.Rows.Add([1]);
+            g.Rows.Add([3]);
+        });
+        using (form)
+        {
+            // The second "Same" is chosen: its value goes into the cell.
+            grid.CurrentCell = grid[0, 0];
+            grid.BeginEdit(selectAll: true);
+            ComboBox comboBox = Assert.IsAssignableFrom<ComboBox>(grid.EditingControl);
+            Assert.Equal(0, comboBox.SelectedIndex);
+            comboBox.SelectedIndex = 2;
+            grid.EndEdit();
+            Assert.Equal(3, grid[0, 0].Value);
+
+            // The editor of a cell with the value 3 starts on that item, and committing it changes nothing.
+            grid.CurrentCell = grid[0, 1];
+            grid.BeginEdit(selectAll: true);
+            Assert.Equal(2, comboBox.SelectedIndex);
+            Assert.False(grid.IsCurrentCellDirty);
+            grid.NotifyCurrentCellDirty(true);
+            grid.EndEdit();
+            Assert.Equal(3, grid[0, 1].Value);
+
+            // Cancel goes back to the item the cell had, not to the first one with its text.
+            grid.BeginEdit(selectAll: true);
+            comboBox.SelectedIndex = 1;
+            grid.CancelEdit();
+            Assert.Equal(3, grid[0, 1].Value);
+            Assert.True(grid.IsCurrentCellInEditMode);
+            Assert.Equal(2, comboBox.SelectedIndex);
+            Assert.False(grid.IsCurrentCellDirty);
+        }
+    }
+
     [Fact]
     public void ComboBoxColumn_EditsWithComboBox()
     {

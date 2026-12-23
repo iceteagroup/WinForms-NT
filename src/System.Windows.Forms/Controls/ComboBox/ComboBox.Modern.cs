@@ -22,7 +22,8 @@ public partial class ComboBox
     {
         get
         {
-            if (DrawMode != DrawMode.Normal)
+            // An owner-drawn combo box with the default item height is as high as the others (dotnet/winforms#15538).
+            if (DrawMode != DrawMode.Normal && ItemHeight != FontHeight + 2)
             {
                 return ItemHeight
                     + (2 * SystemInformation.FixedFrameBorderSize.Height);

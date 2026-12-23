@@ -1287,6 +1287,51 @@ public partial class Control
         }
     }
 
+    /// <summary>
+    ///  The platform window of this top-level control was shown or hidden from outside WinForms-NT: what WM_SHOWWINDOW
+    ///  does in dotnet/winforms (Control.WmShowWindow). The window is not shown or hidden again.
+    /// </summary>
+    internal void NTOnPlatformVisibilityChanged(bool value)
+    {
+        if (value == GetState(States.Visible))
+        {
+            return;
+        }
+
+        if (!value)
+        {
+            NTTopLevel?.OnControlRemoved(this);
+            if (Capture)
+            {
+                Capture = false;
+            }
+
+            if (NTAnimationPlayers is not null)
+            {
+                Animation.ControlAnimationExtensions.StopAnimations(this);
+            }
+        }
+
+        SetState(States.Visible, value);
+        if (value)
+        {
+            try
+            {
+                CreateControl();
+            }
+            catch
+            {
+                SetState(States.Visible, false);
+                throw;
+            }
+        }
+
+        using (new LayoutTransaction(_parent, this, PropertyNames.Visible))
+        {
+            OnVisibleChanged(EventArgs.Empty);
+        }
+    }
+
     /// <summary>Shows the platform window of a top-level control.</summary>
     private protected virtual void NTShowTopLevelWindow(NTTopLevelWindow window)
     {

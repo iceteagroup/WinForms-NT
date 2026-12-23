@@ -94,9 +94,14 @@ internal sealed unsafe partial class Win32Window
                 OnWindowPosChanging((WINDOWPOS*)lParam);
                 break;
 
+            case WM_SHOWWINDOW:
+                // lParam != 0: Windows hides or shows an owned window with its owner (minimized, restored).
+                _shownWithOwner = lParam != 0;
+                break;
+
             case WM_WINDOWPOSCHANGED:
                 UpdateClientSize();
-                Platform.Notify(this, _ => ReportBoundsAndState());
+                OnNativeVisibilityChanged(((WINDOWPOS*)lParam)->flags);
                 break;
 
             case WM_GETDPISCALEDSIZE:
@@ -358,6 +363,31 @@ internal sealed unsafe partial class Win32Window
             Size max = DesktopScaling.ToNativeSize(logical, _scale);
             Padding margin = _maximumSize.Width > 0 && _maximumSize.Height > 0 ? MarginFor(logical, _scale, maximized: false) : _margin;
             info->ptMaxTrackSize = new POINT(Math.Max(1, max.Width - margin.Horizontal), Math.Max(1, max.Height - margin.Vertical));
+        }
+    }
+
+    /// <summary>
+    ///  Reports the new bounds and state and, when the window was shown or hidden by a native call that WinForms-NT did
+    ///  not make (ShowWindow from another process), the visibility. <see cref="Show"/> and <see cref="Hide"/> set
+    ///  <see cref="_visible"/> before their call, so they are not reported. WM_SHOWWINDOW is not enough: Windows does not
+    ///  send it when a maximized window is shown with SW_RESTORE or SW_SHOWNORMAL.
+    /// </summary>
+    private void OnNativeVisibilityChanged(uint flags)
+    {
+        bool withOwner = _shownWithOwner;
+        _shownWithOwner = false;
+        bool visible = (flags & SWP_SHOWWINDOW) != 0;
+        bool changed = !IsPopup && !withOwner && (flags & (SWP_SHOWWINDOW | SWP_HIDEWINDOW)) != 0 && visible != _visible;
+        if (changed)
+        {
+            _visible = visible;
+        }
+
+        // The state first: a VisibleChanged handler reads the WindowState of the window as it is shown.
+        Platform.Notify(this, _ => ReportBoundsAndState());
+        if (changed)
+        {
+            Platform.Notify(this, sink => sink.OnVisibilityChanged(visible));
         }
     }
 

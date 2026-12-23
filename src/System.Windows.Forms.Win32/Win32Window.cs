@@ -54,6 +54,9 @@ internal sealed unsafe partial class Win32Window : IPlatformWindow, IPlatformTex
     private Size _clientSize;
     private string _title;
     private bool _visible;
+
+    /// <summary>The WM_SHOWWINDOW just received comes from the owner (minimized or restored), not from a show or hide of this window.</summary>
+    private bool _shownWithOwner;
     private FormWindowState _state;
     private bool _topMost;
     private double _opacity = 1;

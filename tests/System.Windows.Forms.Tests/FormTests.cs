@@ -56,6 +56,63 @@ public class FormTests : HeadlessTest
         }
     }
 
+    /// <summary>
+    ///  The control that had the focus in a container of an MDI child was hidden or disabled while another child was
+    ///  active: the first control gets the focus.
+    /// </summary>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void MdiChild_ActivatedAgain_FocusesTheFirstControlWhenTheLastOneIsUnavailable(bool userControl, bool hide)
+    {
+        using Form main = new() { IsMdiContainer = true, Size = new Size(900, 600) };
+        Form first = new() { MdiParent = main };
+        TextBox top = new();
+        TextBox inner = new();
+        SplitContainer split = new() { Dock = DockStyle.Fill };
+        split.Panel1.Controls.Add(inner);
+        UserControl user = new() { Top = 30, Size = new Size(300, 100) };
+        user.Controls.Add(userControl ? inner : split);
+        first.Controls.Add(top);
+        first.Controls.Add(user);
+        Form second = new() { MdiParent = main };
+        TextBox other = new();
+        second.Controls.Add(other);
+        main.Show();
+        first.Show();
+        second.Show();
+        first.Activate();
+        inner.Focus();
+        second.Activate();
+        DoEvents();
+        Assert.True(other.Focused);
+
+        if (hide)
+        {
+            inner.Visible = false;
+        }
+        else
+        {
+            inner.Enabled = false;
+        }
+
+        first.Activate();
+        DoEvents();
+
+        Assert.True(top.Focused, $"{first.ActiveControl} got the focus");
+        Assert.Same(top, first.ActiveControl);
+
+        // It can get the focus again when it is back.
+        inner.Visible = inner.Enabled = true;
+        inner.Focus();
+        second.Activate();
+        first.Activate();
+        DoEvents();
+        Assert.True(inner.Focused);
+    }
+
     [Fact]
     public void Show_CreatesPlatformWindow_AndPresents()
     {

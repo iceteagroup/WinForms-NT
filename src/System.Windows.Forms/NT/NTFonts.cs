@@ -55,7 +55,40 @@ internal static class NTFonts
             style |= FontStyle.Bold;
         }
 
-        return new Font(selawik, font.Size, style, font.Unit, font.GdiCharSet, font.GdiVerticalFont);
+        return new Font(selawik, font.Size, style, font.Unit, font.GdiCharSet, font.GdiVerticalFont).CopyTextSettings(font);
+    }
+
+    /// <summary>Whether <see cref="Drawing.Font.Weight"/>, LetterSpacing or LineHeight is set on a font.</summary>
+    internal static bool HasTextSettings(Font font)
+        => font.ShouldSerializeWeight() || font.ShouldSerializeLetterSpacing() || font.ShouldSerializeLineHeight();
+
+    /// <summary>
+    ///  The line spacing of the font itself, whatever its <see cref="Drawing.Font.LineHeight"/>:
+    ///  <see cref="Drawing.Font.Height"/> when that is not set.
+    /// </summary>
+    internal static int GetOwnHeight(Font font)
+    {
+        if (!font.ShouldSerializeLineHeight())
+        {
+            return font.Height;
+        }
+
+        FontFamily family = font.FontFamily;
+        return (int)Math.Ceiling(font.SizeInPoints * 96f / 72f * family.GetLineSpacing(font.Style) / Math.Max(1, family.GetEmHeight(font.Style)));
+    }
+
+    /// <summary>
+    ///  The distance from the top of a line to the baseline and the descent below it, for an em size in pixels. With a
+    ///  <see cref="Drawing.Font.LineHeight"/> the text is centered in the line, as it is drawn.
+    /// </summary>
+    internal static (float Ascent, float Descent) GetLineMetrics(Font font, float emPixels)
+    {
+        FontFamily family = font.FontFamily;
+        FontStyle style = font.Style;
+        float scale = emPixels / Math.Max(1, family.GetEmHeight(style));
+        float ascent = family.GetCellAscent(style) * scale;
+        float descent = family.GetCellDescent(style) * scale;
+        return (font.ShouldSerializeLineHeight() ? ascent + (((font.LineHeight * emPixels) - ascent - descent) / 2) : ascent, descent);
     }
 
     private static bool IsInstalled(string family)

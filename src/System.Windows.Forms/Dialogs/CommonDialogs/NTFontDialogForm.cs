@@ -31,6 +31,7 @@ internal sealed class NTFontDialogForm : Form
     ];
 
     private readonly FontDialog _dialog;
+    private readonly Font _initialFont;
     private readonly List<FontFamily> _families = [];
     private readonly TextBox _familyBox = new();
     private readonly ListBox _familyList = new() { IntegralHeight = false };
@@ -63,6 +64,7 @@ internal sealed class NTFontDialogForm : Form
     internal NTFontDialogForm(FontDialog dialog, Font font, Color color)
     {
         _dialog = dialog;
+        _initialFont = font;
         _color = color;
 
         SuspendLayout();
@@ -622,7 +624,8 @@ internal sealed class NTFontDialogForm : Form
 
         try
         {
-            return new Font(family, size, style, GraphicsUnit.Point);
+            // The dialog does not show the weight, letter spacing and line height of the font: it keeps them.
+            return new Font(family, size, style, GraphicsUnit.Point).CopyTextSettings(_initialFont);
         }
         catch (ArgumentException)
         {

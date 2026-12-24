@@ -655,9 +655,10 @@ public partial class ContainerControl : ScrollableControl, IContainerControl
 
         // GDI text metric height (tmHeight): the cell height (ascent + descent) scaled to the font size, truncated.
         // For Segoe UI (and Selawik) 9pt this is 15, the height of the designer's AutoScaleDimensions (7F, 15F).
+        // A line height set on the font is the height of its lines.
         FontFamily family = font.FontFamily;
         float pixels = font.SizeInPoints * 96f / 72f;
-        int em = family.GetEmHeight(font.Style);
+        int em = font.ShouldSerializeLineHeight() ? 0 : family.GetEmHeight(font.Style);
         int height = em > 0
             ? (int)(pixels * (family.GetCellAscent(font.Style) + family.GetCellDescent(font.Style)) / em)
             : font.Height;

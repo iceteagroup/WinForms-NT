@@ -161,6 +161,12 @@ public partial class GroupBox
         }
 
         float lineHeightPixels = font.GetHeight(DeviceDpiInternal);
+        if (font.ShouldSerializeLineHeight())
+        {
+            (float lineAscent, float lineDescent) = NTFonts.GetLineMetrics(font, lineHeightPixels / font.LineHeight);
+            return ((int)Math.Ceiling(lineAscent), (int)Math.Ceiling(lineDescent));
+        }
+
         int ascent = (int)Math.Ceiling(
             lineHeightPixels * family.GetCellAscent(style) / lineSpacingDesignUnits);
         int descent = (int)Math.Ceiling(

@@ -105,7 +105,7 @@ public class GdiTextMetricsTests
         byte[] table =
         [
             0, 1, 0, 2, 0, 2,
-            1, 2, 1, 1, 1, 0, 0, 0,
+            1, 2, 1, 1, 1, 0, 0, 0, // bCharSet, xRatio, yStartRatio, yEndRatio
             0, 0, 0, 18,
             0, 2, 12, 13,
             0, 12, 0, 12, 0xFF, 0xFD,
@@ -115,5 +115,9 @@ public class GdiTextMetricsTests
         Assert.Equal((14, 3), (ascent, descent));
         Assert.False(NTGdiTextMetrics.TryGetVdmx(table, 14, out _, out _));
         Assert.False(NTGdiTextMetrics.TryGetVdmx([], 12, out _, out _));
+
+        // GDI does not use a ratio with bCharSet 0 (Tahoma).
+        table[10] = 0;
+        Assert.False(NTGdiTextMetrics.TryGetVdmx(table, 13, out _, out _));
     }
 }

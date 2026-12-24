@@ -208,7 +208,8 @@ internal sealed class NTGdiTextMetrics
 
     /// <summary>
     ///  Reads the ascent and the descent at a size from a <c>VDMX</c> table: the group of the first ratio that covers
-    ///  square pixels (1:1, or the default 0:0).
+    ///  square pixels (1:1, or the default 0:0). Like GDI, ratios with a <c>bCharSet</c> of 0 are not used (Tahoma: its
+    ///  metrics are the rounded ones).
     /// </summary>
     internal static bool TryGetVdmx(ReadOnlySpan<byte> table, int size, out int ascent, out int descent)
     {
@@ -223,7 +224,7 @@ internal sealed class NTGdiTextMetrics
         {
             ReadOnlySpan<byte> ratio = table.Slice(6 + (i * 4), 4);
             int x = ratio[1], yStart = ratio[2], yEnd = ratio[3];
-            if (!((x == 0 && yStart == 0 && yEnd == 0) || (x >= yStart && x <= yEnd)))
+            if (ratio[0] == 0 || !((x == 0 && yStart == 0 && yEnd == 0) || (x >= yStart && x <= yEnd)))
             {
                 continue;
             }

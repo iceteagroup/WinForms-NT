@@ -1876,4 +1876,51 @@ public class PropertyGridTests : HeadlessTest
             Directory.Delete(directory, recursive: true);
         }
     }
+
+    [Fact]
+    public void SystemColorsChanged_KeepsTheToolbarItemsOfTheApplication()
+    {
+        using Form form = new();
+        ColorsGrid grid = new() { Dock = DockStyle.Fill, SelectedObject = new Button() };
+        form.Controls.Add(grid);
+        form.Show();
+        ToolStrip toolbar = grid.Controls.OfType<ToolStrip>().Single();
+        ToolStripButton first = new("First");
+        ToolStripButton last = new("Last");
+        toolbar.Items.Insert(0, first);
+        toolbar.Items.Add(last);
+        string[] before = Texts();
+
+        grid.ChangeSystemColors();
+        grid.ChangeSystemColors();
+
+        Assert.Equal(before, Texts());
+        Assert.Same(first, toolbar.Items[0]);
+        Assert.Same(last, toolbar.Items[^1]);
+
+        // The tabs of the grid are its own: they do not stay when they are removed.
+        int count = toolbar.Items.Count;
+        grid.PropertyTabs.AddTabType(typeof(ExtraTab));
+        Assert.True(toolbar.Items.Count > count);
+        grid.PropertyTabs.RemoveTabType(typeof(ExtraTab));
+        Assert.Equal(before, Texts());
+        Assert.Same(first, toolbar.Items[0]);
+
+        string[] Texts() => [.. toolbar.Items.Cast<ToolStripItem>().Where(item => item.Available).Select(item => $"{item.GetType().Name} {item.Text}")];
+    }
+
+    private sealed class ColorsGrid : PropertyGrid
+    {
+        public void ChangeSystemColors() => OnSystemColorsChanged(EventArgs.Empty);
+    }
+
+    public sealed class ExtraTab : Windows.Forms.Design.PropertyTab
+    {
+        public override Bitmap Bitmap { get; } = new(16, 16);
+
+        public override string TabName => "Extra";
+
+        public override System.ComponentModel.PropertyDescriptorCollection GetProperties(object component, Attribute[]? attributes)
+            => System.ComponentModel.TypeDescriptor.GetProperties(component, attributes);
+    }
 }

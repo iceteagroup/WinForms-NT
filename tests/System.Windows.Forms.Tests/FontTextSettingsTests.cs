@@ -258,6 +258,20 @@ public class FontTextSettingsTests : HeadlessTest
         Assert.False(IsSet(font, "Weight"));
     }
 
+    /// <summary>A control's Segoe UI is drawn with Selawik where it is not installed: the font chosen is still Segoe UI.</summary>
+    [Fact]
+    public void TheFontDialog_KeepsTheNameThatWasAskedFor()
+    {
+        using FontDialog dialog = new();
+        using Label label = new() { Font = new Font("Segoe UI", 10f) };
+        using NTFontDialogForm form = new(dialog, label.Font, Color.Black);
+        form.Show();
+        form.NTWeightBox.Text = "600";
+        ((Button)form.AcceptButton!).PerformClick();
+        Assert.Equal("Segoe UI, 10pt", new FontConverter().ConvertToInvariantString(form.NTSelectedFont!)!.Split(", w")[0]);
+        Assert.Equal(600, form.NTSelectedFont!.Weight);
+    }
+
     [Theory]
     [InlineData("0")]
     [InlineData("1001")]

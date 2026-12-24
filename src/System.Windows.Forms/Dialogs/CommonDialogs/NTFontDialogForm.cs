@@ -746,7 +746,14 @@ internal sealed class NTFontDialogForm : Form
 
         try
         {
-            return Font.Create(family, size, style, GraphicsUnit.Point, (int)weight, spacing, lineHeight);
+            Font font = Font.Create(family, size, style, GraphicsUnit.Point, (int)weight, spacing, lineHeight);
+            if (family.Equals(_initialFont.FontFamily))
+            {
+                // The name that was asked for, when the family stands in for one not installed (Selawik for Segoe UI).
+                font.OriginalFontName = _initialFont.OriginalFontName;
+            }
+
+            return font;
         }
         catch (ArgumentException)
         {

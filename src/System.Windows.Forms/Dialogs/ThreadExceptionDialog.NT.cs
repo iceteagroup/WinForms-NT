@@ -19,13 +19,12 @@ public partial class ThreadExceptionDialog
         => NTShowOnUnhandledException
             ?? (SystemInformation.UserInteractive && NTPlatform.IsInitialized && NTPlatform.Current is not HeadlessPlatform);
 
-    /// <summary>The small "down"/"up" icon resources of the details button (ScaleHelper.GetSmallIconResourceAsBitmap).</summary>
+    /// <summary>The "down" and "up" symbols of the details button (ScaleHelper.GetSmallIconResourceAsBitmap).</summary>
     private static Bitmap NTGetSmallIcon(Type type, string name, int dpi)
     {
         _ = type;
         int size = ScaleHelper.ScaleToDpi(16, dpi);
-        using Icon icon = new(new Icon(typeof(ThreadExceptionDialog), name), size, size);
-        return icon.ToBitmap();
+        return NTStockGlyphs.CreateImage(name == DownBitmapName ? NTStockGlyph.Expand : NTStockGlyph.Collapse, new Size(size, size));
     }
 
     /// <summary>On a screen narrower than the dialog (a phone), the dialog shrinks: the texts narrow, the buttons move.</summary>

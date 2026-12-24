@@ -468,11 +468,18 @@ internal class ToolStripSystemDarkModeRenderer : ToolStripRenderer
         // else default to ArrowDirection.Down
 
         // Set arrow color based on state
-        using var arrowBrush = GetDarkModeColor(
+        Color arrowColor = GetDarkModeColor(
             item.Pressed || item.Selected
                 ? SystemColors.HighlightText
-                : SystemColors.ControlText)
-            .GetCachedSolidBrushScope();
+                : SystemColors.ControlText);
+
+        // NT: the arrow of the theme.
+        if (NTStockGlyphs.DrawArrow(e.Graphics, NTStockGlyph.OverflowArrow, arrowDirection, middle, ref arrowColor, item.Enabled))
+        {
+            return;
+        }
+
+        using var arrowBrush = arrowColor.GetCachedSolidBrushScope();
 
         // Define arrow polygon based on direction
         Point[] arrow = arrowDirection switch
@@ -609,6 +616,11 @@ internal class ToolStripSystemDarkModeRenderer : ToolStripRenderer
             flags: e.TextFormat);
     }
 
+    private protected override Color NTGetGlyphColor(ToolStripItem? item)
+        => GetDarkModeColor(item is null ? SystemColors.ControlText
+            : item.Selected || item.Pressed ? SystemColors.HighlightText
+            : item.ForeColor);
+
     /// <summary>
     ///  Raises the RenderItemImage event.
     /// </summary>
@@ -618,6 +630,11 @@ internal class ToolStripSystemDarkModeRenderer : ToolStripRenderer
         ArgumentNullException.ThrowIfNull(e);
 
         if (e.Image is null)
+        {
+            return;
+        }
+
+        if (NTStockGlyphs.TryDraw(e.Graphics, e.Image, e.ImageRectangle, NTGetGlyphColor(e.Item), e.Item.Enabled))
         {
             return;
         }

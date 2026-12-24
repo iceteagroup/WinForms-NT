@@ -179,12 +179,12 @@ public class BindingNavigator : ToolStrip, ISupportInitialize
 
         // Set up images
 
-        Bitmap moveFirstImage = NTToolStripImages.GetIconResourceAsDefaultSizeBitmap(typeof(BindingNavigator), "BindingNavigator.MoveFirst");
-        Bitmap movePreviousImage = NTToolStripImages.GetIconResourceAsDefaultSizeBitmap(typeof(BindingNavigator), "BindingNavigator.MovePrevious");
-        Bitmap moveNextImage = NTToolStripImages.GetIconResourceAsDefaultSizeBitmap(typeof(BindingNavigator), "BindingNavigator.MoveNext");
-        Bitmap moveLastImage = NTToolStripImages.GetIconResourceAsDefaultSizeBitmap(typeof(BindingNavigator), "BindingNavigator.MoveLast");
-        Bitmap addNewImage = NTToolStripImages.GetIconResourceAsDefaultSizeBitmap(typeof(BindingNavigator), "BindingNavigator.AddNew");
-        Bitmap deleteImage = NTToolStripImages.GetIconResourceAsDefaultSizeBitmap(typeof(BindingNavigator), "BindingNavigator.Delete");
+        Bitmap moveFirstImage = NTStockGlyphs.CreateImage(NTStockGlyph.MoveFirst);
+        Bitmap movePreviousImage = NTStockGlyphs.CreateImage(NTStockGlyph.MovePrevious);
+        Bitmap moveNextImage = NTStockGlyphs.CreateImage(NTStockGlyph.MoveNext);
+        Bitmap moveLastImage = NTStockGlyphs.CreateImage(NTStockGlyph.MoveLast);
+        Bitmap addNewImage = NTStockGlyphs.CreateImage(NTStockGlyph.AddNew);
+        Bitmap deleteImage = NTStockGlyphs.CreateImage(NTStockGlyph.Delete);
 
         MoveFirstItem.Image = moveFirstImage;
         MovePreviousItem.Image = movePreviousImage;

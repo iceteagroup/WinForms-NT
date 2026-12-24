@@ -309,6 +309,7 @@ public sealed partial class ImageList : Component
             Bitmap source = bitmap;
             bitmap = (Bitmap)bitmap.Clone();
             bitmap.MakeTransparent(transparent);
+            NTStockGlyphs.OnCopied(source, bitmap);
             if (ownsBitmap)
             {
                 source.Dispose();
@@ -335,6 +336,7 @@ public sealed partial class ImageList : Component
         {
             Bitmap source = bitmap;
             bitmap = NativeImageList.Scale(source, new Rectangle(Point.Empty, source.Size), ImageSize);
+            NTStockGlyphs.OnCopied(source, bitmap);
             if (ownsBitmap)
             {
                 source.Dispose();

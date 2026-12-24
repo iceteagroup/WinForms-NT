@@ -459,7 +459,7 @@
     "SCROLLBAR/4/3, SCROLLBAR/5/3, SCROLLBAR/6/3, SCROLLBAR/7/3": { "fill": "@ScrollBar.ArrowHotBack" },
     // 8, 9 grippers (Windows 10 draws none), 10 size box
     "SCROLLBAR/8, SCROLLBAR/9": { "shape": "none", "size": [8, 8] },
-    "SCROLLBAR/10": { "size": [17, 17], "fill": "@ScrollBar.Track", "glyph": "sizeGrip", "glyphColor": "@Status.Gripper" },
+    "SCROLLBAR/10": { "size": [17, 17], "fill": "@ScrollBar.Track", "glyph": "sizeGripLines", "glyphColor": "@Status.Gripper" },
 
     // ---------------------------------------------------------------- SPIN (and PAGE)
     // 1 up, 2 down, 3 up horizontal (right), 4 down horizontal (left): normal, hot, pressed, disabled
@@ -534,7 +534,7 @@
     // 0 bar, 1 pane, 2 gripper pane, 3 gripper
     "STATUS": { "fill": "@Status.Face", "border": null },
     "STATUS/1, STATUS/2": { "fill": null, "border": "@Header.Separator", "borderSides": "right" },
-    "STATUS/3": { "fill": null, "size": [13, 13], "glyph": "sizeGrip", "glyphColor": "@Status.Gripper" },
+    "STATUS/3": { "fill": null, "size": [13, 13], "glyph": "sizeGripLines", "glyphColor": "@Status.Gripper" },
 
     // ---------------------------------------------------------------- TOOLTIP
     // 1 standard (normal, link), 2 standard title, 3 balloon (normal, link), 4 balloon title, 5 close (normal, hot, pressed), 6 balloon stem
@@ -595,6 +595,53 @@
     "REBAR": { "fill": "@Control", "border": null },
     "REBAR/1": { "shape": "none", "glyph": "gripperVertical", "glyphColor": "@Status.Gripper", "size": [4, 4] },
     "REBAR/2": { "shape": "none", "glyph": "gripperHorizontal", "glyphColor": "@Status.Gripper", "size": [4, 4] },
+
+    // ---------------------------------------------------------------- GLYPH: the symbols of the controls (NTStockGlyphs)
+    // The states are 1 normal, 4 disabled. Without a glyphColor a symbol has the color of the text around it (gray when
+    // disabled); "image" replaces the shape.
+    "GLYPH": { "shape": "none", "fill": null, "border": null, "glyphThickness": 1 },
+    // BindingNavigator
+    "GLYPH/MoveFirst": { "glyph": "first" },
+    "GLYPH/MovePrevious": { "glyph": "chevronLeft", "glyphSize": 9 },
+    "GLYPH/MoveNext": { "glyph": "chevronRight", "glyphSize": 9 },
+    "GLYPH/MoveLast": { "glyph": "last" },
+    "GLYPH/AddNew": { "glyph": "plus" },
+    "GLYPH/Delete": { "glyph": "trash" },
+    // PropertyGrid
+    "GLYPH/Alphabetical": { "glyph": "alphabetical" },
+    "GLYPH/Categorized": { "glyph": "categorized" },
+    "GLYPH/PropertyPages": { "glyph": "propertyPage" },
+    "GLYPH/Properties": { "glyph": "propertyList" },
+    "GLYPH/Events": { "glyph": "lightning" },
+    // PrintPreviewDialog
+    "GLYPH/Print": { "glyph": "printer" },
+    "GLYPH/Zoom": { "glyph": "magnifier" },
+    "GLYPH/OnePage": { "glyph": "page" },
+    "GLYPH/TwoPages": { "glyph": "pagesTwo" },
+    "GLYPH/ThreePages": { "glyph": "pagesThree" },
+    "GLYPH/FourPages": { "glyph": "pagesFour" },
+    "GLYPH/SixPages": { "glyph": "pagesSix" },
+    // Menus
+    "GLYPH/MenuCheck": { "glyph": "check", "glyphSize": 12, "glyphThickness": 1.4 },
+    "GLYPH/MenuDot": { "glyph": "dot", "glyphSize": 6 },
+    "GLYPH/MenuScrollUp": { "glyph": "chevronUp", "glyphSize": 8 },
+    "GLYPH/MenuScrollDown": { "glyph": "chevronDown", "glyphSize": 8 },
+    // Arrows: the control turns them to where they open. "arrowDown" is the solid triangle of Windows, in its size.
+    "GLYPH/SubmenuArrow": { "glyph": "chevronRight", "glyphSize": 8 },
+    "GLYPH/DropDownArrow": { "glyph": "chevronDown", "glyphSize": 6 },
+    "GLYPH/OverflowArrow": { "glyph": "overflowDown", "glyphSize": 8 },
+    "GLYPH/ComboBoxArrow": { "glyph": "chevronDown", "glyphSize": 8 },
+    "GLYPH/CalendarArrow": { "glyph": "chevronRight", "glyphSize": 8 },
+    // DataGridView rows, ErrorProvider and the errors of cells and rows, the images of DataGridView and PictureBox
+    "GLYPH/RowCurrent": { "glyph": "chevronRight", "glyphSize": 8, "glyphThickness": 1.3 },
+    "GLYPH/RowNew": { "glyph": "plus", "glyphSize": 9, "glyphThickness": 1.3 },
+    "GLYPH/RowEdited": { "glyph": "pencil" },
+    "GLYPH/Error": { "glyph": "errorCircle", "glyphColor": "@ToolTip.ErrorIcon" },
+    "GLYPH/ImageError": { "glyph": "pictureError" },
+    "GLYPH/ImageLoading": { "glyph": "picture" },
+    // The Details button of the error dialogs
+    "GLYPH/Expand": { "glyph": "chevronDown", "glyphSize": 8 },
+    "GLYPH/Collapse": { "glyph": "chevronUp", "glyphSize": 8 },
 
     // ---------------------------------------------------------------- Others (approximations)
     "EXPLORERBAR": { "fill": "@Window", "border": "@Tab.Border" },

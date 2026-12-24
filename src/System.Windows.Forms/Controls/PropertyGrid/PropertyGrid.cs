@@ -2081,7 +2081,9 @@ public partial class PropertyGrid : ContainerControl
             {
                 if (images[i] is Bitmap bitmap)
                 {
-                    _largeButtonImages.Images.Add(new Bitmap(bitmap, s_largeButtonSize.Width, s_largeButtonSize.Height));
+                    Bitmap large = new(bitmap, s_largeButtonSize.Width, s_largeButtonSize.Height);
+                    NTStockGlyphs.OnCopied(bitmap, large);
+                    _largeButtonImages.Images.Add(large);
                 }
             }
         }
@@ -3857,7 +3859,7 @@ public partial class PropertyGrid : ContainerControl
     [Browsable(false)]
     [EditorBrowsable(EditorBrowsableState.Advanced)]
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    protected virtual Bitmap SortByPropertyImage => NTToolStripImages.GetIconResourceAsDefaultSizeBitmap(typeof(PropertyGrid), "PBAlpha");
+    protected virtual Bitmap SortByPropertyImage => NTStockGlyphs.CreateImage(NTStockGlyph.Alphabetical);
 
     /// <summary>
     ///  This 16x16 Bitmap is applied to the button which displays properties under the assigned categories.
@@ -3865,7 +3867,7 @@ public partial class PropertyGrid : ContainerControl
     [Browsable(false)]
     [EditorBrowsable(EditorBrowsableState.Advanced)]
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    protected virtual Bitmap SortByCategoryImage => NTToolStripImages.GetIconResourceAsDefaultSizeBitmap(typeof(PropertyGrid), "PBCategory");
+    protected virtual Bitmap SortByCategoryImage => NTStockGlyphs.CreateImage(NTStockGlyph.Categorized);
 
     /// <summary>
     ///  This 16x16 Bitmap is applied to the button which displays property page in the designer pane.
@@ -3873,7 +3875,7 @@ public partial class PropertyGrid : ContainerControl
     [Browsable(false)]
     [EditorBrowsable(EditorBrowsableState.Advanced)]
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    protected virtual Bitmap ShowPropertyPageImage => NTToolStripImages.GetIconResourceAsDefaultSizeBitmap(typeof(PropertyGrid), "PBPPage");
+    protected virtual Bitmap ShowPropertyPageImage => NTStockGlyphs.CreateImage(NTStockGlyph.PropertyPages);
 
     // "Should" methods are used by the designer via reflection.
 

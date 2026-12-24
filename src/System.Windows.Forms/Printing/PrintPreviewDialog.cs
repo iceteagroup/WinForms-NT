@@ -54,7 +54,11 @@ public partial class PrintPreviewDialog : Form
 
         _previewControl = new PrintPreviewControl();
         _imageList = new ImageList();
-        _imageList.Images.AddStrip(NTToolStripImages.GetIconResourceAsDefaultSizeBitmap(typeof(PrintPreviewDialog), "PrintPreviewStrip"));
+        for (NTStockGlyph glyph = NTStockGlyph.Print; glyph <= NTStockGlyph.SixPages; glyph++)
+        {
+            _imageList.Images.Add(NTStockGlyphs.CreateImage(glyph));
+        }
+
         InitForm();
     }
 

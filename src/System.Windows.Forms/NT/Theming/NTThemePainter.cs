@@ -288,7 +288,8 @@ internal static class NTThemePainter
     // Glyphs
     // -------------------------------------------------------------------------------------------------------------
 
-    internal static void DrawGlyph(Graphics g, NTGlyph glyph, Rectangle box, Color color, float thickness = 1f)
+    /// <summary>Draws <paramref name="glyph"/>; <paramref name="mirrored"/> flips it horizontally (right to left).</summary>
+    internal static void DrawGlyph(Graphics g, NTGlyph glyph, Rectangle box, Color color, float thickness = 1f, bool mirrored = false)
     {
         if (box.Width <= 0 || box.Height <= 0 || color.A == 0)
         {
@@ -302,6 +303,18 @@ internal static class NTThemePainter
             using Pen pen = new(color, thickness) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
             using SolidBrush brush = new(color);
             float x = box.X, y = box.Y, w = box.Width, h = box.Height;
+            if (mirrored)
+            {
+                glyph = glyph switch
+                {
+                    NTGlyph.ArrowLeft => NTGlyph.ArrowRight,
+                    NTGlyph.ArrowRight => NTGlyph.ArrowLeft,
+                    NTGlyph.ChevronLeft => NTGlyph.ChevronRight,
+                    NTGlyph.ChevronRight => NTGlyph.ChevronLeft,
+                    _ => glyph
+                };
+            }
+
             switch (glyph)
             {
                 case NTGlyph.Check:
@@ -385,6 +398,9 @@ internal static class NTThemePainter
                         g.FillRectangle(brush, box.X + box.Width / 2, box.Y, 1, box.Height);
                     }
 
+                    break;
+                case >= NTGlyph.First:
+                    NTIconPainter.Draw(g, glyph, box, color, pen, thickness, mirrored);
                     break;
             }
         }

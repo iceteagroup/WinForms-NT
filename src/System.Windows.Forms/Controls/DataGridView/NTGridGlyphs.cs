@@ -24,8 +24,9 @@ internal enum NTGridGlyph
 }
 
 /// <summary>
-///  NT: draws the symbols of the row headers and the error icon of <see cref="DataGridView"/>, in every theme, instead
-///  of the 12 × 11 pixel bitmaps of Windows Forms (DataGridViewRow.*.ico): those are blurred above 100 % and keep
+///  NT: draws the symbols of the row headers and the error icon of <see cref="DataGridView"/>
+///  (<see cref="NTStockGlyph.RowCurrent"/>, <see cref="NTStockGlyph.RowNew"/>, <see cref="NTStockGlyph.RowEdited"/> and
+///  <see cref="NTStockGlyph.Error"/> of the theme) instead of the 12 × 11 pixel bitmaps of Windows Forms (DataGridViewRow.*.ico): those are blurred above 100 % and keep
 ///  their dark ink with a white outline on dark themes.
 /// </summary>
 internal static class NTGridGlyphs
@@ -52,17 +53,17 @@ internal static class NTGridGlyphs
             switch (glyph)
             {
                 case NTGridGlyph.CurrentRow:
-                    DrawChevron(g, box, 3, 4, color, rightToLeft);
+                    DrawSymbol(g, NTStockGlyph.RowCurrent, box, 5.5f, DesignHeight, color, rightToLeft);
                     break;
                 case NTGridGlyph.NewRow:
-                    DrawPlus(g, box, 5.5f, 4.5f, color, rightToLeft);
+                    DrawSymbol(g, NTStockGlyph.RowNew, box, 5.5f, DesignHeight, color, rightToLeft);
                     break;
                 case NTGridGlyph.CurrentNewRow:
-                    DrawChevron(g, box, 0.75f, 3.5f, color, rightToLeft);
-                    DrawPlus(g, box, 10.5f, 3.5f, color, rightToLeft);
+                    DrawSymbol(g, NTStockGlyph.RowCurrent, box, 3, 7, color, rightToLeft);
+                    DrawSymbol(g, NTStockGlyph.RowNew, box, 10.5f, 7, color, rightToLeft);
                     break;
                 case NTGridGlyph.EditedRow:
-                    DrawPencil(g, box, color, rightToLeft);
+                    DrawSymbol(g, NTStockGlyph.RowEdited, box, 5.5f, DesignHeight, color, rightToLeft);
                     break;
             }
         }
@@ -72,38 +73,49 @@ internal static class NTGridGlyphs
         }
     }
 
-    /// <summary>Draws the error icon of rows and cells: an exclamation mark in a circle of the error color of the theme.</summary>
+    /// <summary>Draws the error icon of rows and cells.</summary>
     internal static void DrawError(Graphics g, Rectangle box)
+        => NTStockGlyphs.Draw(g, NTStockGlyph.Error, box, NTTheme.Get("ToolTip.ErrorIcon"));
+
+    /// <summary>
+    ///  Draws the symbol of the theme centered at <paramref name="x"/> in the box, at most <paramref name="maxSize"/> high.
+    ///  The default shapes are drawn on the 12 × 11 grid of the box, other shapes and images in a square.
+    /// </summary>
+    private static void DrawSymbol(Graphics g, NTStockGlyph glyph, Rectangle box, float x, float maxSize, Color color, bool rightToLeft)
     {
-        Color back = NTTheme.Get("ToolTip.ErrorIcon");
-        Color mark = back.GetBrightness() > 0.75f ? Color.Black : Color.White;
-        float size = Math.Min(box.Width, box.Height);
-        float unit = size / DesignHeight;
-        RectangleF circle = new(box.X + ((box.Width - size) / 2), box.Y + ((box.Height - size) / 2), size, size);
-
-        SmoothingMode smoothing = g.SmoothingMode;
-        g.SmoothingMode = SmoothingMode.AntiAlias;
-        try
+        NTPartStyle style = NTStockGlyphs.GetStyle(glyph);
+        float size = Math.Min(style.GlyphSize is > 0 and int glyphSize ? glyphSize : maxSize, maxSize);
+        float thickness = style.GlyphThickness ?? 1;
+        if (NTStockGlyphs.GetImage(style) is null)
         {
-            g.FillEllipse(NTThemeBrushes.Brush(back), circle);
-        }
-        finally
-        {
-            g.SmoothingMode = smoothing;
+            Color own = NTStockGlyphs.GetColor(glyph) ?? color;
+            switch (style.Glyph)
+            {
+                case NTGlyph.ChevronRight:
+                    DrawChevron(g, box, x - (size / 4) - 0.5f, size / 2, own, thickness, rightToLeft);
+                    return;
+                case NTGlyph.Plus:
+                    DrawPlus(g, box, x, size / 2, own, thickness, rightToLeft);
+                    return;
+                case NTGlyph.Pencil:
+                    DrawPencil(g, box, own, thickness, rightToLeft);
+                    return;
+            }
         }
 
-        float left = circle.X + (5 * unit);
-        NTPixelGrid.FillSnapped(g, NTThemeBrushes.Brush(mark), new RectangleF(left, circle.Y + (2 * unit), unit, 4.5f * unit));
-        NTPixelGrid.FillSnapped(g, NTThemeBrushes.Brush(mark), new RectangleF(left, circle.Y + (8 * unit), unit, unit));
+        PointF center = Map(box, x, DesignHeight / 2, rightToLeft);
+        int side = (int)(maxSize * box.Height / DesignHeight);
+        Rectangle square = new((int)MathF.Round(center.X - (side / 2f)), (int)MathF.Round(center.Y - (side / 2f)), side, side);
+        NTStockGlyphs.Draw(g, glyph, square, color, mirrored: rightToLeft);
     }
 
     /// <summary>A plus on whole device pixels, centered at <paramref name="x"/> in the box: sharp at every scale.</summary>
-    private static void DrawPlus(Graphics g, Rectangle box, float x, float radius, Color color, bool rightToLeft)
+    private static void DrawPlus(Graphics g, Rectangle box, float x, float radius, Color color, float thickness, bool rightToLeft)
     {
         PointF center = Map(box, x, DesignHeight / 2, rightToLeft);
         float unit = box.Height / DesignHeight;
         NTPixelGrid grid = NTPixelGrid.Of(g);
-        int stroke = grid.StrokePixels(1.3f * unit);
+        int stroke = grid.StrokePixels(thickness * unit);
         int arm = Math.Max(1, (int)NTPixelGrid.Round((radius - 0.5f) * unit * grid.Scale));
         float left = NTPixelGrid.Round(grid.ToDeviceX(center.X) - (stroke / 2f));
         float top = NTPixelGrid.Round(grid.ToDeviceY(center.Y) - (stroke / 2f));
@@ -115,10 +127,10 @@ internal static class NTGridGlyphs
         grid.FillDevice(g, brush, new RectangleF(left, top + stroke, stroke, arm));
     }
 
-    private static void DrawChevron(Graphics g, Rectangle box, float x, float height, Color color, bool rightToLeft)
+    private static void DrawChevron(Graphics g, Rectangle box, float x, float height, Color color, float thickness, bool rightToLeft)
     {
         const float Middle = DesignHeight / 2;
-        using Pen pen = CreatePen(box, color, 1.3f);
+        using Pen pen = CreatePen(box, color, thickness);
         g.DrawLines(pen, new[]
         {
             Map(box, x, Middle - height, rightToLeft),
@@ -127,9 +139,9 @@ internal static class NTGridGlyphs
         });
     }
 
-    private static void DrawPencil(Graphics g, Rectangle box, Color color, bool rightToLeft)
+    private static void DrawPencil(Graphics g, Rectangle box, Color color, float thickness, bool rightToLeft)
     {
-        using Pen pen = CreatePen(box, color, 1);
+        using Pen pen = CreatePen(box, color, thickness);
         g.DrawPolygon(pen, new[]
         {
             Map(box, 1, 10.25f, rightToLeft),

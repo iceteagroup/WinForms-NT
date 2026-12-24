@@ -125,26 +125,33 @@ public partial class ToolStripComboBox
                     }
                 }
 
-                Brush brush;
+                Color arrowColor;
                 if (comboBox.Enabled)
                 {
-                    brush = SystemInformation.HighContrast
+                    arrowColor = SystemInformation.HighContrast
                         && (comboBox.ContainsFocus || comboBox.MouseIsOver)
                         && ToolStripManager.VisualStylesEnabled
-                            ? SystemBrushes.HighlightText
-                            : SystemBrushes.ControlText;
+                            ? SystemColors.HighlightText
+                            : SystemColors.ControlText;
                 }
                 else
                 {
-                    brush = SystemBrushes.GrayText;
+                    arrowColor = SystemColors.GrayText;
                 }
 
                 Point middle = new(dropDownRect.Left + dropDownRect.Width / 2, dropDownRect.Top + dropDownRect.Height / 2);
 
                 // If the width is odd - favor pushing it over one pixel right.
                 middle.X += (dropDownRect.Width % 2);
+
+                // NT: the arrow of the theme; the classic theme keeps the triangle.
+                if (NTStockGlyphs.DrawArrow(g, NTStockGlyph.ComboBoxArrow, ArrowDirection.Down, middle, ref arrowColor, comboBox.Enabled))
+                {
+                    return;
+                }
+
                 g.FillPolygon(
-                    brush,
+                    NTThemeBrushes.Brush(arrowColor),
                     (Point[])
                     [
                         new(middle.X - s_offsetPixels, middle.Y - 1),

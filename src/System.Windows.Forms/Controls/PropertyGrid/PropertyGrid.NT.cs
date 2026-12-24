@@ -32,6 +32,7 @@ public partial class PropertyGrid
         g.InterpolationMode = InterpolationMode.HighQualityBicubic;
         g.PixelOffsetMode = PixelOffsetMode.HighQuality;
         g.DrawImage(bitmap, new Rectangle(Point.Empty, size));
+        NTStockGlyphs.OnCopied(bitmap, scaled);
         return scaled;
     }
 }

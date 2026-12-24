@@ -1732,6 +1732,7 @@ public abstract partial class ToolStripItem :
 
                 Image mirroredImage = (Image)image.Clone();
                 mirroredImage.RotateFlip(RotateFlipType.RotateNoneFlipX);
+                NTStockGlyphs.OnCopied(image, mirroredImage, mirrored: true);
 
                 Properties.AddValue(s_mirroredImageProperty, mirroredImage);
                 _state[s_stateInvalidMirroredImage] = false;

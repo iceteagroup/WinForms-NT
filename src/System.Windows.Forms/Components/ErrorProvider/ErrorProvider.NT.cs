@@ -276,6 +276,12 @@ public partial class ErrorProvider
 
         internal void PaintIcon(Graphics g, Rectangle bounds)
         {
+            if (_provider.Icon == DefaultIcon)
+            {
+                NTStockGlyphs.Draw(g, NTStockGlyph.Error, bounds, Color.Red);
+                return;
+            }
+
             Bitmap bitmap = _provider.Region.Bitmap;
             g.DrawImage(bitmap, bounds.X, bounds.Y, bounds.Width, bounds.Height);
         }

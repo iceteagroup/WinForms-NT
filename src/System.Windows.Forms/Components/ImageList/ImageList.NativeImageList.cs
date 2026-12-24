@@ -145,15 +145,24 @@ public sealed partial class ImageList
         /// </summary>
         private Bitmap Copy(Bitmap bitmap, Rectangle source)
         {
+            Bitmap result;
             if (source.Size != ImageSize)
             {
-                return Scale(bitmap, source, ImageSize);
+                result = Scale(bitmap, source, ImageSize);
+            }
+            else
+            {
+                result = new(ImageSize.Width, ImageSize.Height, PixelFormat.Format32bppArgb);
+                using Graphics g = Graphics.FromImage(result);
+                g.CompositingMode = CompositingMode.SourceCopy;
+                g.DrawImage(bitmap, new Rectangle(Point.Empty, ImageSize), source, GraphicsUnit.Pixel);
             }
 
-            Bitmap result = new(ImageSize.Width, ImageSize.Height, PixelFormat.Format32bppArgb);
-            using Graphics g = Graphics.FromImage(result);
-            g.CompositingMode = CompositingMode.SourceCopy;
-            g.DrawImage(bitmap, new Rectangle(Point.Empty, ImageSize), source, GraphicsUnit.Pixel);
+            if (source.Size == bitmap.Size)
+            {
+                NTStockGlyphs.OnCopied(bitmap, result);
+            }
+
             return result;
         }
 

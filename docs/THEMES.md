@@ -396,6 +396,49 @@ pill), `Menu.Fluent.Text` (the text on the highlight), `Menu.Border` (the border
 derived from windows11-light that are not Windows 11 (classic, react and its descendants) set `Menu.Fluent`,
 `Menu.CornerRadius`, `Text.ClearType` and `Text.EnhancedContrast` to 0.
 
+## Glyphs
+
+The symbols the controls draw themselves are the parts of the class `GLYPH`, by name (`NTStockGlyphs`). A theme can
+change the shape, the color, the size and the thickness of each one, or replace it with its own image:
+
+```jsonc
+"parts": {
+  "GLYPH/Delete":   { "glyph": "close", "glyphSize": 10, "glyphColor": "#C42B1C" },   // another shape, in red
+  "GLYPH/Delete/4": { "glyphColor": "#E0B0B0" },                                     // its color when disabled
+  "GLYPH/Print":    { "image": "printer" },                                          // an image of "images", or base64
+  "GLYPH":          { "glyphThickness": 1.5 }                                        // thicker lines everywhere
+}
+```
+
+| Parts | Drawn by |
+|---|---|
+| `MoveFirst`, `MovePrevious`, `MoveNext`, `MoveLast`, `AddNew`, `Delete` | `BindingNavigator` |
+| `Alphabetical`, `Categorized`, `PropertyPages`, `Properties`, `Events` | the `PropertyGrid` toolbar |
+| `Print`, `Zoom`, `OnePage`, `TwoPages`, `ThreePages`, `FourPages`, `SixPages` | the `PrintPreviewDialog` toolbar |
+| `MenuCheck`, `MenuDot`, `MenuScrollUp`, `MenuScrollDown`, `SubmenuArrow` | menus |
+| `DropDownArrow`, `OverflowArrow` | tool strips |
+| `ComboBoxArrow` | Flat and Popup combo boxes, also in tool strips and `DataGridView` (the others: `COMBOBOX/1`) |
+| `CalendarArrow` | `MonthCalendar`, `DateTimePicker` |
+| `RowCurrent`, `RowNew`, `RowEdited` | the row headers of `DataGridView` |
+| `Error` | `ErrorProvider`, the errors of `DataGridView` cells and rows |
+| `ImageError`, `ImageLoading` | `PictureBox`, the missing image of `DataGridView` |
+| `Expand`, `Collapse` | the Details button of the error dialogs |
+
+- Without a `glyphColor` a symbol has the color of the text around it, and the gray text color when disabled. The states
+  are 1 normal and 4 disabled.
+- The sizes are for a 16 pixel icon, and grow with it (large `PropertyGrid` buttons); those of arrows are pixels.
+- Arrows are turned to where they open. An image for `SubmenuArrow` or `CalendarArrow` points to the right, for the other
+  arrows down. `"glyph": "arrowDown"` keeps the solid triangle of Windows in its own size: the `classic` theme.
+- The size grip is `STATUS/3`: `sizeGripLines`, or the dots of Windows with `sizeGrip` (`classic`).
+- Shapes: `check`, `dash`, `square`, `dot`, `plus`, `minus`, `close`, `arrow*` and `chevron*` (`Up`, `Down`, `Left`,
+  `Right`), `first`, `last`, `trash`, `pencil`, `printer`, `magnifier`, `page`, `pagesTwo`, `pagesThree`, `pagesFour`,
+  `pagesSix`, `categorized`, `alphabetical`, `propertyPage`, `propertyList`, `lightning`, `picture`, `pictureError`,
+  `errorCircle`, `overflowDown`, `none`...
+
+The image properties (`ToolStripItem.Image` of a `BindingNavigator` button, `PictureBox.ErrorImage`, ...) still return a
+bitmap of 16 pixels. The controls recognize it and draw the symbol of the theme in its place, sharp at every scale; an
+image set by the application is drawn as it is.
+
 ## Icons on dark themes
 
 Most icons of tool strips, menus, trees, list views and tabs are line art made for light backgrounds: black or dark

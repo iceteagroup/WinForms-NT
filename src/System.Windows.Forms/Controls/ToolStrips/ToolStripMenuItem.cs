@@ -266,13 +266,11 @@ public partial class ToolStripMenuItem : ToolStripDropDownItem
     /// </summary>
     internal Image? CheckedImage => CheckState switch
     {
-        CheckState.Indeterminate => t_indeterminateCheckedImage ??= NTToolStripImages.GetIconResourceAsBitmap(
-            typeof(ToolStripMenuItem),
-            "IndeterminateChecked",
+        CheckState.Indeterminate => t_indeterminateCheckedImage ??= NTStockGlyphs.CreateImage(
+            NTStockGlyph.MenuDot,
             ScaleHelper.ScaleToDpi(s_checkMarkBitmapSize, DeviceDpi)),
-        CheckState.Checked => t_checkedImage ??= NTToolStripImages.GetIconResourceAsBitmap(
-            typeof(ToolStripMenuItem),
-            "Checked",
+        CheckState.Checked => t_checkedImage ??= NTStockGlyphs.CreateImage(
+            NTStockGlyph.MenuCheck,
             ScaleHelper.ScaleToDpi(s_checkMarkBitmapSize, DeviceDpi)),
         _ => null,
     };

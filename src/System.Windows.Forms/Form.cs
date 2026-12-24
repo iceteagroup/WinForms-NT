@@ -3346,7 +3346,7 @@ public partial class Form : ContainerControl
         if (_formState[s_formStateRenderSizeGrip] != 0)
         {
             Size size = ClientSize;
-            NTClassic.DrawSizeGrip(e.Graphics, new Rectangle(size.Width - SizeGripSize, size.Height - SizeGripSize, SizeGripSize, SizeGripSize), NTTheme.Resolve(BackColor));
+            ControlPaint.DrawSizeGrip(e.Graphics, NTTheme.Resolve(BackColor), size.Width - SizeGripSize, size.Height - SizeGripSize, SizeGripSize, SizeGripSize);
         }
 
         if (IsMdiContainer)

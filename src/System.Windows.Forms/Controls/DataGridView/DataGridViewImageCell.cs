@@ -73,7 +73,7 @@ public partial class DataGridViewImageCell : DataGridViewCell
     }
 
     internal static Bitmap ErrorBitmap =>
-        s_errorBitmap ??= DataGridView.NTGetIconResourceAsBitmap(typeof(DataGridView), "ImageInError", default);
+        s_errorBitmap ??= NTStockGlyphs.CreateImage(NTStockGlyph.ImageError);
 
     internal static Icon ErrorIcon => s_errorIcon ??= new Icon(typeof(DataGridView), "IconInError");
 
@@ -713,6 +713,19 @@ public partial class DataGridViewImageCell : DataGridViewCell
     // if computeContentBounds is true then PaintPrivate returns the contentBounds
     // else if computeErrorIconBounds is true then PaintPrivate returns the errorIconBounds
     // else it returns Rectangle.Empty;
+    /// <summary>NT: draws the symbol of the theme for the missing image, when the cell shows it.</summary>
+    private static bool PaintStockImage(Graphics g, Image? image, Icon? icon, Rectangle bounds, DataGridViewCellStyle cellStyle, Color background, bool selected)
+    {
+        Color color = NTStockGlyphs.MakeVisible(selected ? cellStyle.SelectionForeColor : cellStyle.ForeColor, background);
+        if (icon is not null && ReferenceEquals(icon, s_errorIcon))
+        {
+            NTStockGlyphs.Draw(g, NTStockGlyph.ImageError, bounds, color);
+            return true;
+        }
+
+        return NTStockGlyphs.TryDraw(g, image, bounds, color);
+    }
+
     private Rectangle PaintPrivate(
         Graphics g,
         Rectangle clipBounds,
@@ -823,7 +836,7 @@ public partial class DataGridViewImageCell : DataGridViewCell
                     PaintPadding(g, valBounds, cellStyle, brush!, DataGridView!.RightToLeftInternal);
                 }
 
-                if (PaintContentForeground(paintParts))
+                if (PaintContentForeground(paintParts) && !PaintStockImage(g, image, icon, imageBounds, cellStyle, brushColor, cellSelected))
                 {
                     if (image is not null)
                     {
@@ -868,7 +881,10 @@ public partial class DataGridViewImageCell : DataGridViewCell
                             Rectangle.Intersect(imageBounds2, imageBounds),
                             Rectangle.Truncate(g.VisibleClipBounds)));
 
-                        if (image is not null)
+                        if (PaintStockImage(g, image, icon, imageBounds2, cellStyle, brushColor, cellSelected))
+                        {
+                        }
+                        else if (image is not null)
                         {
                             g.DrawImage(image, imageBounds2);
                         }

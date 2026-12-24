@@ -1,6 +1,7 @@
 // Copyright (c) Ice Tea Group LLC. Licensed under the MIT license.
 
 using System.Drawing;
+using System.Drawing.Drawing2D;
 
 namespace System.Windows.Forms;
 
@@ -169,6 +170,52 @@ internal static class NTDialogs
 
     /// <summary>The color of a separator line between parts of a dialog.</summary>
     internal static Color Separator => NTTheme.Get(NTTheme.IsDark ? KnownColor.ControlDarkDark : KnownColor.ControlLight);
+
+    /// <summary>Whether the dialogs are drawn flat: in every theme but the classic one, with its 3D edges.</summary>
+    internal static bool IsFlat => Style != NTDialogStyle.Classic;
+
+    /// <summary>The size grip of a dialog that can be sized: the classic theme's; the flat windows are sized by their borders.</summary>
+    internal static SizeGripStyle SizeGrip => IsFlat ? SizeGripStyle.Hide : SizeGripStyle.Show;
+
+    /// <summary>The thin line of the flat dialogs, around a color or a sample and after a group's caption.</summary>
+    internal static Color SoftLine
+        => SystemInformation.HighContrast ? NTTheme.Get(KnownColor.ControlText) : Color.FromArgb(NTTheme.IsDark ? 80 : 60, NTTheme.Get(KnownColor.ControlText));
+
+    /// <summary>Draws a color of a flat dialog: a rounded box with a thin line around it.</summary>
+    internal static void DrawSwatch(Graphics g, Rectangle bounds, Color color, int radius)
+    {
+        // A system color is the theme's.
+        using SolidBrush brush = new(color.IsSystemColor ? NTTheme.Get(color.ToKnownColor()) : color);
+        DrawRounded(g, bounds, radius, brush, SoftLine);
+    }
+
+    /// <summary>Draws the ring around the color that is chosen (in the accent color) or that has the focus.</summary>
+    internal static void DrawSwatchRing(Graphics g, Rectangle bounds, int radius, Color color, int width)
+    {
+        SmoothingMode smoothing = g.SmoothingMode;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        using Pen pen = new(color, width);
+        float half = width / 2f;
+        g.DrawRoundedRectangle(pen, new RectangleF(bounds.X + half - 0.5f, bounds.Y + half - 0.5f, bounds.Width - width, bounds.Height - width), new SizeF(2 * radius, 2 * radius));
+        g.SmoothingMode = smoothing;
+    }
+
+    /// <summary>Draws a rounded box: its inside, if any, and its line of one pixel.</summary>
+    internal static void DrawRounded(Graphics g, Rectangle bounds, int radius, Brush? fill, Color line)
+    {
+        SmoothingMode smoothing = g.SmoothingMode;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        Rectangle box = new(bounds.X, bounds.Y, bounds.Width - 1, bounds.Height - 1);
+        Size corner = new(2 * radius, 2 * radius);
+        if (fill is not null)
+        {
+            g.FillRoundedRectangle(fill, box, corner);
+        }
+
+        using Pen pen = new(line);
+        g.DrawRoundedRectangle(pen, box, corner);
+        g.SmoothingMode = smoothing;
+    }
 
     /// <summary>The color of the scrim behind a dialog card on a phone.</summary>
     internal static Color Scrim => Color.FromArgb(NTTheme.IsDark ? 140 : 100, 0, 0, 0);

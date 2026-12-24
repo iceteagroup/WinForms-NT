@@ -9330,4 +9330,32 @@
     <value>貼り付けた画像.png</value>
     <comment>WinForms-NT: machine translation, needs review</comment>
   </data>
+  <data name="NTFontDialog_WeightLabel" xml:space="preserve">
+    <value>太さ(&amp;W):</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTFontDialog_LetterSpacingLabel" xml:space="preserve">
+    <value>文字間隔 (pt)(&amp;L):</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTFontDialog_LineHeightLabel" xml:space="preserve">
+    <value>行の高さ(&amp;H):</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTFontDialog_Default" xml:space="preserve">
+    <value>既定</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTFontDialog_WeightNotValid" xml:space="preserve">
+    <value>太さには 1 から 1000 までの整数を指定してください。</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTFontDialog_LetterSpacingNotValid" xml:space="preserve">
+    <value>文字間隔には数値を指定してください。</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTFontDialog_LineHeightNotValid" xml:space="preserve">
+    <value>行の高さには 0 より大きい数値を指定してください。</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
 </root>

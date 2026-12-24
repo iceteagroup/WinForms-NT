@@ -42,13 +42,13 @@ internal sealed class NTPrinterPropertiesForm : Form
         ShowInTaskbar = false;
         StartPosition = FormStartPosition.CenterParent;
 
-        GroupBox paper = new() { Text = SR.NTPrint_Paper };
+        NTDialogGroup paper = new() { Text = SR.NTPrint_Paper };
         paper.SetBounds(L(8), L(8), L(340), L(80));
         AddRow(paper, SR.NTPrint_SizeLabel, _size, L(22));
         AddRow(paper, SR.NTPrint_SourceLabel, _source, L(50));
         Controls.Add(paper);
 
-        GroupBox orientation = new() { Text = SR.NTPrint_Orientation };
+        NTDialogGroup orientation = new() { Text = SR.NTPrint_Orientation };
         orientation.SetBounds(L(8), L(94), L(120), L(76));
         _portrait.Location = new Point(L(12), L(22));
         _landscape.Location = new Point(L(12), L(46));
@@ -56,7 +56,7 @@ internal sealed class NTPrinterPropertiesForm : Form
         orientation.Controls.Add(_landscape);
         Controls.Add(orientation);
 
-        GroupBox output = new() { Text = SR.NTPrint_Output };
+        NTDialogGroup output = new() { Text = SR.NTPrint_Output };
         output.SetBounds(L(136), L(94), L(212), L(104));
         AddRow(output, SR.NTPrint_QualityLabel, _quality, L(22), L(84), L(118));
         AddRow(output, SR.NTPrint_TwoSidedLabel, _duplex, L(50), L(84), L(118));

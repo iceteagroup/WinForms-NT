@@ -9330,4 +9330,32 @@
     <value>粘贴的图片.png</value>
     <comment>WinForms-NT: machine translation, needs review</comment>
   </data>
+  <data name="NTFontDialog_WeightLabel" xml:space="preserve">
+    <value>粗细(&amp;W):</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTFontDialog_LetterSpacingLabel" xml:space="preserve">
+    <value>字符间距(磅)(&amp;L):</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTFontDialog_LineHeightLabel" xml:space="preserve">
+    <value>行高(&amp;H):</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTFontDialog_Default" xml:space="preserve">
+    <value>默认</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTFontDialog_WeightNotValid" xml:space="preserve">
+    <value>粗细必须是 1 到 1000 之间的整数。</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTFontDialog_LetterSpacingNotValid" xml:space="preserve">
+    <value>字符间距必须是数字。</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTFontDialog_LineHeightNotValid" xml:space="preserve">
+    <value>行高必须是大于 0 的数字。</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
 </root>

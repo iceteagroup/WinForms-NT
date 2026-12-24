@@ -428,6 +428,50 @@ public class DesignValueEditorTests : HeadlessTest
     }
 
     /// <summary>
+    ///  The color picker is flat, one surface without frames around its lists and tabs; in the classic theme it keeps
+    ///  its sunken boxes (pictures: screenshots/editor-color-*.png).
+    /// </summary>
+    [Theory]
+    [InlineData("windows11-light", true)]
+    [InlineData("windows11-dark", true)]
+    [InlineData("classic", false)]
+    public void TheColorPicker_IsFlat_ExceptInTheClassicTheme(string theme, bool flat)
+    {
+        if (theme == "windows11-dark")
+        {
+            Application.SetColorMode(SystemColorMode.Dark);
+        }
+        else
+        {
+            Application.SetTheme(theme);
+        }
+
+        ColorEditor editor = new();
+        foreach ((string tab, Color color) in new[] { ("custom", Color.FromArgb(0x80, 0xFF, 0x80)), ("web", Color.Teal), ("system", SystemColors.Highlight) })
+        {
+            FakeService service = new(dropDown: control =>
+            {
+                TabControl tabs = control.Controls.OfType<TabControl>().Single();
+                Assert.All(tabs.TabPages.Cast<TabPage>().Select(p => p.Controls[0]).OfType<ListBox>(), list => Assert.Equal(flat ? BorderStyle.None : BorderStyle.FixedSingle, list.BorderStyle));
+                using Bitmap shot = Snapshot(control.FindForm()!, $"editor-color-{tab}-{theme}");
+
+                // The strip beside the last tab and the page's edge are the lists' color.
+                int window = NTTheme.Get(KnownColor.Window).ToArgb();
+                Assert.Equal(flat, shot.GetPixel(control.Width - 2, 4).ToArgb() == window && shot.GetPixel(0, control.Height - 4).ToArgb() == window);
+                if (tab == "system")
+                {
+                    // The system colors are the theme's.
+                    ListBox list = (ListBox)tabs.SelectedTab!.Controls[0];
+                    Rectangle item = list.GetItemRectangle(list.SelectedIndex);
+                    Point swatch = control.PointToClient(list.PointToScreen(new Point(item.X + 14, item.Y + (item.Height / 2))));
+                    Assert.Equal(NTTheme.Get(KnownColor.Highlight).ToArgb(), shot.GetPixel(swatch.X, swatch.Y).ToArgb());
+                }
+            });
+            Assert.Equal(color, editor.EditValue(null, service, color));
+        }
+    }
+
+    /// <summary>
     ///  The drop-downs side by side, each in a frame as the grid shows it, in the themes and at the scales: the
     ///  pictures are saved as screenshots/editor-drop-downs-*.png for a look. The filled bars of the pickers are
     ///  whole device pixels at every scale: their frame and their fill have the exact colors, with nothing blended

@@ -9330,4 +9330,32 @@ Per sostituire questa finestra di dialogo, gestisci l'evento DataError.</value>
     <value>Immagine incollata.png</value>
     <comment>WinForms-NT: machine translation, needs review</comment>
   </data>
+  <data name="NTFontDialog_WeightLabel" xml:space="preserve">
+    <value>Sp&amp;essore:</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTFontDialog_LetterSpacingLabel" xml:space="preserve">
+    <value>Spa&amp;ziatura (pt):</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTFontDialog_LineHeightLabel" xml:space="preserve">
+    <value>&amp;Interlinea:</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTFontDialog_Default" xml:space="preserve">
+    <value>Predefinito</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTFontDialog_WeightNotValid" xml:space="preserve">
+    <value>Lo spessore deve essere un numero intero compreso tra 1 e 1000.</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTFontDialog_LetterSpacingNotValid" xml:space="preserve">
+    <value>La spaziatura deve essere un numero.</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTFontDialog_LineHeightNotValid" xml:space="preserve">
+    <value>L'interlinea deve essere un numero maggiore di 0.</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
 </root>

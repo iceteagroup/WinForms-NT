@@ -62,7 +62,7 @@ internal sealed class CellStyleDialog : Form
             HelpVisible = false,
             SelectedObject = Style,
         };
-        _preview = new GroupBox
+        _preview = new NTDialogGroup
         {
             Name = "preview",
             Text = SR.NTCellStyleEditor_Preview,

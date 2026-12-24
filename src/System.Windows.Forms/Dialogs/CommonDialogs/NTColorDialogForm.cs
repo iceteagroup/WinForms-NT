@@ -37,7 +37,7 @@ internal sealed class NTColorDialogForm : Form
     private readonly Panel _right = new();
     private readonly NTSpectrum _spectrum;
     private readonly NTLuminanceBar _luminance;
-    private readonly Panel _preview = new() { BorderStyle = BorderStyle.FixedSingle };
+    private readonly Panel _preview = new() { BorderStyle = NTDialogs.IsFlat ? BorderStyle.None : BorderStyle.FixedSingle };
     private readonly NumericUpDown _hue = new() { Maximum = HlsMax - 1 };
     private readonly NumericUpDown _sat = new() { Maximum = HlsMax };
     private readonly NumericUpDown _lum = new() { Maximum = HlsMax };
@@ -101,7 +101,17 @@ internal sealed class NTColorDialogForm : Form
         _spectrum.ValueChanged += (s, e) => SetHls(_spectrum.Hue, _spectrum.Saturation, _l == 0 || _l == HlsMax ? HlsMax / 2 : _l);
         _luminance.ValueChanged += (s, e) => SetHls(_h, _s, _luminance.Luminance);
         _preview.SetBounds(L(4), L(206), L(64), L(42));
-        _preview.Paint += (s, e) => e.Graphics.Clear(_color);
+        _preview.Paint += (s, e) =>
+        {
+            if (NTDialogs.IsFlat)
+            {
+                NTDialogs.DrawSwatch(e.Graphics, _preview.ClientRectangle, _color, L(4));
+            }
+            else
+            {
+                e.Graphics.Clear(_color);
+            }
+        };
         Label solid = new() { Text = SR.NTColorDialog_ColorSolid, AutoSize = true, Location = new Point(L(4), L(252)) };
         _right.Controls.AddRange(_spectrum, _luminance, _preview, solid);
         // The label columns are as wide as their longest (translated) label.
@@ -385,16 +395,17 @@ internal sealed class NTColorDialogForm : Form
         }
     }
 
-    /// <summary>A sunken (classic) or flat (modern themes) frame around a color.</summary>
+    /// <summary>The frame around a range of colors: sunken (classic), or a thin line on its edge.</summary>
     internal static void DrawFrame(Graphics g, Rectangle r)
     {
-        if (NTDialogs.Style == NTDialogStyle.Classic)
+        if (NTDialogs.IsFlat)
         {
-            ControlPaint.DrawBorder3D(g, r, Border3DStyle.Sunken);
+            using Pen pen = new(NTDialogs.SoftLine);
+            g.DrawRectangle(pen, r.X + 2, r.Y + 2, r.Width - 5, r.Height - 5);
         }
         else
         {
-            g.DrawRectangle(NTThemeBrushes.Pen(NTTheme.Get(KnownColor.ControlDark)), r.X, r.Y, r.Width - 1, r.Height - 1);
+            ControlPaint.DrawBorder3D(g, r, Border3DStyle.Sunken);
         }
     }
 
@@ -521,6 +532,18 @@ internal sealed class NTColorDialogForm : Form
             {
                 Rectangle cell = GetCellBounds(i);
                 Rectangle swatch = Rectangle.Inflate(cell, -inset, -inset);
+                if (NTDialogs.IsFlat)
+                {
+                    NTDialogs.DrawSwatch(g, swatch, Colors[i], LogicalToDeviceUnits(3));
+                    if (i == _selected && _showSelection)
+                    {
+                        // The ring around the chosen color, thicker with the focus.
+                        NTDialogs.DrawSwatchRing(g, cell, LogicalToDeviceUnits(5), NTTheme.Accent, LogicalToDeviceUnits(Focused ? 2 : 1));
+                    }
+
+                    continue;
+                }
+
                 using (SolidBrush brush = new(Colors[i]))
                 {
                     g.FillRectangle(brush, swatch);
@@ -661,8 +684,23 @@ internal sealed class NTColorDialogForm : Form
 
             DrawFrame(g, new Rectangle(0, 0, Width, Height));
 
-            // The crosshair: four arms around the point.
             Point p = GetPoint(_hue, _saturation);
+            if (NTDialogs.IsFlat)
+            {
+                // A ring around the point, white in black, so that it shows on every color; larger with the focus.
+                int radius = LogicalToDeviceUnits(Focused ? 7 : 5);
+                Rectangle ring = new(p.X - radius, p.Y - radius, 2 * radius, 2 * radius);
+                SmoothingMode smoothing = g.SmoothingMode;
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                using Pen outside = new(Color.FromArgb(160, Color.Black), LogicalToDeviceUnits(4));
+                using Pen inside = new(Color.White, LogicalToDeviceUnits(2));
+                g.DrawEllipse(outside, ring);
+                g.DrawEllipse(inside, ring);
+                g.SmoothingMode = smoothing;
+                return;
+            }
+
+            // The crosshair: four arms around the point.
             using Pen pen = new(Color.Black, 3);
             int gap = LogicalToDeviceUnits(3);
             int arm = LogicalToDeviceUnits(6);

@@ -95,8 +95,8 @@ public partial class ColorEditor
 
         private void AdjustListBoxItemHeight()
         {
-            _lbSystem.ItemHeight = Font.Height + 2;
-            _lbCommon.ItemHeight = Font.Height + 2;
+            _lbSystem.ItemHeight = Font.Height + (NTDialogs.IsFlat ? 6 : 2);
+            _lbCommon.ItemHeight = Font.Height + (NTDialogs.IsFlat ? 6 : 2);
         }
 
         /// <summary>
@@ -181,7 +181,7 @@ public partial class ColorEditor
             _lbSystem = new ColorEditorListBox
             {
                 DrawMode = DrawMode.OwnerDrawFixed,
-                BorderStyle = BorderStyle.FixedSingle,
+                BorderStyle = NTDialogs.IsFlat ? BorderStyle.None : BorderStyle.FixedSingle,
                 IntegralHeight = false,
                 Sorted = false
             };
@@ -195,7 +195,7 @@ public partial class ColorEditor
             _lbCommon = new ColorEditorListBox
             {
                 DrawMode = DrawMode.OwnerDrawFixed,
-                BorderStyle = BorderStyle.FixedSingle,
+                BorderStyle = NTDialogs.IsFlat ? BorderStyle.None : BorderStyle.FixedSingle,
                 IntegralHeight = false,
                 Sorted = false
             };
@@ -226,6 +226,15 @@ public partial class ColorEditor
             _paletteTabPage.Controls.Add(_pal);
             _systemTabPage.Controls.Add(_lbSystem);
             _commonTabPage.Controls.Add(_lbCommon);
+            if (NTDialogs.IsFlat)
+            {
+                // NT: one surface, the lists' color, for the tabs, the palette and the lists.
+                _pal.BackColor = _tabControl.BackColor = SystemColors.Window;
+                foreach (TabPage page in _tabControl.TabPages)
+                {
+                    page.BackColor = SystemColors.Window;
+                }
+            }
 
             Controls.Add(_tabControl);
         }
@@ -260,6 +269,19 @@ public partial class ColorEditor
 
             Color value = (Color)lb.Items[die.Index];
             Font font = Font;
+
+            // NT: flat in every theme but the classic one.
+            if (NTDialogs.IsFlat)
+            {
+                die.DrawBackground();
+                Rectangle bounds = die.Bounds;
+                int unit = LogicalToDeviceUnits(1);
+                Rectangle swatch = new(bounds.X + (4 * unit), bounds.Y + (3 * unit), 22 * unit, bounds.Height - (6 * unit));
+                NTDialogs.DrawSwatch(die.Graphics, swatch, value, 3 * unit);
+                Rectangle text = Rectangle.FromLTRB(swatch.Right + (4 * unit), bounds.Y, bounds.Right, bounds.Bottom);
+                TextRenderer.DrawText(die.Graphics, value.Name, font, text, die.ForeColor, TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
+                return;
+            }
 
             if (lb == _lbCommon && !_commonHeightSet)
             {

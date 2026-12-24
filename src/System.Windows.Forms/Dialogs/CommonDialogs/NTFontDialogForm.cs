@@ -8,7 +8,8 @@ namespace System.Windows.Forms;
 
 /// <summary>
 ///  The managed ChooseFont dialog: font, style and size (each a text box over a list), the effects (strikeout,
-///  underline, color), the sample and the script.
+///  underline, color), the sample and the script; and the weight, letter spacing and line height of the font, which the
+///  dialog of Windows does not have ("Default" leaves one to the font itself).
 /// </summary>
 internal sealed class NTFontDialogForm : Form
 {
@@ -48,9 +49,16 @@ internal sealed class NTFontDialogForm : Form
     private readonly CheckBox? _strikeout;
     private readonly CheckBox? _underline;
     private readonly ComboBox? _colorBox;
-    private readonly GroupBox _sampleGroup = new() { Text = SR.NTFontDialog_Sample };
+    private readonly GroupBox _sampleGroup = new NTDialogGroup() { Text = SR.NTFontDialog_Sample };
     private readonly Panel _sample = new();
     private readonly ComboBox _script = new() { DropDownStyle = ComboBoxStyle.DropDownList };
+    private readonly Panel _settings = new();
+    private readonly ComboBox _weightBox;
+    private readonly ComboBox _spacingBox;
+    private readonly ComboBox _lineHeightBox;
+    private readonly string _initialSpacing;
+    private readonly string _initialLineHeight;
+    private bool _bold;
     private readonly Label _familyLabel;
     private readonly Label _styleLabel;
     private readonly Label _sizeLabel;
@@ -81,7 +89,7 @@ internal sealed class NTFontDialogForm : Form
         ShowIcon = false;
         ShowInTaskbar = false;
         StartPosition = FormStartPosition.Manual;
-        ClientSize = new Size(L(444), L(341));
+        ClientSize = new Size(L(444), L(341 + SettingsHeight));
 
         _familyLabel = AddColumn(SR.NTFontDialog_FontLabel, _familyBox, _familyList, L(12), L(212));
         _styleLabel = AddColumn(SR.NTFontDialog_StyleLabel, _styleBox, _styleList, L(234), L(128));
@@ -89,7 +97,7 @@ internal sealed class NTFontDialogForm : Form
 
         // The buttons in a row at the bottom right, left to right OK, Cancel, Apply and Help.
         int buttonX = L(432);
-        int buttonY = L(306);
+        int buttonY = L(306 + SettingsHeight);
         void PlaceButton(Button button)
         {
             buttonX -= L(75);
@@ -130,7 +138,7 @@ internal sealed class NTFontDialogForm : Form
 
         if (dialog.ShowEffects)
         {
-            _effects = new GroupBox { Text = SR.NTFontDialog_Effects };
+            _effects = new NTDialogGroup { Text = SR.NTFontDialog_Effects };
             _effects.SetBounds(L(12), L(172), L(212), dialog.ShowColor ? L(122) : L(74));
             _strikeout = new CheckBox { Text = SR.NTFontDialog_Strikeout, AutoSize = true, Location = new Point(L(10), L(22)), Checked = font.Strikeout };
             _underline = new CheckBox { Text = SR.NTFontDialog_Underline, AutoSize = true, Location = new Point(L(10), L(46)), Checked = font.Underline };
@@ -190,6 +198,17 @@ internal sealed class NTFontDialogForm : Form
         Controls.Add(scriptLabel);
         Controls.Add(_script);
 
+        // The settings in a row of their own under all that, in three equal columns.
+        _weightBox = AddSetting(SR.NTFontDialog_WeightLabel, "100", "200", "300", "400", "500", "600", "700", "800", "900");
+        _spacingBox = AddSetting(SR.NTFontDialog_LetterSpacingLabel, [.. new[] { -1f, -0.5f, 0.5f, 1f, 1.5f, 2f, 3f }.Select(NumberText)]);
+        _lineHeightBox = AddSetting(SR.NTFontDialog_LineHeightLabel, [.. new[] { 1f, 1.15f, 1.5f, 2f, 2.5f, 3f }.Select(NumberText)]);
+        _weightBox.Text = font.ShouldSerializeWeight() ? font.Weight.ToString(CultureInfo.CurrentCulture) : SR.NTFontDialog_Default;
+        _initialSpacing = _spacingBox.Text = font.ShouldSerializeLetterSpacing() ? NumberText(SpacingInPoints(font)) : SR.NTFontDialog_Default;
+        _initialLineHeight = _lineHeightBox.Text = font.ShouldSerializeLineHeight() ? NumberText(font.LineHeight) : SR.NTFontDialog_Default;
+        _settings.SetBounds(L(12), L(300), L(420), L(SettingsHeight - 7));
+        ArrangeSettings();
+        Controls.Add(_settings);
+
         AcceptButton = _ok;
         CancelButton = _cancel;
         ResumeLayout(false);
@@ -236,7 +255,17 @@ internal sealed class NTFontDialogForm : Form
         }
 
         FontStyle style = font.Style & (FontStyle.Bold | FontStyle.Italic);
+        _bold = font.Bold;
         _styleBox.Text = StandardStyles.First(s => s.Style == style).Name;
+        _styleBox.TextChanged += (s, e) =>
+        {
+            // A weight wins over the style: choosing bold, or not bold, leaves the weight to the style again.
+            if (SelectedStyle is { } chosen && chosen.HasFlag(FontStyle.Bold) != _bold)
+            {
+                _bold = !_bold;
+                _weightBox.Text = SR.NTFontDialog_Default;
+            }
+        };
         _sizeBox.Text = _initialSize;
 
         ActiveControl = _familyBox;
@@ -258,7 +287,7 @@ internal sealed class NTFontDialogForm : Form
         }
         else
         {
-            SizeGripStyle = SizeGripStyle.Show;
+            SizeGripStyle = NTDialogs.SizeGrip;
             Resize += (_, _) => Arrange();
         }
     }
@@ -269,7 +298,7 @@ internal sealed class NTFontDialogForm : Form
         foreach (Control? control in new Control?[]
         {
             _familyLabel, _familyBox, _familyList, _styleLabel, _styleBox, _styleList, _sizeLabel, _sizeBox, _sizeList,
-            _ok, _cancel, _apply, _help, _effects, _colorBox, _sampleGroup, _scriptLabel, _script,
+            _ok, _cancel, _apply, _help, _effects, _colorBox, _sampleGroup, _scriptLabel, _script, _settings,
         })
         {
             if (control is not null)
@@ -316,6 +345,8 @@ internal sealed class NTFontDialogForm : Form
             Shift(_sampleGroup, sampleDx, extraH, sampleDw, 0);
             Shift(_scriptLabel, sampleDx, extraH, 0, 0);
             Shift(_script, sampleDx, extraH, sampleDw, 0);
+            Shift(_settings, 0, extraH, extraW, 0);
+            ArrangeSettings();
             if (_effects is null)
             {
                 _sample.Width = Math.Max(L(20), _sampleGroup.ClientSize.Width - _sample.Left - L(8));
@@ -337,8 +368,59 @@ internal sealed class NTFontDialogForm : Form
 
     private int L(int value) => LogicalToDeviceUnits(value);
 
+    /// <summary>The height of the row of the weight, the letter spacing and the line height, with the gap under it.</summary>
+    private const int SettingsHeight = 55;
+
+    /// <summary>A number of the settings as its box shows it: to three decimals.</summary>
+    private static string NumberText(float value) => Math.Round(value, 3).ToString(CultureInfo.CurrentCulture);
+
+    private static float SpacingInPoints(Font font) => font.LetterSpacing * (font.SizeInPoints / font.Size);
+
+    /// <summary>Adds a setting: its label over a box that offers "Default" and the usual values, and takes any.</summary>
+    private ComboBox AddSetting(string text, params string[] values)
+    {
+        ComboBox box = new() { DropDownStyle = ComboBoxStyle.DropDown, AccessibleName = text.Replace("&", string.Empty).TrimEnd(':', ' ') };
+        box.Items.Add(SR.NTFontDialog_Default);
+        box.Items.AddRange(values);
+        box.TextChanged += (s, e) => _sample.Invalidate();
+        _settings.Controls.Add(new Label { Text = text, AutoSize = true });
+        _settings.Controls.Add(box);
+        return box;
+    }
+
+    /// <summary>The settings side by side, over the width of their row.</summary>
+    private void ArrangeSettings()
+    {
+        int gap = L(10);
+        int width = (_settings.Width - (2 * gap)) / 3;
+        for (int i = 0; i < 3; i++)
+        {
+            int x = i * (width + gap);
+            _settings.Controls[2 * i].Location = new Point(x, 0);
+            _settings.Controls[(2 * i) + 1].SetBounds(x, L(18), width, L(23));
+        }
+    }
+
+    /// <summary>The number of a setting's box, 0 for "Default" (or nothing); false when it is not one.</summary>
+    private static bool TryParseSetting(ComboBox box, Func<float, bool> valid, out float value)
+    {
+        string text = box.Text.Trim();
+        value = 0;
+        return text.Length == 0 || string.Equals(text, SR.NTFontDialog_Default, StringComparison.CurrentCultureIgnoreCase)
+            || (float.TryParse(text, NumberStyles.Float, CultureInfo.CurrentCulture, out value) && float.IsFinite(value) && valid(value));
+    }
+
+    private bool TryParseWeight(out float weight) => TryParseSetting(_weightBox, v => v is >= 1 and <= 1000 && v == MathF.Truncate(v), out weight);
+
+    private bool TryParseSpacing(out float spacing) => TryParseSetting(_spacingBox, _ => true, out spacing);
+
+    private bool TryParseLineHeight(out float lineHeight) => TryParseSetting(_lineHeightBox, v => v > 0, out lineHeight);
+
     // Test accessors.
     internal Font NTSelectedFont { get; private set; } = Control.DefaultFont;
+
+    /// <summary>The font of the boxes as they are, or <see langword="null"/> while one is not valid.</summary>
+    internal Font? NTCurrentFont => CurrentFont();
 
     internal Color NTSelectedColor => _color;
 
@@ -348,9 +430,17 @@ internal sealed class NTFontDialogForm : Form
 
     internal TextBox NTStyleBox => _styleBox;
 
+    internal ListBox NTStyleList => _styleList;
+
     internal TextBox NTSizeBox => _sizeBox;
 
     internal ListBox NTSizeList => _sizeList;
+
+    internal ComboBox NTWeightBox => _weightBox;
+
+    internal ComboBox NTSpacingBox => _spacingBox;
+
+    internal ComboBox NTLineHeightBox => _lineHeightBox;
 
     internal CheckBox? NTUnderline => _underline;
 
@@ -381,7 +471,7 @@ internal sealed class NTFontDialogForm : Form
         return label;
     }
 
-    /// <summary>Phone: one column (font; style and size; effects and sample; script) and the buttons at the bottom.</summary>
+    /// <summary>Phone: one column (font; style and size; effects and sample; script; settings) and the buttons at the bottom.</summary>
     private void ApplyCompactLayout(Rectangle workingArea)
     {
         _compact = true;
@@ -417,6 +507,9 @@ internal sealed class NTFontDialogForm : Form
         _scriptLabel.Location = new Point(m, y);
         _script.SetBounds(m, y + L(18), full, L(23));
         y += L(52);
+        _settings.SetBounds(m, y, full, L(SettingsHeight - 7));
+        ArrangeSettings();
+        y += L(SettingsHeight);
         int x = width - m;
         foreach (Button? button in new[] { _help, _apply, _cancel, _ok })
         {
@@ -507,6 +600,16 @@ internal sealed class NTFontDialogForm : Form
         {
             int index = _families.FindIndex(f => string.Equals(f.Name, _familyBox.Text.Trim(), StringComparison.OrdinalIgnoreCase));
             return index >= 0 ? _families[index] : null;
+        }
+    }
+
+    /// <summary>The bold and italic of the style box; null when it names no style.</summary>
+    private FontStyle? SelectedStyle
+    {
+        get
+        {
+            int index = Array.FindIndex(StandardStyles, s => string.Equals(s.Name, _styleBox.Text.Trim(), StringComparison.CurrentCultureIgnoreCase));
+            return index >= 0 ? StandardStyles[index].Style : null;
         }
     }
 
@@ -608,7 +711,7 @@ internal sealed class NTFontDialogForm : Form
     private Font? CurrentFont()
     {
         FontFamily? family = SelectedFamily;
-        if (family is null || !TryParseSize(out float size))
+        if (family is null || !TryParseSize(out float size) || !TryParseWeight(out float weight) || !TryParseSpacing(out float spacing) || !TryParseLineHeight(out float lineHeight))
         {
             return null;
         }
@@ -619,7 +722,18 @@ internal sealed class NTFontDialogForm : Form
             size = _initialFont.SizeInPoints;
         }
 
-        FontStyle style = StandardStyles.FirstOrDefault(s => string.Equals(s.Name, _styleBox.Text.Trim(), StringComparison.CurrentCultureIgnoreCase)).Style;
+        // The same for the settings, which are shown to three decimals.
+        if (spacing != 0 && _spacingBox.Text == _initialSpacing)
+        {
+            spacing = SpacingInPoints(_initialFont);
+        }
+
+        if (lineHeight != 0 && _lineHeightBox.Text == _initialLineHeight)
+        {
+            lineHeight = _initialFont.LineHeight;
+        }
+
+        FontStyle style = SelectedStyle ?? FontStyle.Regular;
         if (_underline?.Checked == true)
         {
             style |= FontStyle.Underline;
@@ -632,8 +746,7 @@ internal sealed class NTFontDialogForm : Form
 
         try
         {
-            // The dialog does not show the weight, letter spacing and line height of the font: it keeps them.
-            return new Font(family, size, style, GraphicsUnit.Point).CopyTextSettings(_initialFont);
+            return Font.Create(family, size, style, GraphicsUnit.Point, (int)weight, spacing, lineHeight);
         }
         catch (ArgumentException)
         {
@@ -675,6 +788,21 @@ internal sealed class NTFontDialogForm : Form
             return false;
         }
 
+        foreach ((ComboBox box, bool valid, string message) in new[]
+        {
+            (_weightBox, TryParseWeight(out _), SR.NTFontDialog_WeightNotValid),
+            (_spacingBox, TryParseSpacing(out _), SR.NTFontDialog_LetterSpacingNotValid),
+            (_lineHeightBox, TryParseLineHeight(out _), SR.NTFontDialog_LineHeightNotValid),
+        })
+        {
+            if (!valid)
+            {
+                MessageBox.NTShowOrBegin(this, message, Text, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
+                box.Focus();
+                return false;
+            }
+        }
+
         font = CurrentFont();
         return font is not null;
     }
@@ -693,7 +821,15 @@ internal sealed class NTFontDialogForm : Form
         Graphics g = e.Graphics;
         Rectangle r = _sample.ClientRectangle;
         g.FillRectangle(NTThemeBrushes.Brush(NTTheme.Get(KnownColor.Control)), r);
-        ControlPaint.DrawBorder3D(g, r, NTDialogs.Style == NTDialogStyle.Classic ? Border3DStyle.Sunken : Border3DStyle.Flat);
+        if (NTDialogs.IsFlat)
+        {
+            NTDialogs.DrawRounded(g, r, L(4), null, NTDialogs.SoftLine);
+        }
+        else
+        {
+            ControlPaint.DrawBorder3D(g, r, Border3DStyle.Sunken);
+        }
+
         using Font? font = CurrentFont();
         if (font is null)
         {
@@ -702,7 +838,18 @@ internal sealed class NTFontDialogForm : Form
 
         Color color = _dialog.ShowColor ? _color : NTTheme.Get(KnownColor.ControlText);
         g.SetClip(Rectangle.Inflate(r, -2, -2));
-        TextRenderer.DrawText(g, SR.NTFontDialog_SampleText, font, r, color, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
+        if (font.ShouldSerializeLineHeight())
+        {
+            // A line height shows between two lines: in the middle, as far as they fit.
+            int height = 2 * font.Height;
+            Rectangle lines = new(r.X, r.Y + ((r.Height - height) / 2), r.Width, height);
+            TextRenderer.DrawText(g, $"{SR.NTFontDialog_SampleText}\n{SR.NTFontDialog_SampleText}", font, lines, color, TextFormatFlags.HorizontalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.NoClipping);
+        }
+        else
+        {
+            TextRenderer.DrawText(g, SR.NTFontDialog_SampleText, font, r, color, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
+        }
+
         g.ResetClip();
     }
 
@@ -716,12 +863,17 @@ internal sealed class NTFontDialogForm : Form
 
         Color color = e.Index < StandardColors.Length ? StandardColors[e.Index].Color : _color;
         Rectangle swatch = new(e.Bounds.X + 2, e.Bounds.Y + 2, L(24), e.Bounds.Height - 4);
-        using (SolidBrush brush = new(color))
+        if (NTDialogs.IsFlat)
         {
+            NTDialogs.DrawSwatch(e.Graphics, swatch, color, L(3));
+        }
+        else
+        {
+            using SolidBrush brush = new(color);
             e.Graphics.FillRectangle(brush, swatch);
+            e.Graphics.DrawRectangle(NTThemeBrushes.Pen(NTTheme.Get(KnownColor.ControlText)), swatch.X, swatch.Y, swatch.Width - 1, swatch.Height - 1);
         }
 
-        e.Graphics.DrawRectangle(NTThemeBrushes.Pen(NTTheme.Get(KnownColor.ControlText)), swatch.X, swatch.Y, swatch.Width - 1, swatch.Height - 1);
         Rectangle text = new(swatch.Right + L(4), e.Bounds.Y, e.Bounds.Right - swatch.Right - L(4), e.Bounds.Height);
         TextRenderer.DrawText(e.Graphics, _colorBox!.Items[e.Index]!.ToString(), e.Font ?? Font, text, (e.State & DrawItemState.Selected) != 0 ? NTTheme.Get(KnownColor.HighlightText) : NTTheme.Get(KnownColor.WindowText), TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
     }

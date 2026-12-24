@@ -224,6 +224,56 @@ public class FontTextSettingsTests : HeadlessTest
         Assert.Equal("Selawik, 10pt", converter.ConvertToInvariantString(selawik.Font));
     }
 
+    /// <summary>The weight, letter spacing and line height of the font dialog: shown, changed, and left to the font itself.</summary>
+    [Fact]
+    public void TheFontDialog_EditsTheSettings()
+    {
+        using FontDialog dialog = new();
+        using Font set = new("Segoe UI", 10f) { Weight = 600, LetterSpacing = 1f / 3f };
+        using NTFontDialogForm form = new(dialog, set, Color.Black);
+        form.Show();
+        Assert.Equal(("600", SR.NTFontDialog_Default), (form.NTWeightBox.Text, form.NTLineHeightBox.Text));
+        static bool IsSet(Font font, string name) => System.ComponentModel.TypeDescriptor.GetProperties(font)[name]!.ShouldSerializeValue(font);
+        Font Chosen()
+        {
+            ((Button)form.AcceptButton!).PerformClick();
+            return form.NTSelectedFont!;
+        }
+
+        // The number shown is rounded; the font keeps its own.
+        Font font = Chosen();
+        Assert.Equal((600, 1f / 3f), (font.Weight, font.LetterSpacing));
+        Assert.False(IsSet(font, "LineHeight"));
+
+        form.NTSpacingBox.Text = SR.NTFontDialog_Default;
+        form.NTLineHeightBox.Text = 1.5f.ToString(Globalization.CultureInfo.CurrentCulture);
+        font = Chosen();
+        Assert.False(IsSet(font, "LetterSpacing"));
+        Assert.Equal((600, 1.5f), (font.Weight, font.LineHeight));
+
+        // A weight wins over the style, so choosing bold leaves the weight to it.
+        form.NTStyleList.SelectedIndex = 2;
+        font = Chosen();
+        Assert.True(font.Bold);
+        Assert.False(IsSet(font, "Weight"));
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("1001")]
+    [InlineData("450.5")]
+    [InlineData("heavy")]
+    public void TheFontDialog_RefusesAWeightThatIsNone(string weight)
+    {
+        using FontDialog dialog = new();
+        using NTFontDialogForm form = new(dialog, Plain, Color.Black);
+        form.Show();
+        form.NTWeightBox.Text = weight;
+        Assert.Null(form.NTCurrentFont);
+        form.NTWeightBox.Text = "450";
+        Assert.Equal(450, form.NTCurrentFont!.Weight);
+    }
+
     [Fact]
     public void PropertyGrid_EditsTheSettings_AndLeavesTheOthersUnset()
     {

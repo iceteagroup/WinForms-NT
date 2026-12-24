@@ -2961,4 +2961,11 @@ internal static partial class SR
     internal static string @NTModern_ChatBoxAttachDrop => GetResourceString("NTModern_ChatBoxAttachDrop");
     internal static string @NTModern_ChatBoxAttachFilter => GetResourceString("NTModern_ChatBoxAttachFilter");
     internal static string @NTModern_ChatBoxPastedImage => GetResourceString("NTModern_ChatBoxPastedImage");
+    internal static string @NTFontDialog_WeightLabel => GetResourceString("NTFontDialog_WeightLabel");
+    internal static string @NTFontDialog_LetterSpacingLabel => GetResourceString("NTFontDialog_LetterSpacingLabel");
+    internal static string @NTFontDialog_LineHeightLabel => GetResourceString("NTFontDialog_LineHeightLabel");
+    internal static string @NTFontDialog_Default => GetResourceString("NTFontDialog_Default");
+    internal static string @NTFontDialog_WeightNotValid => GetResourceString("NTFontDialog_WeightNotValid");
+    internal static string @NTFontDialog_LetterSpacingNotValid => GetResourceString("NTFontDialog_LetterSpacingNotValid");
+    internal static string @NTFontDialog_LineHeightNotValid => GetResourceString("NTFontDialog_LineHeightNotValid");
 }

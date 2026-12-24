@@ -43,7 +43,7 @@ internal static class NTEditorUI
         if (sizable)
         {
             form.MinimumSize = form.Size;
-            form.SizeGripStyle = SizeGripStyle.Show;
+            form.SizeGripStyle = NTDialogs.SizeGrip;
         }
     }
 

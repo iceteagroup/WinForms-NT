@@ -705,6 +705,55 @@ public partial class ToolStripDropDownMenu : ToolStripDropDown
         UpdateScrollButtonLocations();
     }
 
+    // Wheel units that do not make up an item yet (a touchpad, a wheel without notches).
+    private int _wheelDelta;
+
+    /// <summary>
+    ///  A menu too long for the screen scrolls with the mouse wheel, as many items as a notch scrolls lines. A MouseWheel
+    ///  handler of the application that marks the event as handled turns it off.
+    /// </summary>
+    internal override bool NTOnMouseWheel(Point location, int deltaX, int deltaY)
+    {
+        bool handled = base.NTOnMouseWheel(location, deltaX, deltaY);
+        if (handled || deltaY == 0 || !RequiresScrollButtons)
+        {
+            return handled;
+        }
+
+        // SystemInformation.MouseWheelScrollLines is -1 for a page at a time.
+        int lines = SystemInformation.MouseWheelScrollLines;
+        if (lines == 0)
+        {
+            return true;
+        }
+
+        int unitsPerItem = lines < 0 ? 0 : Math.Max(1, SystemInformation.MouseWheelScrollDelta / lines);
+        bool up = deltaY > 0;
+        int items;
+        if (unitsPerItem == 0)
+        {
+            items = Math.Max(1, DisplayRectangle.Height / Math.Max(1, MaxItemSize.Height));
+        }
+        else
+        {
+            if (Math.Sign(_wheelDelta) != Math.Sign(deltaY))
+            {
+                _wheelDelta = 0;
+            }
+
+            _wheelDelta += deltaY;
+            items = Math.Abs(_wheelDelta) / unitsPerItem;
+            _wheelDelta %= unitsPerItem;
+        }
+
+        for (; items > 0 && (up ? UpScrollButton : DownScrollButton).Enabled; items--)
+        {
+            ScrollInternal(up);
+        }
+
+        return true;
+    }
+
     /// <summary>
     ///  The nearest available item before or after an item, or -1. An item that is not available is not laid out, so its
     ///  bounds say nothing about how far to scroll.

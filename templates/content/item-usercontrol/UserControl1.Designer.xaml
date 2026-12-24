@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl x:Class="Company.Namespace.UserControl1"
+             xmlns="http://schemas.winforms-nt.org/xaml"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             AutoScaleMode="Font" Size="320, 240">
+</UserControl>

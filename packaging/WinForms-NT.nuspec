@@ -78,6 +78,9 @@
     <file src="buildTransitive/IceTeaGroup.WinForms-NT.props" target="build/IceTeaGroup.WinForms-NT.props" />
     <file src="buildTransitive/WinFormsNT.SingleProject.targets" target="buildTransitive/WinFormsNT.SingleProject.targets" />
     <file src="buildTransitive/WinFormsNT.SingleProject.targets" target="build/WinFormsNT.SingleProject.targets" />
+    <!-- Embeds and nests the XAML designs of the forms (docs/XAML.md). -->
+    <file src="buildTransitive/WinFormsNT.Xaml.targets" target="buildTransitive/WinFormsNT.Xaml.targets" />
+    <file src="buildTransitive/WinFormsNT.Xaml.targets" target="build/WinFormsNT.Xaml.targets" />
     <file src="buildMultiTargeting/IceTeaGroup.WinForms-NT.targets" target="buildMultiTargeting/IceTeaGroup.WinForms-NT.targets" />
 
     <!-- The project SDK (<Project Sdk="IceTeaGroup.WinForms-NT/<version>">, docs/PACKAGING.md): Microsoft.NET.Sdk with this package as

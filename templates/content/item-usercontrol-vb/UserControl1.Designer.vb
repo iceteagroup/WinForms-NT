@@ -22,9 +22,13 @@ Partial Class UserControl1
     'Do not modify it using the code editor.
     <System.Diagnostics.DebuggerStepThrough()>
     Private Sub InitializeComponent()
+#If (xamlDesign) Then
+        components = System.Windows.Forms.XamlLoader.Load(Me, GetType(UserControl1))
+#Else
         components = New System.ComponentModel.Container()
         AutoScaleMode = AutoScaleMode.Font
         Size = New Size(320, 240)
+#End If
     End Sub
 
 End Class

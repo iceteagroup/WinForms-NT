@@ -17,11 +17,44 @@
     "type": "item"
   },
   "symbols": {
+    "design": {
+      "type": "parameter",
+      "description": "Where the design is written: 'code' in the designer file's InitializeComponent, 'xaml' in Form1.Designer.xaml, embedded and nested under the form, loaded by XamlLoader (docs/XAML.md). The WinForms NT designer opens and converts both.",
+      "datatype": "choice",
+      "choices": [
+        {
+          "choice": "code",
+          "description": "InitializeComponent creates the controls"
+        },
+        {
+          "choice": "xaml",
+          "description": "Form1.Designer.xaml describes the controls"
+        }
+      ],
+      "defaultValue": "code",
+      "displayName": "Design"
+    },
+    "xamlDesign": {
+      "type": "computed",
+      "value": "(design == \"xaml\")"
+    },
     "HostIdentifier": {
       "type": "bind",
       "binding": "HostIdentifier"
     }
   },
+  "sources": [
+    {
+      "modifiers": [
+        {
+          "condition": "(!xamlDesign)",
+          "exclude": [
+            "Form1.Designer.xaml"
+          ]
+        }
+      ]
+    }
+  ],
   "primaryOutputs": [
     {
       "path": "Form1.vb"

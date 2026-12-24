@@ -31,7 +31,9 @@ partial class Form1
     /// </summary>
     private void InitializeComponent()
     {
-#if (modernCode)
+#if (xamlDesign)
+        components = XamlLoader.Load(this, typeof(Form1));
+#elseif (modernCode)
         components = new System.ComponentModel.Container();
         AutoScaleMode = AutoScaleMode.Font;
         ClientSize = new(800, 450);

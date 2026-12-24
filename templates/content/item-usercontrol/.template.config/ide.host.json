@@ -6,6 +6,10 @@
     {
       "id": "code",
       "isVisible": true
+    },
+    {
+      "id": "design",
+      "isVisible": true
     }
   ]
 }

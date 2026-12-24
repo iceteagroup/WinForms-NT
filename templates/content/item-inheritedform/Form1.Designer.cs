@@ -28,8 +28,12 @@ partial class Form1
     /// </summary>
     private void InitializeComponent()
     {
+#if (xamlDesign)
+        components = System.Windows.Forms.XamlLoader.Load(this, typeof(Form1));
+#else
         components = new System.ComponentModel.Container();
         Text = "Form1";
+#endif
     }
 
     #endregion

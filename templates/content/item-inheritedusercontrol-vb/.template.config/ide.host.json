@@ -11,6 +11,10 @@
     {
       "id": "base",
       "isVisible": true
+    },
+    {
+      "id": "design",
+      "isVisible": true
     }
   ]
 }

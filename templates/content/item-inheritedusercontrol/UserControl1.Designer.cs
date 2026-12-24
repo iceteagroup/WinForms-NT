@@ -28,7 +28,11 @@ partial class UserControl1
     /// </summary>
     private void InitializeComponent()
     {
+#if (xamlDesign)
+        components = System.Windows.Forms.XamlLoader.Load(this, typeof(UserControl1));
+#else
         components = new System.ComponentModel.Container();
+#endif
     }
 
     #endregion

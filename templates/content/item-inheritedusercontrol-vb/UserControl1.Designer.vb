@@ -22,7 +22,11 @@ Partial Class UserControl1
     'Do not modify it using the code editor.
     <System.Diagnostics.DebuggerStepThrough()>
     Private Sub InitializeComponent()
+#If (xamlDesign) Then
+        components = System.Windows.Forms.XamlLoader.Load(Me, GetType(UserControl1))
+#Else
         components = New System.ComponentModel.Container()
+#End If
     End Sub
 
 End Class

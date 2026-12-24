@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Form x:Class="Company.Namespace.Form1"
+      xmlns="http://schemas.winforms-nt.org/xaml"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      Text="Form1">
+</Form>

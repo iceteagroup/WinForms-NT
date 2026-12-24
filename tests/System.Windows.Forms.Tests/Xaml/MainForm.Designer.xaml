@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Form x:Class="System.Windows.Forms.Tests.Xaml.Design.MainForm"
+      xmlns="http://schemas.winforms-nt.org/xaml"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:local="clr-namespace:System.Windows.Forms.Tests.Xaml"
+      Text="Customers" ClientSize="800, 576" StartPosition="CenterScreen"
+      AcceptButton="{x:Reference buttonSave}" CancelButton="{x:Reference buttonCancel}" MainMenuStrip="{x:Reference menuStrip1}"
+      Load="MainForm_Load">
+
+  <Form.Components>
+    <ToolTip x:Name="toolTip1" InitialDelay="250" />
+    <Timer x:Name="timer1" Interval="5000" Tick="timer1_Tick" />
+    <BindingSource x:Name="customers" DataSource="{x:Type local:Customer}" />
+    <BindingSource x:Name="orders" DataSource="{x:Reference customers}" DataMember="Orders" />
+    <ContextMenuStrip x:Name="contextMenu1">
+      <ContextMenuStrip.Items>
+        <ToolStripMenuItem x:Name="menuCopy" Text="Copy" ShortcutKeys="Control, C" />
+        <ToolStripMenuItem x:Name="menuMore" Text="More">
+          <ToolStripMenuItem.DropDownItems>
+            <ToolStripMenuItem x:Name="menuPaste" Text="Paste" />
+          </ToolStripMenuItem.DropDownItems>
+        </ToolStripMenuItem>
+      </ContextMenuStrip.Items>
+    </ContextMenuStrip>
+  </Form.Components>
+
+  <SplitContainer x:Name="splitContainer1" Dock="Fill" Size="800, 480" SplitterDistance="220" TabIndex="0">
+    <SplitContainer.Panel1 BackColor="240, 244, 248">
+      <TreeView x:Name="treeView1" Dock="Fill" ContextMenuStrip="{x:Reference contextMenu1}">
+        <TreeView.Nodes>
+          <TreeNode Name="nodeCustomers" Text="Customers">
+            <TreeNode.Nodes>
+              <TreeNode Name="nodeOrders" Text="Orders" />
+            </TreeNode.Nodes>
+          </TreeNode>
+        </TreeView.Nodes>
+      </TreeView>
+    </SplitContainer.Panel1>
+    <SplitContainer.Panel2>
+      <TabControl x:Name="tabControl1" SelectedIndex="1" Dock="Fill" SelectedIndexChanged="any_Changed">
+        <TabPage x:Name="tabGeneral" Text="General" Padding="3, 3, 3, 3">
+          <TableLayoutPanel x:Name="tableLayoutPanel1" Dock="Fill" ColumnCount="2" RowCount="3">
+            <TableLayoutPanel.ColumnStyles>
+              <ColumnStyle SizeType="Percent" Width="60" />
+              <ColumnStyle SizeType="Percent" Width="40" />
+            </TableLayoutPanel.ColumnStyles>
+            <TableLayoutPanel.RowStyles>
+              <RowStyle SizeType="Absolute" Height="60" />
+              <RowStyle SizeType="Absolute" Height="60" />
+              <RowStyle />
+            </TableLayoutPanel.RowStyles>
+            <TextBox x:Name="textName" TableLayoutPanel.Column="0" TableLayoutPanel.Row="0" Dock="Fill"
+                     Text="{Binding Name, Source={x:Reference customers}}"
+                     toolTip1.ToolTip="The name of the customer" TextChanged="any_Changed" />
+            <TextBox x:Name="textCredit" TableLayoutPanel.Column="1" TableLayoutPanel.Row="0"
+                     Font="Segoe UI, 13px, style=Bold, Italic" TextAlign="Right"
+                     Text="{Binding Credit, Source={x:Reference customers}, FormattingEnabled=True,
+                            DataSourceUpdateMode=OnPropertyChanged, NullValue='', FormatString='#,##0.00'}" />
+            <ComboBox x:Name="comboCountry" TableLayoutPanel.Column="0" TableLayoutPanel.Row="1" TableLayoutPanel.ColumnSpan="2"
+                      DropDownStyle="DropDownList"
+                      SelectedItem="{Binding Country, Source={x:Reference customers}, FormattingEnabled=True}">
+              <ComboBox.Items>
+                <x:String>Italy</x:String>
+                <x:String>United States</x:String>
+                <x:String>France</x:String>
+              </ComboBox.Items>
+            </ComboBox>
+            <!-- Value is more than the default Maximum: the order of the attributes doesn't matter. -->
+            <NumericUpDown x:Name="numericUpDown1" TableLayoutPanel.Column="0" TableLayoutPanel.Row="2"
+                           Value="750.25" Maximum="1000.5" DecimalPlaces="2" />
+          </TableLayoutPanel>
+        </TabPage>
+        <TabPage x:Name="tabOrders" Text="Orders">
+          <DataGridView x:Name="gridOrders" Dock="Fill" AutoGenerateColumns="False" DataSource="{x:Reference orders}">
+            <DataGridView.Columns>
+              <DataGridViewTextBoxColumn x:Name="colDate" HeaderText="Date" DataPropertyName="Date" />
+              <DataGridViewTextBoxColumn x:Name="colTotal" HeaderText="Total" DataPropertyName="Total" Width="120">
+                <DataGridViewTextBoxColumn.DefaultCellStyle>
+                  <DataGridViewCellStyle Alignment="MiddleRight" Format="C2" />
+                </DataGridViewTextBoxColumn.DefaultCellStyle>
+              </DataGridViewTextBoxColumn>
+            </DataGridView.Columns>
+          </DataGridView>
+          <ListView x:Name="listView1" Dock="Right" Size="240, 300" View="Details">
+            <ListView.Columns>
+              <ColumnHeader x:Name="columnFile" Text="File" Width="160" />
+              <ColumnHeader x:Name="columnSize" Text="Size" TextAlign="Right" />
+            </ListView.Columns>
+            <ListView.Items>
+              <ListViewItem Text="readme.md" ImageKey="file">
+                <ListViewItem.SubItems>
+                  <ListViewItem.ListViewSubItem Text="12 KB" />
+                </ListViewItem.SubItems>
+              </ListViewItem>
+            </ListView.Items>
+          </ListView>
+        </TabPage>
+      </TabControl>
+    </SplitContainer.Panel2>
+  </SplitContainer>
+
+  <FlowLayoutPanel x:Name="flowLayoutPanel1" Dock="Bottom" Size="800, 48">
+    <Button x:Name="buttonSave" Text="Save" Size="100, 32" TabIndex="1" FlatAppearance.BorderSize="3"
+            FlowLayoutPanel.FlowBreak="True" Click="buttonSave_Click">
+      <toolTip1.ToolTip>Save &lt;b&gt;and&lt;/b&gt; close</toolTip1.ToolTip>
+    </Button>
+    <Button x:Name="buttonCancel" Text="Cancel" Size="100, 32" TabIndex="2" DialogResult="Cancel" Click="buttonCancel_Click" />
+  </FlowLayoutPanel>
+
+  <PictureBox x:Name="pictureBox1" Anchor="Top, Right" Location="740, 4" Size="48, 40" Image="{x:Static local:Images.Logo}" />
+  <Label x:Name="labelTitle" Location="16, 12" AutoSize="True" Text="{}{0} customers">
+    <Label.Tag xml:space="preserve">  indented </Label.Tag>
+  </Label>
+  <MenuStrip x:Name="menuStrip1" Location="0, 0" Size="800, 24">
+    <MenuStrip.Items>
+      <ToolStripMenuItem x:Name="menuFile" Text="&amp;File" />
+    </MenuStrip.Items>
+  </MenuStrip>
+</Form>

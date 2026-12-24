@@ -137,6 +137,11 @@ check Items bash -c "cd '$WORK' && dotnet new winforms-nt -o ItemsApp -n ItemsAp
   && dotnet new winforms-nt-inheritedusercontrol -n AddressControl --base ItemsApp.UserControl1 --debug:custom-hive '$HIVE' \
   && ! dotnet new winforms-nt-inheritedform -n NoBaseForm --debug:custom-hive '$HIVE' \
   && grep -q 'class CustomerDetailForm : ItemsApp.CustomerForm' CustomerDetailForm.cs && grep -q 'class AddressControl : ItemsApp.UserControl1' AddressControl.cs \
+  && dotnet new winforms-nt-form -n XamlForm --design xaml --debug:custom-hive '$HIVE' \
+  && dotnet new winforms-nt-usercontrol -n XamlControl --design xaml --debug:custom-hive '$HIVE' \
+  && dotnet new winforms-nt-inheritedform -n XamlDetailForm --base ItemsApp.XamlForm --design xaml --debug:custom-hive '$HIVE' \
+  && dotnet new winforms-nt-inheritedusercontrol -n XamlDetailControl --base ItemsApp.XamlControl --design xaml --debug:custom-hive '$HIVE' \
+  && grep -q 'x:Class=.ItemsApp.XamlForm' XamlForm.Designer.xaml && grep -q 'XamlLoader.Load(this, typeof(XamlDetailForm))' XamlDetailForm.Designer.cs && ! test -f CustomerForm.Designer.xaml \
   && grep -q 'namespace ItemsApp;' CustomerForm.cs && test -f Themes/Theme1.json && grep -q IceTeaGroup.WinForms-NT.PdfViewer ItemsApp.csproj \
   && dotnet build -nologo -v q -warnaserror"
 
@@ -174,6 +179,11 @@ check VbItems bash -c "cd '$WORK' && dotnet new winforms-nt -lang VB -o VbItemsA
   && if [ $PDF_BUILD = 0 ]; then test -f PdfViewerForm1.vb && mv PdfViewerForm1.vb PdfViewerForm1.vb.skipped; fi \
   && dotnet new winforms-nt-inheritedform -lang VB -n DetailForm --base VbItemsApp.Form1 --debug:custom-hive '$HIVE' \
   && dotnet new winforms-nt-inheritedusercontrol -lang VB -n AddressControl --base VbItemsApp.UserControl1 --debug:custom-hive '$HIVE' \
+  && dotnet new winforms-nt-form -lang VB -n XamlForm --design xaml --debug:custom-hive '$HIVE' \
+  && dotnet new winforms-nt-usercontrol -lang VB -n XamlControl --design xaml --debug:custom-hive '$HIVE' \
+  && dotnet new winforms-nt-inheritedform -lang VB -n XamlDetailForm --base VbItemsApp.XamlForm --design xaml --debug:custom-hive '$HIVE' \
+  && dotnet new winforms-nt-inheritedusercontrol -lang VB -n XamlDetailControl --base VbItemsApp.XamlControl --design xaml --debug:custom-hive '$HIVE' \
+  && grep -q 'XamlLoader.Load(Me, GetType(XamlDetailForm))' XamlDetailForm.Designer.vb && ! test -f Form1.Designer.xaml \
   && grep -q 'Inherits VbItemsApp.Form1' DetailForm.Designer.vb \
   && test -f Form1.Designer.vb && test -f Themes/Theme1.json && grep -q IceTeaGroup.WinForms-NT.PdfViewer VbItemsApp.vbproj \
   && dotnet build -nologo -v q -warnaserror"

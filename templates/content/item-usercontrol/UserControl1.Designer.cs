@@ -31,7 +31,9 @@ partial class UserControl1
     /// </summary>
     private void InitializeComponent()
     {
-#if (modernCode)
+#if (xamlDesign)
+        components = XamlLoader.Load(this, typeof(UserControl1));
+#elseif (modernCode)
         components = new System.ComponentModel.Container();
         AutoScaleMode = AutoScaleMode.Font;
         Size = new(320, 240);

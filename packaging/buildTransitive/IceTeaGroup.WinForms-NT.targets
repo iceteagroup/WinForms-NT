@@ -46,6 +46,9 @@
   <!-- Visual Studio's start button: the Android emulators and devices for one project with desktop and phone targets. -->
   <Import Project="$(MSBuildThisFileDirectory)WinFormsNT.SingleProject.targets" />
 
+  <!-- Forms designed in XAML (docs/XAML.md): Form1.Designer.xaml is embedded and nested under Form1.cs. -->
+  <Import Project="$(MSBuildThisFileDirectory)WinFormsNT.Xaml.targets" />
+
   <!--
     WebAssembly applications (Microsoft.NET.Sdk.WebAssembly): the browser backend's build (docs/WASM.md) links its native
     wait into dotnet.native.wasm (the wasm-tools workload is needed) and adds winforms-nt.js to wwwroot. The path works

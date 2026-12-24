@@ -61,6 +61,9 @@
     <None Include="../../samples/Media/*" Link="Media/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!-- The forms designed in XAML (Xaml/) are embedded and nested as in an application with the package (docs/XAML.md). -->
+  <Import Project="../../packaging/buildTransitive/WinFormsNT.Xaml.targets" />
+
   <ItemGroup>
     <Using Include="Xunit" />
     <Using Include="System.Drawing" />

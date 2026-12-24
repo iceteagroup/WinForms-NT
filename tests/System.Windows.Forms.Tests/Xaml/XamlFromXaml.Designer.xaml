@@ -1,0 +1,29 @@
+<base:BaseForm x:Class="System.Windows.Forms.Tests.Xaml.Design.XamlFromXaml"
+      xmlns="http://schemas.winforms-nt.org/xaml"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:base="clr-namespace:System.Windows.Forms.Tests.Xaml.Design"
+      Text="Derived" AcceptButton="{x:Reference buttonOK}">
+
+  <Form.Components>
+    <ToolTip x:Name="toolTip1" />
+  </Form.Components>
+
+  <!-- Inherited: gets a new color and a new child in front of the others. -->
+  <Panel x:Name="panelBody" BackColor="White">
+    <DataGridView x:Name="gridBase">
+      <DataGridView.Columns>
+        <DataGridViewTextBoxColumn x:Name="colBase" HeaderText="Changed" />
+        <DataGridViewTextBoxColumn x:Name="colDerived" HeaderText="Derived" />
+      </DataGridView.Columns>
+    </DataGridView>
+    <TextBox x:Name="textNotes" x:ChildIndex="0" Dock="Fill" />
+  </Panel>
+
+  <!-- Inherited: stays where it is. -->
+  <Button x:Name="buttonOK" Text="Save" toolTip1.ToolTip="Save the notes" Click="derived_Click" />
+
+  <!-- New: the inherited button moves here. -->
+  <Panel x:Name="panelButtons" Dock="Bottom" Size="500, 48">
+    <Button x:Name="buttonClose" Location="8, 8" />
+  </Panel>
+</base:BaseForm>

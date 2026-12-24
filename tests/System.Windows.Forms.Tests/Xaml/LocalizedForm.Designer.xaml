@@ -1,0 +1,15 @@
+<Form x:Class="System.Windows.Forms.Tests.Xaml.Design.LocalizedForm" x:Localizable="True"
+      xmlns="http://schemas.winforms-nt.org/xaml"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      AcceptButton="{x:Reference buttonOK}" CancelButton="{x:Reference buttonCancel}" AutoScaleMode="Font"
+      FormBorderStyle="FixedDialog" MaximizeBox="False" MinimizeBox="False">
+  <Button x:Name="buttonCancel" DialogResult="Cancel" UseVisualStyleBackColor="True" />
+  <Button x:Name="buttonOK" DialogResult="OK" UseVisualStyleBackColor="True" Tag="{Resource buttonCancel.Text}" />
+  <GroupBox x:Name="groupPayment" TabStop="False">
+    <RadioButton x:Name="radioInvoice" Checked="True" TabStop="True" UseVisualStyleBackColor="True" />
+    <RadioButton x:Name="radioCard" UseVisualStyleBackColor="True" />
+  </GroupBox>
+  <CheckBox x:Name="checkNewsletter" UseVisualStyleBackColor="True" />
+  <TextBox x:Name="textName" />
+  <Label x:Name="labelName" />
+</Form>

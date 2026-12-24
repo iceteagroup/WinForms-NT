@@ -1,0 +1,5 @@
+<base:BaseForm xmlns="http://schemas.winforms-nt.org/xaml"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:base="clr-namespace:System.Windows.Forms.Tests.Xaml.Design">
+  <LinkLabel x:Name="buttonOK" />
+</base:BaseForm>

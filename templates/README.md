@@ -46,6 +46,12 @@ dotnet new winforms-nt-inheritedform -n CustomerForm --base MyApp.BaseForm
 dotnet new winforms-nt-inheritedusercontrol -n AddressControl --base MyApp.BaseControl
 ```
 
+The form, the user control and the two inherited items take `--design xaml`: the design is written in Form1.Designer.xaml, embedded and nested under the form, instead of the code of the designer file ([docs/XAML.md](../docs/XAML.md)).
+
+```sh
+dotnet new winforms-nt-form -n CustomerForm --design xaml
+```
+
 In the IDEs the WinForms NT designer lists the forms and user controls to choose from: WinForms NT: New Item... in VS Code, Add New Item in Visual Studio (its own two items: this pack's are hidden there, since they would ask for no base class), and Add WinForms NT Inherited Form... on the solution explorer's menu in Rider.
 
 ## App options

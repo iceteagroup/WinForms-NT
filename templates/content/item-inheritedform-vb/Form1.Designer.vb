@@ -22,8 +22,12 @@ Partial Class Form1
     'Do not modify it using the code editor.
     <System.Diagnostics.DebuggerStepThrough()>
     Private Sub InitializeComponent()
+#If (xamlDesign) Then
+        components = System.Windows.Forms.XamlLoader.Load(Me, GetType(Form1))
+#Else
         components = New System.ComponentModel.Container()
         Text = "Form1"
+#End If
     End Sub
 
 End Class

@@ -1,0 +1,15 @@
+<Form x:Class="System.Windows.Forms.Tests.Xaml.Design.BaseForm"
+      xmlns="http://schemas.winforms-nt.org/xaml"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      Text="Base" ClientSize="500, 300">
+  <Panel x:Name="panelBody" Dock="Fill" Size="500, 300">
+    <DataGridView x:Name="gridBase" Dock="Bottom" Size="500, 120">
+      <DataGridView.Columns>
+        <DataGridViewTextBoxColumn x:Name="colBase" HeaderText="Base" />
+      </DataGridView.Columns>
+    </DataGridView>
+    <Label x:Name="labelInfo" Dock="Top" Size="500, 24" Text="Private in the base" />
+  </Panel>
+  <Button x:Name="buttonOK" Text="OK" Anchor="Bottom, Right" Location="280, 260" Size="100, 32" Click="buttonOK_Click" />
+  <Button x:Name="buttonClose" Text="Close" Location="390, 260" Size="100, 32" />
+</Form>

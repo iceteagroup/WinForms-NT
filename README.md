@@ -137,6 +137,11 @@ new TableLayoutPanel()
     .DataContext(customer);
 ```
 
+## Designs in XAML
+
+The design of a form can be written in `Form1.Designer.xaml`, embedded and nested under the form, instead of the code of
+InitializeComponent, with visual inheritance between forms of either kind. See [docs/XAML.md](docs/XAML.md).
+
 ## Layout
 
 | Path | Content |

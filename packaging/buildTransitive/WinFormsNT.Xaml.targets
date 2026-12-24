@@ -1,0 +1,31 @@
+<Project>
+  <!--
+    Embeds the XAML designs (Form1.Designer.xaml) read by System.Windows.Forms.XamlLoader (docs/XAML.md) and nests each
+    under the code file of its form. Set EnableDefaultWinFormsNTXamlItems to false to add the files to the project one by one.
+  -->
+  <PropertyGroup>
+    <EnableDefaultWinFormsNTXamlItems Condition="'$(EnableDefaultWinFormsNTXamlItems)' == ''">true</EnableDefaultWinFormsNTXamlItems>
+    <!-- The output folders; an empty path would exclude everything. -->
+    <_WinFormsNTXamlExcludes>$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder);bin/**;obj/**</_WinFormsNTXamlExcludes>
+    <_WinFormsNTXamlExcludes Condition="'$(BaseOutputPath)' != ''">$(_WinFormsNTXamlExcludes);$(BaseOutputPath)**</_WinFormsNTXamlExcludes>
+    <_WinFormsNTXamlExcludes Condition="'$(BaseIntermediateOutputPath)' != ''">$(_WinFormsNTXamlExcludes);$(BaseIntermediateOutputPath)**</_WinFormsNTXamlExcludes>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(EnableDefaultWinFormsNTXamlItems)' == 'true'">
+    <!-- WPF and MAUI projects compile all the .xaml files; web projects may publish them. -->
+    <Page Remove="**\*.Designer.xaml" />
+    <Resource Remove="**\*.Designer.xaml" />
+    <MauiXaml Remove="**\*.Designer.xaml" />
+    <Content Remove="**\*.Designer.xaml" />
+    <None Remove="**\*.Designer.xaml" />
+
+    <!-- The name of the resource is the path of the file: Forms/Form1.Designer.xaml. -->
+    <EmbeddedResource Include="**\*.Designer.xaml"
+                      Exclude="$(_WinFormsNTXamlExcludes);@(EmbeddedResource)"
+                      WithCulture="false"
+                      LogicalName="$([System.String]::Copy('%(RecursiveDir)').Replace('\', '/'))%(Filename)%(Extension)">
+      <WinFormsNTSourceFile>$([System.IO.Path]::GetFileNameWithoutExtension('%(Filename)'))$(DefaultLanguageSourceExtension)</WinFormsNTSourceFile>
+      <DependentUpon Condition="Exists('%(RelativeDir)%(WinFormsNTSourceFile)')">%(WinFormsNTSourceFile)</DependentUpon>
+    </EmbeddedResource>
+  </ItemGroup>
+</Project>

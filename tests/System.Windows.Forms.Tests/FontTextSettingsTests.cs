@@ -205,6 +205,15 @@ public class FontTextSettingsTests : HeadlessTest
         Assert.Equal("Segoe UI, 24pt, style=Bold", converter.ConvertToInvariantString(label.Font.WithSize(24f)));
         Assert.Equal("Segoe UI, 9pt", converter.ConvertToInvariantString(Control.DefaultFont));
 
+        // What the font dialog gives.
+        using Font set = new(label.Font.FontFamily, 14.25f) { Weight = 600, LetterSpacing = 1f, LineHeight = 1.5f };
+        using FontDialog dialog = new() { Font = label.Font };
+        using NTFontDialogForm form = new(dialog, set, Color.Black);
+        form.Show();
+        ((Button)form.AcceptButton!).PerformClick();
+        Assert.Equal(set, ControlPaint.FontInPoints(form.NTSelectedFont));
+        Assert.Equal("Segoe UI, 12pt, style=Bold", converter.ConvertToInvariantString(ControlPaint.FontInPoints(label.Font)));
+
         // The same font again is not another one.
         Font font = label.Font;
         using Label other = new() { Font = font };

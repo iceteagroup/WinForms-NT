@@ -568,7 +568,7 @@ public partial class GroupBox
         float styleScale = FlatStyle == FlatStyle.Flat
             ? 1f
             : ModernControlVisualStyles.GroupBoxCaptionFontScale;
-        string semiBoldFamilyName = Font.Style == FontStyle.Regular
+        string semiBoldFamilyName = Font.Style == FontStyle.Regular && !Font.ShouldSerializeWeight()
             ? s_semiBoldFamilyNames.GetOrAdd(
                 Font.FontFamily.Name,
                 FindSemiBoldFamilyName)
@@ -582,7 +582,7 @@ public partial class GroupBox
                 Font.Style,
                 Font.Unit,
                 Font.GdiCharSet,
-                Font.GdiVerticalFont);
+                Font.GdiVerticalFont).CopyTextSettings(Font);
         }
 
         using FontFamily semiBoldFamily = new(semiBoldFamilyName);
@@ -592,7 +592,7 @@ public partial class GroupBox
             FontStyle.Regular,
             Font.Unit,
             Font.GdiCharSet,
-            Font.GdiVerticalFont);
+            Font.GdiVerticalFont).CopyTextSettings(Font);
     }
 
     internal static string FindSemiBoldFamilyName(string sourceFamilyName)

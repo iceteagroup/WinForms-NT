@@ -636,6 +636,54 @@ public class ButtonTests : HeadlessTest
     }
 
     /// <summary>
+    ///  With AutoEllipsis the tooltip with the whole text is only for a text that is cut (dotnet/winforms#5527). The
+    ///  button compared its size with its preferred size, which is higher than its default height: the default button
+    ///  always had the tooltip.
+    /// </summary>
+    [Theory]
+    [InlineData(FlatStyle.Standard, "button1", 75, false, false)]
+    [InlineData(FlatStyle.Flat, "button1", 75, false, false)]
+    [InlineData(FlatStyle.System, "button1", 75, false, false)]
+    [InlineData(FlatStyle.Standard, "A text that is too long", 75, true, false)]
+    [InlineData(FlatStyle.Flat, "A text that is too long", 75, true, false)]
+    [InlineData(FlatStyle.Standard, "Unbreakabletextwithoutspaces", 75, true, false)]
+    [InlineData(FlatStyle.Standard, "A text that is too long", 200, false, false)]
+    [InlineData(FlatStyle.Standard, "button1", 75, false, true)]
+    [InlineData(FlatStyle.Flat, "button1", 75, false, true)]
+    [InlineData(FlatStyle.System, "button1", 75, false, true)]
+    [InlineData(FlatStyle.Standard, "A text that is too long", 75, true, true)]
+    [InlineData(FlatStyle.Flat, "A text that is too long", 75, true, true)]
+    [InlineData(FlatStyle.Standard, "Unbreakabletextwithoutspaces", 75, true, true)]
+    [InlineData(FlatStyle.Standard, "A text that is too long", 200, false, true)]
+    public void AutoEllipsis_ShowsTheToolTipOnlyForACutText(FlatStyle flatStyle, string text, int width, bool expected, bool compatibleTextRendering)
+    {
+        using Form form = new();
+        Button button = new() { Text = text, AutoEllipsis = true, FlatStyle = flatStyle, UseCompatibleTextRendering = compatibleTextRendering, Size = new Size(width, 23) };
+        form.Controls.Add(button);
+        form.Show();
+        button.Refresh();
+        DoEvents();
+
+        Assert.Equal(expected, button.ShowToolTip);
+    }
+
+    /// <summary>The text of a toggle switch only has the space next to the switch.</summary>
+    [Theory]
+    [InlineData(100, false)]
+    [InlineData(60, true)]
+    public void AutoEllipsis_ShowsTheToolTipForACutText_NextToAToggleSwitch(int width, bool expected)
+    {
+        using Form form = new() { VisualStylesMode = VisualStylesMode.Net11 };
+        CheckBox checkBox = new() { Text = "button1", Appearance = Appearance.ToggleSwitch, AutoEllipsis = true, AutoSize = false, Size = new Size(width, 17) };
+        form.Controls.Add(checkBox);
+        form.Show();
+        checkBox.Refresh();
+        DoEvents();
+
+        Assert.Equal(expected, checkBox.ShowToolTip);
+    }
+
+    /// <summary>
     ///  The text of a disabled themed button is ControlDark, as Windows Forms on Windows, unless that cannot be seen on
     ///  the theme's disabled face: then the theme's Button.DisabledText. In macos-dark and ios-dark ControlDark is about
     ///  the disabled face, and the text of a disabled button was invisible (the theme gallery).

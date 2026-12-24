@@ -537,6 +537,22 @@ internal sealed partial class NTScrollBar
         g.SmoothingMode = smoothing;
     }
 
+    /// <summary>
+    ///  Paints the square between a control's two scroll bars in the color of their tracks: the Windows 11 bars have a
+    ///  track color of their own, and a square in the classic one would stand out from them.
+    /// </summary>
+    internal static void PaintCorner(Graphics g, Rectangle corner)
+    {
+        if (!IsFluent)
+        {
+            g.FillRectangle(NTThemeBrushes.Brush(NTTheme.ScrollBarTrack), corner);
+            return;
+        }
+
+        Color track = NTTheme.Current.GetColor("ScrollBar.Fluent.TrackCollapsed", NTTheme.ScrollBarTrack);
+        g.FillRectangle(NTThemeBrushes.Brush(track), NTPixelGrid.Of(g).Snap(corner));
+    }
+
     /// <summary>The theme state of a part: 1 normal, 2 hot, 3 pressed, 4 disabled.</summary>
     private int StateOf(Part part, bool active) => !active ? 4 : _pressed == part ? 3 : _hot == part ? 2 : 1;
 

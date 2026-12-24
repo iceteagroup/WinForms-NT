@@ -1001,7 +1001,7 @@ internal sealed class NTListBox
         if (_vScrollShown && _hScrollShown)
         {
             Rectangle corner = new(_clientSize.Width, _clientSize.Height, _size.Width - _clientSize.Width, _size.Height - _clientSize.Height);
-            g.FillRectangle(NTThemeBrushes.Brush(NTTheme.ScrollBarTrack), corner);
+            NTScrollBar.PaintCorner(g, corner);
         }
     }
 

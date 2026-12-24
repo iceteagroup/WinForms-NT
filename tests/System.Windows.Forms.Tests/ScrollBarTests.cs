@@ -315,4 +315,48 @@ public class ScrollBarTests : HeadlessTest
             Assert.Equal(NTTheme.Get("ScrollBar.Thumb").ToArgb(), surface.GetPixel(18, thumb.Y + 3).ToArgb());
         }
     }
+
+    /// <summary>
+    ///  The square between a control's two scroll bars has the color of their tracks, so it does not stand out from
+    ///  them: the Windows 11 themes have a track color of their own for the thin bars.
+    /// </summary>
+    [Theory]
+    [InlineData("windows11-dark", "ScrollBar.Fluent.TrackCollapsed")]
+    [InlineData("windows11-light", "ScrollBar.Fluent.TrackCollapsed")]
+    [InlineData("react-light", "ScrollBar.Track")]
+    public void Corner_BetweenTheBars_HasTheColorOfTheirTracks(string theme, string track)
+    {
+        Application.SetTheme(theme);
+        ListBox list = new() { HorizontalScrollbar = true, HorizontalExtent = 500, ScrollAlwaysVisible = true, IntegralHeight = false };
+        list.Items.AddRange([.. Enumerable.Range(0, 30).Select(i => $"Item {i}")]);
+        TreeView tree = new();
+        ListView view = new() { View = View.Details };
+        view.Columns.Add("Name", 500);
+        for (int i = 0; i < 30; i++)
+        {
+            tree.Nodes.Add($"Node {i} with a text that is much longer than the control is wide");
+            view.Items.Add($"Item {i}");
+        }
+
+        Control[] controls =
+        [
+            new TextBox { Multiline = true, WordWrap = false, ScrollBars = ScrollBars.Both },
+            new Panel { AutoScroll = true, AutoScrollMinSize = new Size(500, 500) },
+            list,
+            tree,
+            view,
+        ];
+        using Form form = new() { FormBorderStyle = FormBorderStyle.None, ClientSize = new Size(controls.Length * 130, 120), StartPosition = FormStartPosition.Manual };
+        for (int i = 0; i < controls.Length; i++)
+        {
+            controls[i].Bounds = new Rectangle(i * 130, 0, 120, 110);
+            form.Controls.Add(controls[i]);
+        }
+
+        form.Show();
+        DoEvents();
+        Bitmap surface = Snapshot(form, "ScrollBar_Corner_" + theme);
+        int expected = NTTheme.Get(track).ToArgb();
+        Assert.All(controls, c => Assert.True(expected == surface.GetPixel(c.Right - 9, c.Bottom - 9).ToArgb(), $"{c.GetType().Name}: {surface.GetPixel(c.Right - 9, c.Bottom - 9)}"));
+    }
 }

@@ -23,6 +23,32 @@ public partial class ToolStripDropDown
 
     internal override bool NTIsTransparentSurface => TopLevel && NTMenuCornerRadius > 0 || base.NTIsTransparentSurface;
 
+    // While the drop-down is shown at a location: what it opens from. Its screen is the one the drop-down stays on.
+    private Rectangle? _ntScreenAnchor;
+
+    /// <summary>
+    ///  A menu shown for a control stays on the screen of the control. When the control is on several screens, the
+    ///  position in it decides.
+    /// </summary>
+    private void NTSetScreenAnchor(Control control, Point position)
+    {
+        Rectangle bounds = control.RectangleToScreen(control.ClientRectangle);
+        _ntScreenAnchor = Screen.FromRectangle(bounds).Bounds.Contains(bounds)
+            ? bounds
+            : new Rectangle(control.PointToScreen(position), new Size(1, 1));
+    }
+
+    /// <summary>
+    ///  The pixel of the drop-down next to the point it opens from: the right side of a button that ends at the right
+    ///  side of the screen is a point of the next screen, a drop-down to its left is not.
+    /// </summary>
+    private static Rectangle NTGetStartPixel(Point start, ToolStripDropDownDirection direction)
+    {
+        bool left = direction is ToolStripDropDownDirection.AboveLeft or ToolStripDropDownDirection.BelowLeft or ToolStripDropDownDirection.Left;
+        bool above = direction is ToolStripDropDownDirection.AboveLeft or ToolStripDropDownDirection.AboveRight;
+        return new Rectangle(left ? start.X - 1 : start.X, above ? start.Y - 1 : start.Y, 1, 1);
+    }
+
     private Point _ntAnchorPoint;
     private bool _ntAnchorFromDirection;
     private bool _ntHasAnchorPoint;

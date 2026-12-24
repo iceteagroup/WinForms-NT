@@ -75,6 +75,21 @@ internal sealed partial class WindowsFormsUtils
     }
 
     /// <summary>
+    ///  Constrains <paramref name="bounds"/> to the region that auxiliary windows owned by
+    ///  <paramref name="owner"/> may occupy on the screen that displays <paramref name="anchor"/>.
+    /// </summary>
+    /// <remarks>
+    ///  <para>
+    ///   NT: a drop-down stays on the screen of the item or the point it opens from, also when most of the drop-down
+    ///   would be on the next screen (dotnet/winforms#11289). Native menus do the same.
+    ///  </para>
+    /// </remarks>
+    internal static Rectangle NTConstrainToScreenOf(Rectangle anchor, Rectangle bounds, Control? owner)
+    {
+        return ConstrainToBounds(GetAvailableScreenBounds(anchor, owner), bounds);
+    }
+
+    /// <summary>
     ///  Gets the region on the screen that displays <paramref name="bounds"/> which auxiliary
     ///  windows, such as drop-downs, may occupy.
     /// </summary>

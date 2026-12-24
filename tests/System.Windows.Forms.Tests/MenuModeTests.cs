@@ -1,4 +1,5 @@
 // Copyright (c) Ice Tea Group LLC. Licensed under the MIT license.
+using System.Windows.Forms.Platform;
 
 namespace System.Windows.Forms.Tests;
 
@@ -95,5 +96,108 @@ public class MenuModeTests : HeadlessTest
         Assert.False(menu.UpScrollButton.Enabled);
         Assert.Equal(display.Top, first.Bounds.Top);
         menu.Close();
+    }
+
+    /// <summary>
+    ///  A menu stays on the screen it is opened on (dotnet/winforms#11289): with most of it beyond the right side, it
+    ///  opened on the next screen.
+    /// </summary>
+    [Theory]
+    [InlineData(1000)]
+    [InlineData(1150)]
+    [InlineData(1200)]
+    [InlineData(1270)]
+    public void ContextMenu_NearTheNextScreen_StaysOnItsScreen(int x)
+    {
+        WithTwoScreens(form =>
+        {
+            using ContextMenuStrip menu = CreateMenuWithSubmenu();
+            ToolStripMenuItem first = (ToolStripMenuItem)menu.Items[0];
+            Action[] show =
+            [
+                () => menu.Show(form, new Point(x, 100)),
+                () => menu.Show(new Point(x, 100)),
+                () => menu.Show(x, 100),
+                () => menu.Show(form, new Point(x, 100), ToolStripDropDownDirection.BelowRight),
+                () => menu.Show(new Point(x, 100), ToolStripDropDownDirection.BelowRight),
+            ];
+            foreach (Action action in show)
+            {
+                action();
+                DoEvents();
+                Assert.True(menu.Bounds.Right <= 1280, $"menu {menu.Bounds}");
+                Assert.True(menu.Bounds.Left >= x - menu.Width, $"menu {menu.Bounds}");
+                first.ShowDropDown();
+                DoEvents();
+                Rectangle submenu = first.DropDown.Bounds;
+                Assert.True(submenu.Right <= 1280, $"submenu {submenu} of {menu.Bounds}");
+                Assert.True(Rectangle.Intersect(submenu, menu.Bounds).Width <= 8, $"submenu {submenu} covers {menu.Bounds}");
+                menu.Close();
+                DoEvents();
+            }
+        });
+    }
+
+    /// <summary>
+    ///  The other sides: a menu to the left of a point at the right side of the screen, a menu at the left side of the
+    ///  second screen, and a menu of a control that ends where the next screen begins.
+    /// </summary>
+    [Fact]
+    public void ContextMenu_AtTheSidesOfTheScreens_StaysWithItsPoint()
+    {
+        WithTwoScreens(form =>
+        {
+            using ContextMenuStrip menu = CreateMenuWithSubmenu();
+            Button button = new() { Bounds = new Rectangle(1180, 0, 100, 23) };
+            form.Controls.Add(button);
+
+            menu.Show(new Point(1280, 100), ToolStripDropDownDirection.BelowLeft);
+            Assert.Equal(1280, menu.Right);
+            menu.Close();
+            menu.Show(button, new Point(100, 23), ToolStripDropDownDirection.BelowLeft);
+            Assert.Equal(1280, menu.Right);
+            menu.Close();
+            menu.Show(new Point(1280, 100));
+            Assert.Equal(1280, menu.Left);
+            menu.Close();
+
+            // The form is on the second screen; the point of the menu is a little outside of it.
+            form.Bounds = new Rectangle(1300, 0, 600, 700);
+            menu.Show(form, new Point(-40, 100));
+            Assert.Equal(1280, menu.Left);
+            menu.Close();
+        });
+    }
+
+    private static ContextMenuStrip CreateMenuWithSubmenu()
+    {
+        ContextMenuStrip menu = new();
+        for (int i = 0; i < 5; i++)
+        {
+            menu.Items.Add($"Item number {i}");
+        }
+
+        ((ToolStripMenuItem)menu.Items[0]).DropDownItems.Add("An item of the submenu");
+        return menu;
+    }
+
+    private void WithTwoScreens(Action<Form> test)
+    {
+        var screens = Platform.Screens;
+        try
+        {
+            Platform.Screens =
+            [
+                new PlatformScreen("LEFT", new Rectangle(0, 0, 1280, 800), new Rectangle(0, 0, 1280, 760), true),
+                new PlatformScreen("RIGHT", new Rectangle(1280, 0, 1280, 800), new Rectangle(1280, 0, 1280, 760), false),
+            ];
+            using Form form = new() { StartPosition = FormStartPosition.Manual, FormBorderStyle = FormBorderStyle.None, Bounds = new Rectangle(0, 0, 1280, 760) };
+            form.Show();
+            test(form);
+        }
+        finally
+        {
+            Platform.Screens = screens;
+        }
     }
 }

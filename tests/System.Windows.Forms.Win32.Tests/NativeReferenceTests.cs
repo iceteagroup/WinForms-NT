@@ -134,7 +134,7 @@ public unsafe class NativeReferenceTests
         public byte Underlined;
         public byte StruckOut;
         public byte PitchAndFamily;
-        public byte CharSet;
+        public byte FontCharSet;
     }
 
     internal static void RunOnSta(Action<Win32Platform> test)

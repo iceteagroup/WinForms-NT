@@ -59,6 +59,7 @@ public class Timer : Component
     [SRCategory(nameof(SR.CatBehavior))]
     [DefaultValue(false)]
     [SRDescription(nameof(SR.TimerEnabledDescr))]
+    [Design.DesignerActionList]
     public virtual bool Enabled
     {
         get => _enabled;
@@ -95,6 +96,7 @@ public class Timer : Component
     [SRCategory(nameof(SR.CatBehavior))]
     [DefaultValue(100)]
     [SRDescription(nameof(SR.TimerIntervalDescr))]
+    [Design.DesignerActionList]
     public int Interval
     {
         get => _interval;

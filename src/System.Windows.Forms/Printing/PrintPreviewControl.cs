@@ -149,6 +149,7 @@ public partial class PrintPreviewControl : Control
     [SRCategory(nameof(SR.CatBehavior))]
     [DefaultValue(null)]
     [SRDescription(nameof(SR.PrintPreviewDocumentDescr))]
+    [Design.DesignerActionList]
     public PrintDocument? Document
     {
         get => _document;

@@ -130,6 +130,7 @@ namespace System.Windows.Forms
         /// </remarks>
         [Category("Data"), DefaultValue(null), AttributeProvider(typeof(IListSource))]
         [Description("The data source resolved to an IList.")]
+        [Design.DesignerActionList]
         public object DataSource
         {
             get => dataSource;

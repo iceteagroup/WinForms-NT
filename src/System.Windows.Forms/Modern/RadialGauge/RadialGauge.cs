@@ -100,6 +100,7 @@ public partial class RadialGauge : Control
     /// </remarks>
     [DefaultValue(0d), Bindable(true)]
     [Category("Data"), Description("The finite absolute value.")]
+    [Design.DesignerActionList]
     public double Value
     {
         get => value;
@@ -123,6 +124,7 @@ public partial class RadialGauge : Control
     /// </summary>
     [DefaultValue(0d)]
     [Category("Data"), Description("The finite lower range bound.")]
+    [Design.DesignerActionList]
     public double Minimum
     {
         get => minimum;
@@ -141,6 +143,7 @@ public partial class RadialGauge : Control
     /// </summary>
     [DefaultValue(100d)]
     [Category("Data"), Description("The finite upper range bound.")]
+    [Design.DesignerActionList]
     public double Maximum
     {
         get => maximum;

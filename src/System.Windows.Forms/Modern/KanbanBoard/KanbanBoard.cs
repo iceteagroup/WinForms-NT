@@ -162,6 +162,7 @@ public partial class KanbanBoard : Control
     /// Replacing the source disposes all custom templates and resets session-local ordering.
     /// </remarks>
     [DefaultValue(null), AttributeProvider(typeof(IListSource)), Category("Data"), Description("List supplying card records.")]
+    [Design.DesignerActionList]
     public object DataSource
     {
         get => dataSource;

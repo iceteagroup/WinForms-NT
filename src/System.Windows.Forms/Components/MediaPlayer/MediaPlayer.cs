@@ -226,6 +226,7 @@ public partial class MediaPlayer : Component
     ///  <see langword="null"/> or an empty string closes it.
     /// </summary>
     [Category("Behavior"), DefaultValue(null), Description("The file path or URI of the media.")]
+    [Design.DesignerActionList]
     public string? Source
     {
         get => _source;

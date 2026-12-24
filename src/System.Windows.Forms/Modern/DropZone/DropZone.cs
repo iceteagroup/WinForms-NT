@@ -286,6 +286,7 @@ namespace System.Windows.Forms
         /// Null uses the built-in text for the current UI culture. An empty string suppresses the text.
         /// </remarks>
         [DefaultValue(null), Localizable(true), Category("Appearance"), Description("Overrides HintText. Null uses the built-in localized text; an empty string suppresses the text.")]
+        [Design.DesignerActionList]
         public string HintText
         {
             get => hintText;

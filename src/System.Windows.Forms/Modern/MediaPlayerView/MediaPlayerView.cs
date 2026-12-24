@@ -112,6 +112,7 @@ public partial class MediaPlayerView : Control
 
     /// <summary>Gets or sets the media of <see cref="Player"/> (see <see cref="MediaPlayer.Source"/>).</summary>
     [Category("Behavior"), DefaultValue(null), Description("The file path or URI of the media.")]
+    [Design.DesignerActionList]
     public string? Source
     {
         get => _player.Source;

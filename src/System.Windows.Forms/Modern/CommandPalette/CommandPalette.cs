@@ -130,6 +130,7 @@ namespace System.Windows.Forms
         /// </summary>
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Content), MergableProperty(false)]
         [Category("Data"), Description("Registered searchable commands.")]
+        [Design.DesignerActionList]
         public CommandCollection Commands => commands;
 
         /// <summary>

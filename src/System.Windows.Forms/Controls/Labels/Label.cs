@@ -293,6 +293,7 @@ public partial class Label : Control, IAutomationLiveRegion
     [Localizable(true)]
     [SRDescription(nameof(SR.ButtonImageDescr))]
     [SRCategory(nameof(SR.CatAppearance))]
+    [Design.DesignerActionList]
     public Image? Image
     {
         get
@@ -648,6 +649,7 @@ public partial class Label : Control, IAutomationLiveRegion
     /// </summary>
     [Editor($"System.ComponentModel.Design.MultilineStringEditor, {Assemblies.SystemDesign}", typeof(UITypeEditor)), SettingsBindable(true)]
     [AllowNull]
+    [Design.DesignerActionList]
     public override string Text
     {
         get => base.Text;

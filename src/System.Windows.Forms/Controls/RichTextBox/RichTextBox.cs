@@ -789,6 +789,7 @@ public partial class RichTextBox : TextBoxBase
     [Localizable(true)]
     [RefreshProperties(RefreshProperties.All)]
     [AllowNull]
+    [Design.DesignerActionList]
     public override string Text
     {
         get => base.Text;

@@ -183,6 +183,7 @@ public partial class GanttView : Control
     /// </summary>
     [Category("Data"), Description("Gets the owned tasks. Assigning DataSource replaces these with bound projections.")]
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Content)]
+    [Design.DesignerActionList]
     public GanttTaskCollection Tasks { get; }
 
     /// <summary>

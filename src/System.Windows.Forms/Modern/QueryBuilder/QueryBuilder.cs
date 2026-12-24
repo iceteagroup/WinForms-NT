@@ -127,6 +127,7 @@ namespace System.Windows.Forms
         /// Root raises RuleRemoved for old rules and RuleAdded for new rules before QueryChanged.
         /// </remarks>
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Content), Category("Data"), Description("The live, validated root query group.")]
+        [Design.DesignerActionList]
         public QueryGroup Root
         {
             get => root;

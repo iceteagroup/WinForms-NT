@@ -136,6 +136,7 @@ namespace System.Windows.Forms
         /// </summary>
         [Category("Data"), Description("The ordered approval steps."), MergableProperty(false)]
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Content)]
+        [Design.DesignerActionList]
         public ApprovalStepCollection Steps { get; }
 
         /// <summary>

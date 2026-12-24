@@ -76,6 +76,7 @@ public partial class ChipLabel : Control
     /// Gets or sets the plain text caption. Null becomes an empty string.
     /// </summary>
     [DefaultValue(""), Bindable(true), Localizable(true), Category("Appearance"), Description("The plain text caption.")]
+    [Design.DesignerActionList]
     public override string Text { get => base.Text; set => base.Text = value ?? ""; }
 
     /// <summary>

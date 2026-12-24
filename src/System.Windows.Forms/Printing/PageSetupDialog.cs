@@ -67,6 +67,7 @@ public sealed class PageSetupDialog : CommonDialog
     [SRCategory(nameof(SR.CatData))]
     [DefaultValue(null)]
     [SRDescription(nameof(SR.PDdocumentDescr))]
+    [Design.DesignerActionList]
     public PrintDocument? Document
     {
         get => _printDocument;

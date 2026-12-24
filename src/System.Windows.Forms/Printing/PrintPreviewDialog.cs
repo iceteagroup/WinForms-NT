@@ -685,6 +685,7 @@ public partial class PrintPreviewDialog : Form
     [SRCategory(nameof(SR.CatBehavior))]
     [DefaultValue(null)]
     [SRDescription(nameof(SR.PrintPreviewDocumentDescr))]
+    [Design.DesignerActionList]
     public PrintDocument? Document
     {
         get => _previewControl.Document;

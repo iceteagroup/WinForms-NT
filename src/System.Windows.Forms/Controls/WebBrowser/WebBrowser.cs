@@ -307,6 +307,7 @@ public partial class WebBrowser : WebBrowserBase
     [SRCategory(nameof(SR.CatBehavior))]
     [TypeConverter(typeof(WebBrowserUriTypeConverter))]
     [DefaultValue(null)]
+    [Design.DesignerActionList]
     public Uri? Url
     {
         get => NTSite.View?.Source;

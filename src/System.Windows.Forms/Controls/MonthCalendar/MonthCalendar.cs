@@ -661,6 +661,7 @@ public partial class MonthCalendar : Control
     [SRCategory(nameof(SR.CatBehavior))]
     [SRDescription(nameof(SR.MonthCalendarSelectionRangeDescr))]
     [Bindable(true)]
+    [Design.DesignerActionList]
     public SelectionRange SelectionRange
     {
         get => new(SelectionStart, SelectionEnd);

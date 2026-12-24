@@ -240,6 +240,7 @@ public partial class ProgressBar : Control
     [SRCategory(nameof(SR.CatBehavior))]
     [RefreshProperties(RefreshProperties.Repaint)]
     [SRDescription(nameof(SR.ProgressBarMaximumDescr))]
+    [Design.DesignerActionList]
     public int Maximum
     {
         get => _maximum;
@@ -278,6 +279,7 @@ public partial class ProgressBar : Control
     [SRCategory(nameof(SR.CatBehavior))]
     [RefreshProperties(RefreshProperties.Repaint)]
     [SRDescription(nameof(SR.ProgressBarMinimumDescr))]
+    [Design.DesignerActionList]
     public int Minimum
     {
         get => _minimum;
@@ -438,6 +440,7 @@ public partial class ProgressBar : Control
     [SRCategory(nameof(SR.CatBehavior))]
     [Bindable(true)]
     [SRDescription(nameof(SR.ProgressBarValueDescr))]
+    [Design.DesignerActionList]
     public int Value
     {
         get => _value;

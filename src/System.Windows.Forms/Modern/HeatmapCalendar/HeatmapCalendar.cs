@@ -120,6 +120,7 @@ public partial class HeatmapCalendar : Control
     /// </remarks>
     [DefaultValue(null), Category("Data"), AttributeProvider(typeof(IListSource))]
     [Description("Source of daily records; duplicate dates are summed.")]
+    [Design.DesignerActionList]
     public object DataSource
     {
         get => dataSource;

@@ -194,6 +194,7 @@ public partial class BindingSource : Component,
     [Editor($"System.Windows.Forms.Design.DataMemberListEditor, {Assemblies.SystemDesign}", typeof(UITypeEditor))]
     [SRDescription(nameof(SR.BindingSourceDataMemberDescr))]
     [AllowNull]
+    [Design.DesignerActionList]
     public string DataMember
     {
         get => _dataMember;
@@ -215,6 +216,7 @@ public partial class BindingSource : Component,
     [RefreshProperties(RefreshProperties.Repaint)]
     [AttributeProvider(typeof(IListSource))]
     [SRDescription(nameof(SR.BindingSourceDataSourceDescr))]
+    [Design.DesignerActionList]
     public object? DataSource
     {
         get => _dataSource;

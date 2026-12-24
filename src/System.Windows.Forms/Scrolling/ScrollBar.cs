@@ -225,6 +225,7 @@ public abstract partial class ScrollBar : Control
     [DefaultValue(100)]
     [SRDescription(nameof(SR.ScrollBarMaximumDescr))]
     [RefreshProperties(RefreshProperties.Repaint)]
+    [Design.DesignerActionList]
     public int Maximum
     {
         get => _maximum;
@@ -255,6 +256,7 @@ public abstract partial class ScrollBar : Control
     [DefaultValue(0)]
     [SRDescription(nameof(SR.ScrollBarMinimumDescr))]
     [RefreshProperties(RefreshProperties.Repaint)]
+    [Design.DesignerActionList]
     public int Minimum
     {
         get => _minimum;
@@ -340,6 +342,7 @@ public abstract partial class ScrollBar : Control
     [DefaultValue(0)]
     [Bindable(true)]
     [SRDescription(nameof(SR.ScrollBarValueDescr))]
+    [Design.DesignerActionList]
     public int Value
     {
         get => _value;

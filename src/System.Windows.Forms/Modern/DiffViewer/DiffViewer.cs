@@ -181,6 +181,7 @@ namespace System.Windows.Forms
         /// </summary>
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Content)]
         [Category("Data"), Description("Ordered fields; empty discovers fields automatically.")]
+        [Design.DesignerActionList]
         public DiffFieldCollection Fields { get; } = new DiffFieldCollection();
 
         /// <summary>

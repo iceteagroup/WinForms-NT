@@ -167,6 +167,7 @@ namespace System.Windows.Forms
         /// <summary>Gets or sets the Markdown text.</summary>
         [Category("Appearance"), DefaultValue(""), Description("The Markdown text.")]
         [Editor($"System.ComponentModel.Design.MultilineStringEditor, {Assemblies.SystemDesign}", typeof(System.Drawing.Design.UITypeEditor))]
+        [Design.DesignerActionList]
         public override string Text
         {
             get => _text ?? string.Empty;
@@ -283,6 +284,7 @@ namespace System.Windows.Forms
         /// <summary>Gets or sets the HTML: a page or a part of one.</summary>
         [Category("Appearance"), DefaultValue(""), Description("The HTML: a page or a part of one.")]
         [Editor($"System.ComponentModel.Design.MultilineStringEditor, {Assemblies.SystemDesign}", typeof(System.Drawing.Design.UITypeEditor))]
+        [Design.DesignerActionList]
         public string Html
         {
             get => _html;

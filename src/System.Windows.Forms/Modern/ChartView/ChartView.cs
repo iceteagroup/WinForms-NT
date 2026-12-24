@@ -257,6 +257,7 @@ public partial class ChartView : Control
     /// Gets the observable Series configuration.
     /// </summary>
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Content), Category("Data"), Description("Gets the observable Series configuration.")]
+    [Design.DesignerActionList]
     public SeriesCollection Series { get; } = new SeriesCollection();
 
     /// <summary>

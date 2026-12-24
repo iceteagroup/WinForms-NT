@@ -171,6 +171,7 @@ public partial class RadioButton : ButtonBase
     [DefaultValue(false)]
     [SRCategory(nameof(SR.CatAppearance))]
     [SRDescription(nameof(SR.RadioButtonCheckedDescr))]
+    [Design.DesignerActionList]
     public bool Checked
     {
         get => _isChecked;

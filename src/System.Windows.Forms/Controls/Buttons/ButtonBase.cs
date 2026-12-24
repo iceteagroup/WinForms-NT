@@ -367,6 +367,7 @@ public abstract partial class ButtonBase : Control, ICommandBindingTargetProvide
     [SRDescription(nameof(SR.ButtonImageDescr))]
     [Localizable(true)]
     [SRCategory(nameof(SR.CatAppearance))]
+    [Design.DesignerActionList]
     public Image? Image
     {
         get
@@ -673,6 +674,7 @@ public abstract partial class ButtonBase : Control, ICommandBindingTargetProvide
         typeof(UITypeEditor)),
         SettingsBindable(true)]
     [AllowNull]
+    [Design.DesignerActionList]
     public override string Text
     {
         get => base.Text;

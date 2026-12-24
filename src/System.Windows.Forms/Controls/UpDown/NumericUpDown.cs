@@ -167,6 +167,7 @@ public partial class NumericUpDown : UpDownBase, ISupportInitialize
     [SRCategory(nameof(SR.CatData))]
     [RefreshProperties(RefreshProperties.All)]
     [SRDescription(nameof(SR.NumericUpDownMaximumDescr))]
+    [Design.DesignerActionList]
     public decimal Maximum
     {
         get
@@ -194,6 +195,7 @@ public partial class NumericUpDown : UpDownBase, ISupportInitialize
     [SRCategory(nameof(SR.CatData))]
     [RefreshProperties(RefreshProperties.All)]
     [SRDescription(nameof(SR.NumericUpDownMinimumDescr))]
+    [Design.DesignerActionList]
     public decimal Minimum
     {
         get
@@ -302,6 +304,7 @@ public partial class NumericUpDown : UpDownBase, ISupportInitialize
     [SRCategory(nameof(SR.CatAppearance))]
     [Bindable(true)]
     [SRDescription(nameof(SR.NumericUpDownValueDescr))]
+    [Design.DesignerActionList]
     public decimal Value
     {
         get

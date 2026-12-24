@@ -325,6 +325,7 @@ public partial class SchedulerView : Control
     /// </summary>
     [Category("Behavior"), Description("Owned appointments. Item edits refresh the client automatically.")]
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Content)]
+    [Design.DesignerActionList]
     public AppointmentCollection Appointments => appointments;
 
     /// <summary>

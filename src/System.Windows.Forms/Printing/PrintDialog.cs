@@ -63,6 +63,7 @@ public sealed class PrintDialog : CommonDialog
     [SRCategory(nameof(SR.CatData))]
     [DefaultValue(null)]
     [SRDescription(nameof(SR.PDdocumentDescr))]
+    [Design.DesignerActionList]
     public PrintDocument? Document
     {
         get => _printDocument;

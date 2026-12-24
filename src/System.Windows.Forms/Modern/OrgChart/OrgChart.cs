@@ -148,6 +148,7 @@ public partial class OrgChart : Control
     /// </summary>
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Content)]
     [Category("Data"), Description("The owned hierarchy nodes in display order.")]
+    [Design.DesignerActionList]
     public OrgNodeCollection Nodes { get; }
 
     /// <summary>

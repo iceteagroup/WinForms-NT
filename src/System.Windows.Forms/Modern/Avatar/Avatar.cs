@@ -51,12 +51,14 @@ public partial class Avatar : Control
     /// Gets or sets the name used to derive up to two initials.
     /// </summary>
     [DefaultValue(""), Bindable(true), Localizable(true), Category("Appearance"), Description("The name used to generate initials.")]
+    [Design.DesignerActionList]
     public override string Text { get => base.Text; set { value ??= ""; model.Text = value; base.Text = value; } }
 
     /// <summary>
     /// Gets or sets the portrait image. The caller retains ownership.
     /// </summary>
     [DefaultValue(null), Bindable(true), Localizable(true), Category("Appearance"), Description("The portrait image; the caller retains ownership.")]
+    [Design.DesignerActionList]
     public Image Image { get => model.Image; set => model.Image = value; }
 
     /// <summary>

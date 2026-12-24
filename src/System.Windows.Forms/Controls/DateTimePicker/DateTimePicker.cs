@@ -445,6 +445,7 @@ public partial class DateTimePicker : Control
     [SRCategory(nameof(SR.CatAppearance))]
     [RefreshProperties(RefreshProperties.Repaint)]
     [SRDescription(nameof(SR.DateTimePickerFormatDescr))]
+    [Design.DesignerActionList]
     public DateTimePickerFormat Format
     {
         get => _format;
@@ -782,6 +783,7 @@ public partial class DateTimePicker : Control
     [Bindable(true)]
     [RefreshProperties(RefreshProperties.All)]
     [SRDescription(nameof(SR.DateTimePickerValueDescr))]
+    [Design.DesignerActionList]
     public DateTime Value
     {
         get

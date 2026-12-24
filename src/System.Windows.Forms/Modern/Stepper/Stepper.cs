@@ -133,6 +133,7 @@ namespace System.Windows.Forms
         /// </summary>
         [Category("Data"), Description("The ordered collection of steps."), MergableProperty(false)]
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Content)]
+        [Design.DesignerActionList]
         public StepCollection Steps { get; }
 
         /// <summary>

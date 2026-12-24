@@ -56,6 +56,7 @@ public partial class DomainUpDown : UpDownBase
     [SRDescription(nameof(SR.DomainUpDownItemsDescr))]
     [Localizable(true)]
     [Editor($"System.Windows.Forms.Design.StringCollectionEditor, {Assemblies.SystemDesign}", typeof(UITypeEditor))]
+    [Design.DesignerActionList]
     public DomainUpDownItemCollection Items => _domainItems ??= new DomainUpDownItemCollection(this);
 
     [Browsable(true)]

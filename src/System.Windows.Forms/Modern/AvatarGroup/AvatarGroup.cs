@@ -92,6 +92,7 @@ public partial class AvatarGroup : Control
     /// </summary>
     [Category("Data"), Description("The ordered collection of avatar items.")]
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Content)]
+    [Design.DesignerActionList]
     public AvatarItemCollection Items { get; }
 
     /// <summary>

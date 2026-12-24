@@ -236,6 +236,7 @@ public partial class GroupBox : Control
 
     [Localizable(true)]
     [AllowNull]
+    [Design.DesignerActionList]
     public override string Text
     {
         get => base.Text;

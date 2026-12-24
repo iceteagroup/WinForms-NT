@@ -156,6 +156,7 @@ public sealed partial class NotifyIcon : Component, IPlatformNotifyIconSink
     [Localizable(true)]
     [DefaultValue(null)]
     [SRDescription(nameof(SR.NotifyIconIconDescr))]
+    [Design.DesignerActionList]
     public Icon? Icon
     {
         get => _icon;
@@ -175,6 +176,7 @@ public sealed partial class NotifyIcon : Component, IPlatformNotifyIconSink
     [AllowNull]
     [SRDescription(nameof(SR.NotifyIconTextDescr))]
     [Editor($"System.ComponentModel.Design.MultilineStringEditor, {Assemblies.SystemDesign}", typeof(Drawing.Design.UITypeEditor))]
+    [Design.DesignerActionList]
     public string Text
     {
         get => _text;

@@ -101,6 +101,7 @@ public partial class KpiPanel : Control
     /// </summary>
     [Category("Appearance"), DefaultValue(""), Localizable(true), Bindable(true)]
     [Description("Plain-text metric title.")]
+    [Design.DesignerActionList]
     public string Title { get => title; set => SetText(ref title, value); }
 
     /// <summary>
@@ -115,6 +116,7 @@ public partial class KpiPanel : Control
     /// </example>
     [Category("Appearance"), DefaultValue(""), Localizable(true), Bindable(true)]
     [Description("Already formatted metric text. Changing it raises ValueChanged.")]
+    [Design.DesignerActionList]
     public string Value
     {
         get => value;

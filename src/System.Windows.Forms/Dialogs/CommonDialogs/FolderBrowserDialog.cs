@@ -124,6 +124,7 @@ public sealed class FolderBrowserDialog : CommonDialog
     [SRCategory(nameof(SR.CatFolderBrowsing))]
     [SRDescription(nameof(SR.FolderBrowserDialogSelectedPath))]
     [AllowNull]
+    [Design.DesignerActionList]
     public string SelectedPath
     {
         get => _selectedPaths.Length > 0 ? _selectedPaths[0] : string.Empty;

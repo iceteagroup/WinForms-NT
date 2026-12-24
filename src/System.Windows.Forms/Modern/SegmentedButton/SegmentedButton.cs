@@ -109,6 +109,7 @@ public partial class SegmentedButton : Control
     /// Gets the owned, ordered options. Property edits automatically update the widget.
     /// </summary>
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Content), Category("Data"), Description("Ordered selectable options.")]
+    [Design.DesignerActionList]
     public SegmentCollection Items { get; }
 
     /// <summary>

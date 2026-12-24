@@ -242,6 +242,7 @@ public partial class MapView : Control
     /// Gets the owned marker collection. Item and collection edits automatically refresh the map.
     /// </summary>
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Content), Category("Data"), Description("The owned observable marker collection.")]
+    [Design.DesignerActionList]
     public MapMarkerCollection Markers { get; }
 
     /// <summary>

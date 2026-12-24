@@ -159,6 +159,7 @@ public partial class CheckBox : ButtonBase
     [SRCategory(nameof(SR.CatAppearance))]
     [RefreshProperties(RefreshProperties.All)]
     [SRDescription(nameof(SR.CheckBoxCheckedDescr))]
+    [Design.DesignerActionList]
     public bool Checked
     {
         get => _checkState != CheckState.Unchecked;

@@ -95,6 +95,7 @@ public partial class Sparkline : Control
     [Description("Finite samples in chronological order. Only the newest MaxPoints samples are retained.")]
     [Bindable(true)]
     [MergableProperty(false)]
+    [Design.DesignerActionList]
     public double[] Values
     {
         get => (double[])values.Clone();

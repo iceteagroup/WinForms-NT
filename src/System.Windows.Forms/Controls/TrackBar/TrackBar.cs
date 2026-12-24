@@ -243,6 +243,7 @@ public partial class TrackBar : Control, ISupportInitialize
     [DefaultValue(10)]
     [RefreshProperties(RefreshProperties.All)]
     [SRDescription(nameof(SR.TrackBarMaximumDescr))]
+    [Design.DesignerActionList]
     public int Maximum
     {
         get => _maximum;
@@ -269,6 +270,7 @@ public partial class TrackBar : Control, ISupportInitialize
     [DefaultValue(0)]
     [RefreshProperties(RefreshProperties.All)]
     [SRDescription(nameof(SR.TrackBarMinimumDescr))]
+    [Design.DesignerActionList]
     public int Minimum
     {
         get => _minimum;
@@ -533,6 +535,7 @@ public partial class TrackBar : Control, ISupportInitialize
     [DefaultValue(0)]
     [Bindable(true)]
     [SRDescription(nameof(SR.TrackBarValueDescr))]
+    [Design.DesignerActionList]
     public int Value
     {
         get

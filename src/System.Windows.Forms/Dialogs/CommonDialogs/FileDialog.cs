@@ -186,6 +186,7 @@ public abstract partial class FileDialog : CommonDialog
     [DefaultValue("")]
     [SRDescription(nameof(SR.FDfileNameDescr))]
     [AllowNull]
+    [Design.DesignerActionList]
     public string FileName
     {
         get => _fileNames is { } names && names.Length > 0 ? names[0] : string.Empty;
@@ -213,6 +214,7 @@ public abstract partial class FileDialog : CommonDialog
     [Localizable(true)]
     [SRDescription(nameof(SR.FDfilterDescr))]
     [AllowNull]
+    [Design.DesignerActionList]
     public string Filter
     {
         get => _filter ?? string.Empty;

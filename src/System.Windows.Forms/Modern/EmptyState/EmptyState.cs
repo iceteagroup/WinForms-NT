@@ -94,6 +94,7 @@ public partial class EmptyState : Control
     /// UI culture when rendered. The getter returns the configured override, not the resolved translation.
     /// </remarks>
     [DefaultValue(null), Localizable(true), Bindable(true), Category("Appearance"), Description("Heading; null uses the localized default for Kind.")]
+    [Design.DesignerActionList]
     public string Title { get => title; set { if (title == value) return; title = value; StateChanged(); } }
 
     /// <summary>
@@ -104,6 +105,7 @@ public partial class EmptyState : Control
     /// UI culture when rendered. The getter returns the configured override, not the resolved translation.
     /// </remarks>
     [DefaultValue(null), Localizable(true), Bindable(true), Category("Appearance"), Description("Explanation; null uses the localized default for Kind.")]
+    [Design.DesignerActionList]
     public string Description { get => description; set { if (description == value) return; description = value; StateChanged(); } }
 
     /// <summary>

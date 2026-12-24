@@ -238,6 +238,7 @@ public class BindingNavigator : ToolStrip, ISupportInitialize
     [SRCategory(nameof(SR.CatData))]
     [SRDescription(nameof(SR.BindingNavigatorBindingSourcePropDescr))]
     [TypeConverter(typeof(ReferenceConverter))]
+    [Design.DesignerActionList]
     public BindingSource? BindingSource
     {
         get

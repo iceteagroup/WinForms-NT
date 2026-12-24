@@ -99,6 +99,7 @@ namespace System.Windows.Forms
         /// </summary>
         [Category("Appearance"), DefaultValue(""), Localizable(true)]
         [Description("The plain-text card title.")]
+        [Design.DesignerActionList]
         public string Title { get => title; set => SetText(ref title, value); }
 
         /// <summary>
@@ -106,6 +107,7 @@ namespace System.Windows.Forms
         /// </summary>
         [Category("Appearance"), DefaultValue(""), Localizable(true)]
         [Description("The plain-text card description.")]
+        [Design.DesignerActionList]
         public string Description { get => description; set => SetText(ref description, value); }
 
         /// <summary>

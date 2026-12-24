@@ -148,6 +148,7 @@ public class FontDialog : CommonDialog
     /// </summary>
     [SRCategory(nameof(SR.CatData))]
     [SRDescription(nameof(SR.FnDfontDescr))]
+    [Design.DesignerActionList]
     public Font Font
     {
         get

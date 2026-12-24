@@ -135,6 +135,7 @@ namespace System.Windows.Forms
         [Category("Data"), MergableProperty(false)]
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Content)]
         [Description("Ordered activities. Edit the source list instead while DataSource is assigned.")]
+        [Design.DesignerActionList]
         public TimelineItemCollection Items { get; }
 
         /// <summary>

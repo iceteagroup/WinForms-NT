@@ -108,6 +108,7 @@ public partial class MeterBar : Control
     [DefaultValue(0d)]
     [Bindable(true)]
     [RefreshProperties(RefreshProperties.Repaint)]
+    [Design.DesignerActionList]
     public double Value
     {
         get => value;
@@ -137,6 +138,7 @@ public partial class MeterBar : Control
     [Description("Positive capacity used to scale the fill. Does not change absolute threshold boundaries.")]
     [DefaultValue(100d)]
     [RefreshProperties(RefreshProperties.Repaint)]
+    [Design.DesignerActionList]
     public double Maximum
     {
         get => maximum;

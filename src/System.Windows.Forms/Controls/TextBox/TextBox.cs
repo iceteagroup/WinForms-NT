@@ -361,6 +361,7 @@ public partial class TextBox : TextBoxBase
     ///  Gets or sets the current text in the text box.
     /// </summary>
     [AllowNull]
+    [Design.DesignerActionList]
     public override string Text
     {
         get => base.Text;

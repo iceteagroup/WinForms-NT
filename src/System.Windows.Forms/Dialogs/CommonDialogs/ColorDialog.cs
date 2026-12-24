@@ -66,6 +66,7 @@ public class ColorDialog : CommonDialog
     /// </summary>
     [SRCategory(nameof(SR.CatData))]
     [SRDescription(nameof(SR.CDcolorDescr))]
+    [Design.DesignerActionList]
     public Color Color
     {
         get => _color;

@@ -660,6 +660,7 @@ public partial class DataRepeater : ContainerControl, ISupportInitialize
     [AttributeProvider(typeof(IListSource))]
     [RefreshProperties(RefreshProperties.Repaint)]
     [Category("Data"), Description("The data source the DataRepeater displays.")]
+    [Design.DesignerActionList]
     public object DataSource
     {
         get => _dataSource;

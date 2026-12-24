@@ -257,6 +257,75 @@ public class WindowsIntegrationTests
     }
 
     /// <summary>
+    ///  A form or dialog is in front of an owner that is always on top (dotnet/winforms#6190), also after its own
+    ///  TopMost property was set and reset.
+    /// </summary>
+    [WindowsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OwnedForm_OfATopMostOwner_IsAboveIt(bool modal)
+    {
+        RunOnSta(platform =>
+        {
+            NTPlatform.Reset(platform);
+            NTDispatcher.Reset();
+            NTDispatcher.EnsureUIThread();
+            try
+            {
+                using Form owner = new() { TopMost = true, StartPosition = FormStartPosition.Manual, Bounds = new Rectangle(100, 100, 400, 300) };
+                owner.Show();
+                using Form owned = new() { StartPosition = FormStartPosition.Manual, Bounds = new Rectangle(150, 150, 200, 150) };
+                List<bool> above = [];
+                owned.Shown += (_, _) =>
+                {
+                    above.Add(IsAbove(owned, owner));
+                    owned.TopMost = true;
+                    above.Add(IsAbove(owned, owner));
+                    owned.TopMost = false;
+                    above.Add(IsAbove(owned, owner));
+                    owned.Close();
+                };
+                if (modal)
+                {
+                    owned.ShowDialog(owner);
+                }
+                else
+                {
+                    owned.Show(owner);
+                    for (int i = 0; i < 100 && owned.Visible; i++)
+                    {
+                        NTDispatcher.RunOnce(TimeSpan.FromMilliseconds(10));
+                    }
+                }
+
+                Assert.Equal([true, true, true], above);
+                owner.Close();
+                NTDispatcher.RunOnce(TimeSpan.Zero);
+            }
+            finally
+            {
+                NTPlatform.Reset(null);
+                NTDispatcher.Reset();
+            }
+        });
+    }
+
+    private static bool IsAbove(Form first, Form second)
+    {
+        const uint GwHwndNext = 2;
+        nint other = second.GetNativeWindowHandle();
+        for (nint window = User32.GetWindow(first.GetNativeWindowHandle(), GwHwndNext); window != 0; window = User32.GetWindow(window, GwHwndNext))
+        {
+            if (window == other)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
     ///  The HWND of a sizable form is its visible frame, not its bounds: what Windows reports as the window
     ///  (DWMWA_EXTENDED_FRAME_BOUNDS, the rectangle of Snipping Tool, Alt+PrtScn, window sharing, Snap and thumbnails)
     ///  had the invisible resize margin of the chrome around it, captured as padding of whatever was behind the window.

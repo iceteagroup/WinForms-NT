@@ -4,6 +4,58 @@ namespace System.Windows.Forms.Tests;
 
 public class FormTests : HeadlessTest
 {
+    /// <summary>
+    ///  An MDI child gives the focus back to the control that had it, also in a split container or a user control
+    ///  (dotnet/winforms#2799): it went to the first control.
+    /// </summary>
+    [Fact]
+    public void MdiChild_ActivatedAgain_FocusesTheSameControlInAContainer()
+    {
+        using Form main = new() { IsMdiContainer = true, Size = new Size(900, 600) };
+        Form first = new() { MdiParent = main };
+        TextBox top = new();
+        SplitContainer split = new() { Top = 30, Size = new Size(300, 100) };
+        TextBox left = new();
+        Button right = new();
+        split.Panel1.Controls.Add(left);
+        split.Panel2.Controls.Add(right);
+        first.Controls.Add(top);
+        first.Controls.Add(split);
+        Form second = new() { MdiParent = main };
+        TextBox other = new();
+        second.Controls.Add(other);
+        main.Show();
+        first.Show();
+        second.Show();
+        DoEvents();
+
+        foreach (Control control in new Control[] { left, right, top })
+        {
+            first.Activate();
+            control.Focus();
+            Assert.True(control.Focused);
+
+            int enters = 0;
+            int leaves = 0;
+            EventHandler onEnter = (_, _) => enters++;
+            EventHandler onLeave = (_, _) => leaves++;
+            control.Enter += onEnter;
+            control.Leave += onLeave;
+            second.Activate();
+            DoEvents();
+            Assert.True(other.Focused);
+            Assert.Equal(1, leaves);
+            Assert.Same(control == top ? top : split, first.ActiveControl);
+
+            first.Activate();
+            DoEvents();
+            Assert.True(control.Focused, $"{first.ActiveControl} got the focus");
+            Assert.Equal((1, 1), (enters, leaves));
+            control.Enter -= onEnter;
+            control.Leave -= onLeave;
+        }
+    }
+
     [Fact]
     public void Show_CreatesPlatformWindow_AndPresents()
     {

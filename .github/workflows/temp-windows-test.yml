@@ -1,0 +1,41 @@
+name: Temporary Windows test
+on:
+  push:
+    branches: ['claude/project-thread-81spjb']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+      T: src\test\unit\System.Windows.Forms\System.Windows.Forms.Tests.csproj
+      B: artifacts\bin\System.Windows.Forms.Tests\Debug\net12.0-windows7.0\System.Windows.Forms.Tests.dll
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 3 }
+      - name: Build with the fix
+        shell: cmd
+        run: |
+          powershell -ExecutionPolicy ByPass -NoProfile -File eng\common\build.ps1 -restore -projects %CD%\%T% || exit /b 1
+          .dotnet\dotnet.exe build "src\test\unit\.NET Framework\UnsupportedTypes\UnsupportedTypes.csproj" || exit /b 1
+          call build.cmd -projects %CD%\%T%
+      - name: New tests, with the fix
+        shell: cmd
+        run: .dotnet\dotnet.exe %B% --progress off --filter-method *Form_MdiChild_ActivatedAgain*
+      - name: Existing tests, with the fix
+        if: always()
+        shell: cmd
+        run: .dotnet\dotnet.exe %B% --progress off --filter-not-trait Category=IgnoreForCI --filter-not-trait Category=failing --filter-class *FormTests *ContainerControlTests *SplitContainerTests *UserControlTests
+      - name: Build without the fix
+        if: always()
+        shell: cmd
+        run: |
+          git checkout HEAD~2 -- src/System.Windows.Forms
+          build.cmd -projects %CD%\%T%
+      - name: New tests, without the fix (expected to fail)
+        if: always()
+        continue-on-error: true
+        shell: cmd
+        run: .dotnet\dotnet.exe %B% --progress off --filter-method *Form_MdiChild_ActivatedAgain*

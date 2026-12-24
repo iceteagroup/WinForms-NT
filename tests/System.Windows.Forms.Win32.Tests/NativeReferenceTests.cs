@@ -103,6 +103,40 @@ public unsafe class NativeReferenceTests
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern int DrawTextW(nint hdc, string text, int length, ref NativeRect rect, uint format);
 
+    [DllImport("gdi32.dll", CharSet = CharSet.Unicode)]
+    private static extern bool GetTextMetricsW(nint hdc, out TextMetricW metrics);
+
+    [DllImport("gdi32.dll")]
+    private static extern uint GetFontData(nint hdc, uint table, uint offset, nint buffer, uint length);
+
+    [DllImport("gdi32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetTextFaceW(nint hdc, int count, System.Text.StringBuilder face);
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct TextMetricW
+    {
+        public int Height;
+        public int Ascent;
+        public int Descent;
+        public int InternalLeading;
+        public int ExternalLeading;
+        public int AveCharWidth;
+        public int MaxCharWidth;
+        public int Weight;
+        public int Overhang;
+        public int DigitizedAspectX;
+        public int DigitizedAspectY;
+        public char FirstChar;
+        public char LastChar;
+        public char DefaultChar;
+        public char BreakChar;
+        public byte Italic;
+        public byte Underlined;
+        public byte StruckOut;
+        public byte PitchAndFamily;
+        public byte CharSet;
+    }
+
     internal static void RunOnSta(Action<Win32Platform> test)
     {
         ExceptionDispatchInfo? failure = null;
@@ -232,6 +266,90 @@ public unsafe class NativeReferenceTests
         }
 
         return (ink, colored, right < 0 ? Rectangle.Empty : Rectangle.FromLTRB(left, top, right + 1, bottom + 1));
+    }
+
+    /// <summary>
+    ///  Where GDI puts a line of text: the text metrics (tmHeight, tmAscent, tmDescent) of common fonts from 8 to 96
+    ///  pixels per em and the first row that DrawText's DT_VCENTER gives the line in boxes of several heights, saved in
+    ///  native-font-metrics.csv. TextRenderer reproduces GDI's placement.
+    /// </summary>
+    [WindowsFact]
+    public void FontMetrics_OfGdi()
+    {
+        System.Text.StringBuilder report = new("face,actual,weight,vdmx,ppem,height,ascent,descent\n");
+        nint dc = CreateCompatibleDC(0);
+        try
+        {
+            foreach ((string face, int weight) in new[] { ("Segoe UI", 400), ("Segoe UI", 700), ("Segoe UI Semibold", 600), ("Segoe UI Light", 300), ("Arial", 400), ("Microsoft Sans Serif", 400), ("Tahoma", 400), ("Verdana", 400), ("Calibri", 400), ("Consolas", 400), ("Times New Roman", 400) })
+            {
+                for (int ppem = 8; ppem <= 96; ppem++)
+                {
+                    nint font = CreateFontW(-ppem, 0, 0, 0, weight, 0, 0, 0, 1, 0, 0, 5 /* CLEARTYPE_QUALITY */, 0, face);
+                    nint old = SelectObject(dc, font);
+                    Assert.True(GetTextMetricsW(dc, out TextMetricW tm));
+                    System.Text.StringBuilder actual = new(64);
+                    GetTextFaceW(dc, 64, actual);
+                    uint vdmx = GetFontData(dc, 0x584D4456 /* 'VDMX' */, 0, 0, 0);
+                    report.Append(System.Globalization.CultureInfo.InvariantCulture, $"{face},{actual},{weight},{(vdmx == uint.MaxValue ? 0 : vdmx)},{ppem},{tm.Height},{tm.Ascent},{tm.Descent}\n");
+                    Assert.Equal(tm.Height, tm.Ascent + tm.Descent);
+                    if (face == "Segoe UI" && weight == 400 && ppem == 12)
+                    {
+                        // The defaults of Windows Forms (AutoScaleDimensions 7 x 15).
+                        Assert.Equal((15, 12), (tm.Height, tm.Ascent));
+                    }
+
+                    SelectObject(dc, old);
+                    DeleteObject(font);
+                }
+            }
+
+            report.Append("\nvcenter: ppem,box,first ink row,last ink row of H (box top 40)\n");
+            foreach (int ppem in new[] { 12, 15, 16, 18, 24 })
+            {
+                for (int box = 10; box <= 44; box++)
+                {
+                    (int first, int last) = CenteredInk(dc, ppem, box);
+                    report.Append(System.Globalization.CultureInfo.InvariantCulture, $"{ppem},{box},{first - 40},{last - 40}\n");
+                }
+            }
+        }
+        finally
+        {
+            DeleteDC(dc);
+            File.WriteAllText(Path.Combine(ScreenshotDirectory, "native-font-metrics.csv"), report.ToString());
+        }
+    }
+
+    /// <summary>The first and last ink rows of an H in Segoe UI, centered by GDI in a box of a height whose top is row 40.</summary>
+    private static (int First, int Last) CenteredInk(nint dc, int ppem, int box)
+    {
+        const int Width = 60, Height = 130;
+        BitmapInfoHeader header = new() { Size = Marshal.SizeOf<BitmapInfoHeader>(), Width = Width, Height = -Height, Planes = 1, BitCount = 32 };
+        nint dib = CreateDIBSection(dc, ref header, 0, out nint bits, 0, 0);
+        nint font = CreateFontW(-ppem, 0, 0, 0, 400, 0, 0, 0, 1, 0, 0, 5 /* CLEARTYPE_QUALITY */, 0, "Segoe UI");
+        nint oldBitmap = SelectObject(dc, dib);
+        nint oldFont = SelectObject(dc, font);
+        try
+        {
+            int[] pixels = Enumerable.Repeat(0x00FFFFFF, Width * Height).ToArray();
+            Marshal.Copy(pixels, 0, bits, pixels.Length);
+            SetTextColor(dc, 0x000000);
+            SetBkColor(dc, 0xFFFFFF);
+            NativeRect rect = new() { Left = 4, Top = 40, Right = Width, Bottom = 40 + box };
+            DrawTextW(dc, "H", -1, ref rect, 0x0100 /* DT_NOCLIP */ | 0x0020 /* DT_SINGLELINE */ | 0x0004 /* DT_VCENTER */);
+            GdiFlush();
+            Marshal.Copy(bits, pixels, 0, pixels.Length);
+            int first = Array.FindIndex(pixels, p => (p & 0xFFFFFF) != 0xFFFFFF);
+            int last = Array.FindLastIndex(pixels, p => (p & 0xFFFFFF) != 0xFFFFFF);
+            return (first / Width, last / Width);
+        }
+        finally
+        {
+            SelectObject(dc, oldFont);
+            SelectObject(dc, oldBitmap);
+            DeleteObject(font);
+            DeleteObject(dib);
+        }
     }
 
     /// <summary>

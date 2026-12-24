@@ -197,6 +197,25 @@ public class FontTextSettingsTests : HeadlessTest
     }
 
     [Fact]
+    public void SubstitutedAndScaledFonts_KeepTheFamilyThatWasAskedFor()
+    {
+        FontConverter converter = new();
+        using Label label = new() { Font = new Font("Segoe UI", 12f, FontStyle.Bold) };
+        Assert.Equal("Segoe UI, 12pt, style=Bold", converter.ConvertToInvariantString(label.Font));
+        Assert.Equal("Segoe UI, 24pt, style=Bold", converter.ConvertToInvariantString(label.Font.WithSize(24f)));
+        Assert.Equal("Segoe UI, 9pt", converter.ConvertToInvariantString(Control.DefaultFont));
+
+        // The same font again is not another one.
+        Font font = label.Font;
+        using Label other = new() { Font = font };
+        Assert.Same(font, other.Font);
+
+        // Selawik itself is a family of its own.
+        using Label selawik = new() { Font = new Font("Selawik", 10f) };
+        Assert.Equal("Selawik, 10pt", converter.ConvertToInvariantString(selawik.Font));
+    }
+
+    [Fact]
     public void PropertyGrid_EditsTheSettings_AndLeavesTheOthersUnset()
     {
         using Form form = new() { ClientSize = new Size(400, 600) };

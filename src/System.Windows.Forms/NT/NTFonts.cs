@@ -24,18 +24,19 @@ internal static class NTFonts
     internal static FontFamily? UIFamily => s_segoeInstalled.Value ? new FontFamily("Segoe UI") : s_selawik.Value;
 
     /// <summary>The default font of controls: Segoe UI 9pt (or Selawik 9pt).</summary>
-    internal static Font CreateDefaultFont() => UIFamily is { } family ? new Font(family, 9f, FontStyle.Regular, GraphicsUnit.Point) : SystemFonts.MessageBoxFont!;
+    internal static Font CreateDefaultFont() => UIFamily is { } family ? new Font(family, 9f, FontStyle.Regular, GraphicsUnit.Point) { OriginalFontName = "Segoe UI" } : SystemFonts.MessageBoxFont!;
 
-    internal static Font CreateCaptionFont() => UIFamily is { } family ? new Font(family, 9f, FontStyle.Regular, GraphicsUnit.Point) : SystemFonts.CaptionFont!;
+    internal static Font CreateCaptionFont() => UIFamily is { } family ? new Font(family, 9f, FontStyle.Regular, GraphicsUnit.Point) { OriginalFontName = "Segoe UI" } : SystemFonts.CaptionFont!;
 
     /// <summary>
     ///  Returns a font that can be rendered: a request for Segoe UI (or one of its variants) when it is not installed
-    ///  becomes the same font in Selawik. Other fonts are returned unchanged.
+    ///  becomes the same font in Selawik, which keeps the name that was asked for (<see cref="Drawing.Font.OriginalFontName"/>,
+    ///  the family that the FontConverter writes). Other fonts are returned unchanged.
     /// </summary>
     [return: NotNullIfNotNull(nameof(font))]
     internal static Font? Substitute(Font? font)
     {
-        if (font is null || s_segoeInstalled.Value || s_selawik.Value is not { } selawik)
+        if (font is null || s_segoeInstalled.Value || s_selawik.Value is not { } selawik || ReferenceEquals(font.FontFamily, selawik))
         {
             return font;
         }
@@ -55,7 +56,9 @@ internal static class NTFonts
             style |= FontStyle.Bold;
         }
 
-        return new Font(selawik, font.Size, style, font.Unit, font.GdiCharSet, font.GdiVerticalFont).CopyTextSettings(font);
+        Font substitute = new Font(selawik, font.Size, style, font.Unit, font.GdiCharSet, font.GdiVerticalFont).CopyTextSettings(font);
+        substitute.OriginalFontName = requested;
+        return substitute;
     }
 
     /// <summary>Whether <see cref="Drawing.Font.Weight"/>, LetterSpacing or LineHeight is set on a font.</summary>

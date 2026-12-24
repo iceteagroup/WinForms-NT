@@ -497,6 +497,110 @@ public class WindowsIntegrationTests
         });
     }
 
+    /// <summary>
+    ///  A font change scales the controls of a maximized form, not the form or its window (dotnet/winforms#12481), also
+    ///  when the form was already maximized when it was shown.
+    /// </summary>
+    [WindowsTheory]
+    [InlineData(false, 14f)]
+    [InlineData(true, 14f)]
+    [InlineData(false, 7f)]
+    public void Maximized_FontChange_KeepsTheSizeAndTheAnchors(bool shownMaximized, float fontSize)
+    {
+        RunWithForm(_ =>
+        {
+            using Form form = new() { ClientSize = new Size(500, 300), AutoScaleMode = AutoScaleMode.Font };
+            form.AutoScaleDimensions = form.CurrentAutoScaleDimensions;
+            Button button = new() { Bounds = new Rectangle(400, 250, 75, 23), Anchor = AnchorStyles.Right | AnchorStyles.Bottom };
+            TextBox text = new() { Bounds = new Rectangle(20, 20, 460, 23), Anchor = AnchorStyles.Left | AnchorStyles.Top | AnchorStyles.Right };
+            form.Controls.AddRange([button, text]);
+            Size normal = form.Size;
+            form.WindowState = shownMaximized ? FormWindowState.Maximized : FormWindowState.Normal;
+            form.Show();
+            RunDispatcher(20);
+            form.WindowState = FormWindowState.Maximized;
+            RunDispatcher(20);
+
+            nint hwnd = form.GetNativeWindowHandle();
+            Rectangle maximized = form.Bounds;
+            Rectangle window = WindowRect(hwnd);
+            Assert.Equal(normal, form.RestoreBounds.Size);
+            float factor = fontSize / form.Font.Size;
+            int width = button.Width;
+
+            form.Font = new Font(form.Font.FontFamily, fontSize);
+            RunDispatcher(20);
+
+            Assert.Equal(maximized, form.Bounds);
+            Assert.Equal(window, WindowRect(hwnd));
+            Assert.True(User32.IsZoomed(hwnd) != 0);
+            Assert.Equal(normal, form.RestoreBounds.Size);
+            Assert.True(factor > 1 ? button.Width > width : button.Width < width, $"The button is {button.Width} wide, it was {width}");
+            AssertAnchored();
+
+            form.WindowState = FormWindowState.Normal;
+            RunDispatcher(20);
+            Assert.Equal(normal, form.Size);
+            AssertAnchored();
+
+            // The designed distances to the sides, scaled with the font.
+            void AssertAnchored()
+            {
+                Assert.InRange(form.ClientSize.Width - button.Right, (int)(25 * factor * 0.8f), (int)(25 * factor * 1.25f));
+                Assert.InRange(form.ClientSize.Height - button.Bottom, (int)(27 * factor * 0.8f), (int)(27 * factor * 1.25f));
+                Assert.InRange(text.Left, (int)(20 * factor * 0.8f), (int)(20 * factor * 1.25f));
+                Assert.InRange(form.ClientSize.Width - text.Right, (int)(20 * factor * 0.8f), (int)(20 * factor * 1.25f));
+            }
+        });
+    }
+
+    /// <summary>
+    ///  RestoreBounds of a maximized or minimized form are its normal bounds, whether the application or the user changed
+    ///  the state: they were the bounds of the maximized window.
+    /// </summary>
+    [WindowsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RestoreBounds_AreTheNormalBounds(bool byTheUser)
+    {
+        RunWithForm(form =>
+        {
+            Rectangle normal = form.Bounds;
+            Assert.Equal(normal, form.RestoreBounds);
+            nint hwnd = form.GetNativeWindowHandle();
+
+            Set(FormWindowState.Maximized, Win32Const.SW_SHOWMAXIMIZED);
+            Assert.NotEqual(normal, form.Bounds);
+            Assert.Equal(normal, form.RestoreBounds);
+            Set(FormWindowState.Normal, Win32Const.SW_SHOWNORMAL);
+            Assert.Equal(normal, form.RestoreBounds);
+            Set(FormWindowState.Minimized, Win32Const.SW_MINIMIZE);
+            Assert.Equal(normal, form.RestoreBounds);
+            Set(FormWindowState.Normal, Win32Const.SW_SHOWNORMAL);
+            Assert.Equal(normal, form.Bounds);
+            Assert.Equal(normal, form.RestoreBounds);
+
+            form.Bounds = new Rectangle(150, 130, 420, 310);
+            RunDispatcher(20);
+            Assert.Equal(form.Bounds, form.RestoreBounds);
+
+            void Set(FormWindowState state, int command)
+            {
+                if (byTheUser)
+                {
+                    User32.ShowWindow(hwnd, command);
+                }
+                else
+                {
+                    form.WindowState = state;
+                }
+
+                RunDispatcher(20);
+                Assert.Equal(state, form.WindowState);
+            }
+        });
+    }
+
     /// <summary>Windows hides an owned window while its owner is minimized: the owned form (a modal dialog) stays Visible.</summary>
     [WindowsFact]
     public void OwnerMinimized_OwnedFormStaysVisible()

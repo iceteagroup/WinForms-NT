@@ -242,7 +242,7 @@ public sealed partial class MdiClient
                 Rectangle bounds = child.NTMaximizedMdiChildBounds(ClientSize);
                 if (child.Bounds != bounds)
                 {
-                    child.SetBounds(bounds.X, bounds.Y, bounds.Width, bounds.Height);
+                    child.NTSetBoundsOfWindowState(bounds);
                 }
             }
         }

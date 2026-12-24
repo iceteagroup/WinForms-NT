@@ -73,7 +73,7 @@ public partial class Form
         Rectangle start = _ntChildDragBounds;
         if (_ntChildDrag == PlatformHitTest.Caption)
         {
-            Location = new Point(start.X + dx, start.Y + dy);
+            NTSetBoundsOfWindowState(new Rectangle(new Point(start.X + dx, start.Y + dy), Size));
             if (WindowState == FormWindowState.Minimized && (dx != 0 || dy != 0))
             {
                 NTMinimizedMoved = true;

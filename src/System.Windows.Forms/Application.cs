@@ -937,6 +937,7 @@ public sealed partial class Application
         s_colorMode = SystemColorMode.Classic;
         s_scrollBarMode = ScrollBarMode.Auto;
         s_visualStyleState = VisualStyleState.ClientAndNonClientAreasEnabled;
+        Control.UseCompatibleTextRenderingDefault = true;
         s_defaultVisualStylesMode = VisualStylesMode.Classic;
         s_defaultMdiDisplayMode = null;
         Animation.NTGhostWindow.DisposeAll();

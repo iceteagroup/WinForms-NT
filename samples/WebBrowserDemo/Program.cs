@@ -164,8 +164,17 @@ public static class Program
             form.Close();
         }
 
+        bool running = false;
         timer.Tick += (s, e) =>
         {
+            // The synchronous document API runs the dispatcher while it waits for the engine: a tick in the middle of a
+            // step would run it again and skip the next one.
+            if (running)
+            {
+                return;
+            }
+
+            running = true;
             try
             {
                 if (watch.Elapsed > TimeSpan.FromSeconds(90))
@@ -307,6 +316,10 @@ public static class Program
             {
                 log(ex.ToString());
                 Finish(1);
+            }
+            finally
+            {
+                running = false;
             }
         };
 

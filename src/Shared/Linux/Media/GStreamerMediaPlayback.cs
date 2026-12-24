@@ -530,8 +530,25 @@ internal sealed unsafe class GStreamerMediaPlaybackPlayer : IPlatformMediaPlayer
         _pendingSeek = null;
         long ns = position.Ticks * 100;
         double rate = _rate > 0 ? _rate : _pipelineRate;
-        gst_element_seek(_playbin, rate, FormatTime, SeekFlagFlush | SeekFlagAccurate, SeekTypeSet, ns, SeekTypeNone, -1);
+        SeekPipeline(rate, ns);
         _pipelineRate = rate;
+    }
+
+    /// <summary>
+    ///  A flushing seek of the whole pipeline. With text streams it is sent to the video sink (the audio sink without
+    ///  video): playbin sends it through the text streams first, and GStreamer 1.28's input-selector deadlocks when a
+    ///  seek passes through it after another stream was selected (it holds the read lock of its active pad while the
+    ///  demuxer sends the flush back through it on the same thread, where the pending switch takes the write lock).
+    ///  From any sink the seek reaches the demuxer, which flushes and seeks every stream.
+    /// </summary>
+    private void SeekPipeline(double rate, long position)
+    {
+        nint sink = GetInt(_playbin, "n-text") > 0 ? GetObject(_playbin, _hasVideo ? "video-sink" : "audio-sink") : 0;
+        gst_element_seek(sink != 0 ? sink : _playbin, rate, FormatTime, SeekFlagFlush | SeekFlagAccurate, SeekTypeSet, position, SeekTypeNone, -1);
+        if (sink != 0)
+        {
+            gst_object_unref(sink);
+        }
     }
 
     private void ApplyRateLocked()
@@ -546,7 +563,7 @@ internal sealed unsafe class GStreamerMediaPlaybackPlayer : IPlatformMediaPlayer
             // A rate change is a seek from the current position.
             long position = 0;
             gst_element_query_position(_playbin, FormatTime, &position);
-            gst_element_seek(_playbin, _rate, FormatTime, SeekFlagFlush | SeekFlagAccurate, SeekTypeSet, Math.Max(0, position), SeekTypeNone, -1);
+            SeekPipeline(_rate, Math.Max(0, position));
             _pipelineRate = _rate;
         }
 

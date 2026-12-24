@@ -6,6 +6,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Windows.Forms.Platform;
 using System.Windows.Forms.Platform.Headless;
+using System.Windows.Forms.VisualStyles;
 using Xunit.Abstractions;
 
 namespace System.Windows.Forms.Tests;
@@ -291,6 +292,86 @@ public class DataGridViewTests : HeadlessTest
             Clipboard.SetText("unchanged");
             Press(form, Keys.Control | Keys.C);
             Assert.Equal("unchanged", Clipboard.GetText());
+        }
+    }
+
+    [Theory]
+    [InlineData("windows11-light", false)]
+    [InlineData("windows11-dark", false)]
+    [InlineData("windows11-light", true)]
+    [InlineData("react-light", false)]
+    [InlineData("android-dark", false)]
+    [InlineData("classic", false)]
+    public void RowHeaders_DrawTheirSymbolsInTheHeaderTextColor(string theme, bool rightToLeft)
+    {
+        // The symbols were bitmaps: the new row had an asterisk, dark with a white outline in the dark themes.
+        Application.SetTheme(theme);
+        try
+        {
+            (Form form, DataGridView grid) = Create(g =>
+            {
+                CreateUnbound(g, 3);
+                g.RowHeadersWidth = 60;
+                g.RightToLeft = rightToLeft ? RightToLeft.Yes : RightToLeft.No;
+            });
+            using (form)
+            {
+                int newRow = grid.NewRowIndex;
+                grid.Rows[1].ErrorText = "Row error";
+                grid.CurrentCell = grid.Rows[0].Cells[0];
+                Bitmap surface = Snapshot(form, $"dgv-row-headers-{theme}{(rightToLeft ? "-rtl" : "")}");
+                Point origin = form.PointToClient(grid.PointToScreen(Point.Empty));
+
+                // Where the symbol and the error icon are: the halves of the header, without its borders.
+                Rectangle Half(int row, bool symbol)
+                {
+                    Rectangle r = grid.GetCellDisplayRectangle(-1, row, false);
+                    r.Offset(origin);
+                    r.Inflate(-4, -4);
+                    return new Rectangle(symbol != rightToLeft ? r.X : r.X + (r.Width / 2), r.Y, r.Width / 2, r.Height);
+                }
+
+                List<Point> Ink(int row, bool symbol)
+                {
+                    Rectangle r = Half(row, symbol);
+                    Color back = surface.GetPixel(r.X + (r.Width / 2), r.Y);
+                    return [.. from y in Enumerable.Range(r.Y, r.Height) from x in Enumerable.Range(r.X, r.Width)
+                               where surface.GetPixel(x, y).ToArgb() != back.ToArgb() select new Point(x, y)];
+                }
+
+                // The new row: a plus, one row and one column of pixels of the text color.
+                Color text = new VisualStyleRenderer(VisualStyleElement.Header.Item.Normal).GetColor(ColorProperty.TextColor);
+                if (!grid.ApplyVisualStylesToHeaderCells)
+                {
+                    text = NTTheme.Resolve(grid.RowHeadersDefaultCellStyle.ForeColor);
+                }
+
+                List<Point> plus = Ink(newRow, symbol: true);
+                Assert.Equal(17, plus.Count);
+                Assert.All(plus, p => Assert.Equal(text.ToArgb(), surface.GetPixel(p.X, p.Y).ToArgb()));
+                Assert.Equal(9, plus.GroupBy(p => p.Y).Max(g => g.Count()));
+                Assert.Equal(9, plus.GroupBy(p => p.X).Max(g => g.Count()));
+
+                // The current row has a symbol, the other rows none; the error icon is on the other side.
+                Assert.NotEmpty(Ink(0, symbol: true));
+                Assert.Empty(Ink(1, symbol: true));
+                Assert.Empty(Ink(2, symbol: true));
+                Assert.Empty(Ink(0, symbol: false));
+                Color error = NTTheme.Get("ToolTip.ErrorIcon");
+                Assert.Contains(Ink(1, symbol: false), p => surface.GetPixel(p.X, p.Y).ToArgb() == error.ToArgb());
+
+                // The new row as the current row: the arrow before a smaller plus.
+                grid.CurrentCell = grid.Rows[newRow].Cells[0];
+                surface = Snapshot(form, $"dgv-row-headers-new-{theme}{(rightToLeft ? "-rtl" : "")}");
+                List<Point> both = Ink(newRow, symbol: true);
+                int cross = both.GroupBy(p => p.X).OrderByDescending(g => g.Count(p => surface.GetPixel(p.X, p.Y).ToArgb() == text.ToArgb())).First().Key;
+                Assert.Contains(both, p => rightToLeft ? p.X > cross + 5 : p.X < cross - 5);
+                Assert.Empty(Ink(0, symbol: true));
+            }
+        }
+        finally
+        {
+            Application.ResetTheme();
         }
     }
 

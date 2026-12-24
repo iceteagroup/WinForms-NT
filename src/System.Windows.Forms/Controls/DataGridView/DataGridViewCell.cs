@@ -44,8 +44,6 @@ public abstract partial class DataGridViewCell : DataGridViewElement, ICloneable
     private static readonly int s_propCellToolTipText = PropertyStore.CreateKey();
     private static readonly int s_propCellAccessibilityObject = PropertyStore.CreateKey();
 
-    private static Bitmap? s_errorBmp;
-
     /// <summary>
     ///  Contains non-empty neighboring cells around the current cell.
     ///  Used in <see cref="IKeyboardToolTip.GetNeighboringToolsRectangles"/> method.
@@ -1275,9 +1273,6 @@ public abstract partial class DataGridViewCell : DataGridViewElement, ICloneable
             prevCh = ch;
         }
     }
-
-    private static Bitmap GetBitmap(string bitmapName) =>
-        DataGridView.NTGetIconResourceAsBitmap(typeof(DataGridViewCell), bitmapName, new Size(s_iconsWidth, s_iconsHeight));
 
     protected virtual object? GetClipboardContent(
         int rowIndex,
@@ -3572,12 +3567,8 @@ public abstract partial class DataGridViewCell : DataGridViewElement, ICloneable
     {
         ArgumentNullException.ThrowIfNull(graphics);
 
-        s_errorBmp ??= GetBitmap("DataGridViewRow.error");
-
-        lock (s_errorBmp)
-        {
-            graphics.DrawImage(s_errorBmp, iconBounds, 0, 0, s_iconsWidth, s_iconsHeight, GraphicsUnit.Pixel);
-        }
+        // NT: drawn, not a bitmap (NTGridGlyphs).
+        NTGridGlyphs.DrawError(graphics, iconBounds);
     }
 
     internal void PaintErrorIcon(

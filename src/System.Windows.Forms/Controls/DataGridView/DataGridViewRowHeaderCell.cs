@@ -2,7 +2,6 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System.Drawing;
-using System.Drawing.Imaging;
 using System.Globalization;
 using System.Text;
 using System.Windows.Forms.VisualStyles;
@@ -12,14 +11,6 @@ namespace System.Windows.Forms;
 public partial class DataGridViewRowHeaderCell : DataGridViewHeaderCell
 {
     private static readonly VisualStyleElement s_headerElement = VisualStyleElement.Header.Item.Normal;
-
-    private static Bitmap? s_rightArrowBmp;
-    private static Bitmap? s_leftArrowBmp;
-    private static Bitmap? s_rightArrowStarBmp;
-    private static Bitmap? s_leftArrowStarBmp;
-    private static Bitmap? s_pencilLTRBmp;
-    private static Bitmap? s_pencilRTLBmp;
-    private static Bitmap? s_starBmp;
 
     private static readonly Type s_cellType = typeof(DataGridViewRowHeaderCell);
 
@@ -33,20 +24,6 @@ public partial class DataGridViewRowHeaderCell : DataGridViewHeaderCell
     public DataGridViewRowHeaderCell()
     {
     }
-
-    private static Bitmap LeftArrowBitmap => s_leftArrowBmp ??= GetBitmapFromIcon("DataGridViewRow.left");
-
-    private static Bitmap LeftArrowStarBitmap => s_leftArrowStarBmp ??= GetBitmapFromIcon("DataGridViewRow.leftstar");
-
-    private static Bitmap PencilLTRBitmap => s_pencilLTRBmp ??= GetBitmapFromIcon("DataGridViewRow.pencil_ltr");
-
-    private static Bitmap PencilRTLBitmap => s_pencilRTLBmp ??= GetBitmapFromIcon("DataGridViewRow.pencil_rtl");
-
-    private static Bitmap RightArrowBitmap => s_rightArrowBmp ??= GetBitmapFromIcon("DataGridViewRow.right");
-
-    private static Bitmap RightArrowStarBitmap => s_rightArrowStarBmp ??= GetBitmapFromIcon("DataGridViewRow.rightstar");
-
-    private static Bitmap StarBitmap => s_starBmp ??= GetBitmapFromIcon("DataGridViewRow.star");
 
     public override object Clone()
     {
@@ -69,19 +46,6 @@ public partial class DataGridViewRowHeaderCell : DataGridViewHeaderCell
 
     protected override AccessibleObject CreateAccessibilityInstance() =>
         new DataGridViewRowHeaderCellAccessibleObject(this);
-
-    private static Bitmap GetArrowBitmap(bool rightToLeft) =>
-        rightToLeft
-            ? LeftArrowBitmap
-            : RightArrowBitmap;
-
-    private static Bitmap GetArrowStarBitmap(bool rightToLeft) =>
-        rightToLeft
-            ? LeftArrowStarBitmap
-            : RightArrowStarBitmap;
-
-    private static Bitmap GetBitmapFromIcon(string iconName) =>
-        DataGridView.NTGetIconResourceAsBitmap(typeof(DataGridViewHeaderCell), iconName, new Size(s_iconsWidth, s_iconsHeight));
 
     protected override object? GetClipboardContent(
         int rowIndex,
@@ -498,11 +462,6 @@ public partial class DataGridViewRowHeaderCell : DataGridViewHeaderCell
         return inheritedCellStyleTmp;
     }
 
-    private static Bitmap GetPencilBitmap(bool rightToLeft) =>
-        rightToLeft
-            ? PencilRTLBitmap
-            : PencilLTRBitmap;
-
     protected override Size GetPreferredSize(
         Graphics graphics,
         DataGridViewCellStyle cellStyle,
@@ -759,7 +718,7 @@ public partial class DataGridViewRowHeaderCell : DataGridViewHeaderCell
             }
         }
 
-        Bitmap? bmp = null;
+        NTGridGlyph glyph = NTGridGlyph.None;
 
         if (valBounds.Width > 0 && valBounds.Height > 0)
         {
@@ -780,39 +739,39 @@ public partial class DataGridViewRowHeaderCell : DataGridViewHeaderCell
                             {
                                 if (DataGridView.IsCurrentRowDirty && DataGridView.ShowEditingIcon)
                                 {
-                                    bmp = GetPencilBitmap(DataGridView.RightToLeftInternal);
+                                    glyph = NTGridGlyph.EditedRow;
                                 }
                                 else if (DataGridView.NewRowIndex == rowIndex)
                                 {
-                                    bmp = GetArrowStarBitmap(DataGridView.RightToLeftInternal);
+                                    glyph = NTGridGlyph.CurrentNewRow;
                                 }
                                 else
                                 {
-                                    bmp = GetArrowBitmap(DataGridView.RightToLeftInternal);
+                                    glyph = NTGridGlyph.CurrentRow;
                                 }
                             }
                             else
                             {
                                 if (DataGridView.IsCurrentCellDirty && DataGridView.ShowEditingIcon)
                                 {
-                                    bmp = GetPencilBitmap(DataGridView.RightToLeftInternal);
+                                    glyph = NTGridGlyph.EditedRow;
                                 }
                                 else if (DataGridView.NewRowIndex == rowIndex)
                                 {
-                                    bmp = GetArrowStarBitmap(DataGridView.RightToLeftInternal);
+                                    glyph = NTGridGlyph.CurrentNewRow;
                                 }
                                 else
                                 {
-                                    bmp = GetArrowBitmap(DataGridView.RightToLeftInternal);
+                                    glyph = NTGridGlyph.CurrentRow;
                                 }
                             }
                         }
                         else if (DataGridView.NewRowIndex == rowIndex)
                         {
-                            bmp = StarBitmap;
+                            glyph = NTGridGlyph.NewRow;
                         }
 
-                        if (bmp is not null)
+                        if (glyph != NTGridGlyph.None)
                         {
                             Color iconColor;
                             if (DataGridView.ApplyVisualStylesToHeaderCells)
@@ -824,10 +783,7 @@ public partial class DataGridViewRowHeaderCell : DataGridViewHeaderCell
                                 iconColor = cellSelected ? cellStyle.SelectionForeColor : cellStyle.ForeColor;
                             }
 
-                            lock (bmp)
-                            {
-                                PaintIcon(graphics, bmp, valBounds, iconColor, cellStyle.BackColor);
-                            }
+                            PaintIcon(graphics, glyph, valBounds, iconColor);
                         }
                     }
 
@@ -936,54 +892,51 @@ public partial class DataGridViewRowHeaderCell : DataGridViewHeaderCell
                             {
                                 if (DataGridView.IsCurrentRowDirty && DataGridView.ShowEditingIcon)
                                 {
-                                    bmp = GetPencilBitmap(DataGridView.RightToLeftInternal);
+                                    glyph = NTGridGlyph.EditedRow;
                                 }
                                 else if (DataGridView.NewRowIndex == rowIndex)
                                 {
-                                    bmp = GetArrowStarBitmap(DataGridView.RightToLeftInternal);
+                                    glyph = NTGridGlyph.CurrentNewRow;
                                 }
                                 else
                                 {
-                                    bmp = GetArrowBitmap(DataGridView.RightToLeftInternal);
+                                    glyph = NTGridGlyph.CurrentRow;
                                 }
                             }
                             else
                             {
                                 if (DataGridView.IsCurrentCellDirty && DataGridView.ShowEditingIcon)
                                 {
-                                    bmp = GetPencilBitmap(DataGridView.RightToLeftInternal);
+                                    glyph = NTGridGlyph.EditedRow;
                                 }
                                 else if (DataGridView.NewRowIndex == rowIndex)
                                 {
-                                    bmp = GetArrowStarBitmap(DataGridView.RightToLeftInternal);
+                                    glyph = NTGridGlyph.CurrentNewRow;
                                 }
                                 else
                                 {
-                                    bmp = GetArrowBitmap(DataGridView.RightToLeftInternal);
+                                    glyph = NTGridGlyph.CurrentRow;
                                 }
                             }
                         }
                         else if (DataGridView.NewRowIndex == rowIndex)
                         {
-                            bmp = StarBitmap;
+                            glyph = NTGridGlyph.NewRow;
                         }
 
-                        if (bmp is not null)
+                        if (glyph != NTGridGlyph.None)
                         {
-                            lock (bmp)
+                            Color iconColor;
+                            if (DataGridView.ApplyVisualStylesToHeaderCells)
                             {
-                                Color iconColor;
-                                if (DataGridView.ApplyVisualStylesToHeaderCells)
-                                {
-                                    iconColor = DataGridViewRowHeaderCellRenderer.VisualStyleRenderer.GetColor(ColorProperty.TextColor);
-                                }
-                                else
-                                {
-                                    iconColor = cellSelected ? cellStyle.SelectionForeColor : cellStyle.ForeColor;
-                                }
-
-                                PaintIcon(graphics, bmp, valBounds, iconColor, cellStyle.BackColor);
+                                iconColor = DataGridViewRowHeaderCellRenderer.VisualStyleRenderer.GetColor(ColorProperty.TextColor);
                             }
+                            else
+                            {
+                                iconColor = cellSelected ? cellStyle.SelectionForeColor : cellStyle.ForeColor;
+                            }
+
+                            PaintIcon(graphics, glyph, valBounds, iconColor);
                         }
                     }
                 }
@@ -1018,40 +971,17 @@ public partial class DataGridViewRowHeaderCell : DataGridViewHeaderCell
         return resultBounds;
     }
 
-    private void PaintIcon(
-        Graphics g,
-        Bitmap bmp,
-        Rectangle bounds,
-        Color foreColor,
-        Color backColor)
+    private void PaintIcon(Graphics g, NTGridGlyph glyph, Rectangle bounds, Color foreColor)
     {
         Debug.Assert(DataGridView is not null);
-        int width = DataGridView.RightToLeftInternal
+        bool rightToLeft = DataGridView.RightToLeftInternal;
+        int x = rightToLeft
             ? bounds.Right - RowHeaderIconMarginWidth - s_iconsWidth
             : bounds.Left + RowHeaderIconMarginWidth;
-        int height = bounds.Y + (bounds.Height - s_iconsHeight) / 2;
-        Rectangle bmpRect = new(width, height, s_iconsWidth, s_iconsHeight);
+        int y = bounds.Y + (bounds.Height - s_iconsHeight) / 2;
 
-        (Color OldColor, Color NewColor) map = new(Color.Black, foreColor);
-        using ImageAttributes attr = new();
-        attr.SetRemapTable(ColorAdjustType.Bitmap, new ReadOnlySpan<(Color OldColor, Color NewColor)>(ref map));
-
-        if (SystemInformation.HighContrast &&
-            // We can't replace black with white and vice versa as in other cases due to the colors of images are
-            // not exactly black and white. Also, we can't make a decision of inverting every pixel by comparing
-            // it with a background because it causes artifacts in the image.
-            // Because the primary color of all images provided to this method is similar to
-            // black (brightness almost zero), the decision to invert color may be made by checking
-            // the background color's brightness.
-            ControlPaint.IsDark(backColor))
-        {
-            using Bitmap invertedBitmap = ControlPaint.CreateBitmapWithInvertedForeColor(bmp, backColor);
-            g.DrawImage(invertedBitmap, bmpRect, 0, 0, s_iconsWidth, s_iconsHeight, GraphicsUnit.Pixel, attr);
-        }
-        else
-        {
-            g.DrawImage(bmp, bmpRect, 0, 0, s_iconsWidth, s_iconsHeight, GraphicsUnit.Pixel, attr);
-        }
+        // NT: drawn, not a bitmap (NTGridGlyphs).
+        NTGridGlyphs.Draw(g, glyph, new Rectangle(x, y, s_iconsWidth, s_iconsHeight), foreColor, rightToLeft);
     }
 
     protected override bool SetValue(int rowIndex, object? value)

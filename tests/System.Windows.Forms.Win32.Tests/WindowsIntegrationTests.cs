@@ -86,6 +86,20 @@ public class WindowsIntegrationTests
         });
     }
 
+    /// <summary>A default platform left by late code, then a test with a headless platform: the next test can start.</summary>
+    [WindowsFact]
+    public void Platform_StartsAfterALeftoverAndAHeadlessTest()
+    {
+        RunOnSta(platform =>
+        {
+            platform.Dispose();
+            Assert.IsType<Win32Platform>(NTPlatform.Current);
+            new MappingTests().WindowChrome_WmNcHitTestCodes();
+            using Win32Platform next = TestPlatforms.Create();
+            Assert.NotEqual(0, next.HelperWindow);
+        });
+    }
+
     [WindowsFact]
     public void Wakeup_FromAnotherThread_EndsTheWait()
     {

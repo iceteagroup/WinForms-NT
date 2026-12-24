@@ -28,7 +28,8 @@ internal static class NTEditorUI
 
     /// <summary>
     ///  The frame of an editor's dialog, as Classic's: a title, a client size, no icon, no task bar button and only
-    ///  the close box (a dialog that can be sized has no maximize box either), centered on its owner.
+    ///  the close box (a dialog that can be sized has no maximize box either, and no size grip: it is sized by its
+    ///  borders), centered on its owner.
     /// </summary>
     public static void Dialog(Form form, string title, Size clientSize, bool sizable = false)
     {
@@ -43,7 +44,7 @@ internal static class NTEditorUI
         if (sizable)
         {
             form.MinimumSize = form.Size;
-            form.SizeGripStyle = NTDialogs.SizeGrip;
+            form.SizeGripStyle = SizeGripStyle.Hide;
         }
     }
 

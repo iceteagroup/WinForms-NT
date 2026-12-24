@@ -36,6 +36,7 @@ public abstract partial class DataGridViewCell : DataGridViewElement, ICloneable
 
     private protected static readonly int s_propCellValue = PropertyStore.CreateKey();
     private static readonly int s_propCellContextMenuStrip = PropertyStore.CreateKey();
+    private static readonly int s_propCellContextMenuStripReleased = PropertyStore.CreateKey();
     private static readonly int s_propCellErrorText = PropertyStore.CreateKey();
     private static readonly int s_propCellStyle = PropertyStore.CreateKey();
     private static readonly int s_propCellValueType = PropertyStore.CreateKey();
@@ -112,14 +113,18 @@ public abstract partial class DataGridViewCell : DataGridViewElement, ICloneable
 
     private ContextMenuStrip? ContextMenuStripInternal
     {
-        get => Properties.GetValueOrDefault<ContextMenuStrip>(s_propCellContextMenuStrip);
+        // A cell outside a grid does not follow Disposed (see UpdateContextMenuStripDisposedHandler).
+        get => Properties.TryGetValue(s_propCellContextMenuStrip, out ContextMenuStrip? menu)
+            && (!menu.IsDisposed || Properties.ContainsKey(s_propCellContextMenuStripReleased))
+                ? menu
+                : null;
         set
         {
             ContextMenuStrip? oldValue = Properties.AddOrRemoveValue(s_propCellContextMenuStrip, value);
             if (oldValue != value)
             {
                 oldValue?.Disposed -= DetachContextMenuStrip;
-                value?.Disposed += DetachContextMenuStrip;
+                UpdateContextMenuStripDisposedHandler();
                 DataGridView?.OnCellContextMenuStripChanged(this);
             }
         }
@@ -1120,7 +1125,13 @@ public abstract partial class DataGridViewCell : DataGridViewElement, ICloneable
         if (disposing)
         {
             ContextMenuStrip? contextMenuStrip = ContextMenuStripInternal;
-            contextMenuStrip?.Disposed -= DetachContextMenuStrip;
+            if (contextMenuStrip is not null)
+            {
+                contextMenuStrip.Disposed -= DetachContextMenuStrip;
+
+                // A disposed cell keeps the menu it has, even when that is disposed later.
+                Properties.AddOrRemoveValue(s_propCellContextMenuStripReleased, true);
+            }
         }
 
         // If you are adding releasing unmanaged resources code here (disposing == false), you need to remove this
@@ -3059,7 +3070,24 @@ public abstract partial class DataGridViewCell : DataGridViewElement, ICloneable
             }
         }
 
+        UpdateContextMenuStripDisposedHandler();
         base.OnDataGridViewChanged();
+    }
+
+    /// <summary>
+    ///  Follows the Disposed event of the context menu only while the cell is in a grid. The menu usually lives longer
+    ///  than the cell, and the event would keep a removed cell in memory.
+    /// </summary>
+    private void UpdateContextMenuStripDisposedHandler()
+    {
+        if (Properties.TryGetValue(s_propCellContextMenuStrip, out ContextMenuStrip? menu))
+        {
+            menu.Disposed -= DetachContextMenuStrip;
+            if (DataGridView is not null)
+            {
+                menu.Disposed += DetachContextMenuStrip;
+            }
+        }
     }
 
     protected virtual void Paint(

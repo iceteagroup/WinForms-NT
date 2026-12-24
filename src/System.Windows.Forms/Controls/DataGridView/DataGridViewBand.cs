@@ -12,6 +12,7 @@ namespace System.Windows.Forms;
 public class DataGridViewBand : DataGridViewElement, ICloneable, IDisposable
 {
     private static readonly int s_propContextMenuStrip = PropertyStore.CreateKey();
+    private static readonly int s_propContextMenuStripReleased = PropertyStore.CreateKey();
     private static readonly int s_propDefaultCellStyle = PropertyStore.CreateKey();
     private static readonly int s_propDefaultHeaderCellType = PropertyStore.CreateKey();
     private static readonly int s_propDividerThickness = PropertyStore.CreateKey();
@@ -55,14 +56,18 @@ public class DataGridViewBand : DataGridViewElement, ICloneable, IDisposable
 
     internal ContextMenuStrip? ContextMenuStripInternal
     {
-        get => Properties.GetValueOrDefault<ContextMenuStrip>(s_propContextMenuStrip);
+        // A band outside a grid does not follow Disposed (see UpdateContextMenuStripDisposedHandler).
+        get => Properties.TryGetValue(s_propContextMenuStrip, out ContextMenuStrip? menu)
+            && (!menu.IsDisposed || Properties.ContainsKey(s_propContextMenuStripReleased))
+                ? menu
+                : null;
         set
         {
             ContextMenuStrip? oldValue = Properties.AddOrRemoveValue(s_propContextMenuStrip, value);
             if (oldValue != value)
             {
                 oldValue?.Disposed -= DetachContextMenuStrip;
-                value?.Disposed += DetachContextMenuStrip;
+                UpdateContextMenuStripDisposedHandler();
                 DataGridView?.OnBandContextMenuStripChanged(this);
             }
         }
@@ -754,7 +759,13 @@ public class DataGridViewBand : DataGridViewElement, ICloneable, IDisposable
         if (disposing)
         {
             ContextMenuStrip? contextMenuStrip = ContextMenuStripInternal;
-            contextMenuStrip?.Disposed -= DetachContextMenuStrip;
+            if (contextMenuStrip is not null)
+            {
+                contextMenuStrip.Disposed -= DetachContextMenuStrip;
+
+                // A disposed band keeps the menu it has, even when that is disposed later.
+                Properties.AddOrRemoveValue(s_propContextMenuStripReleased, true);
+            }
         }
 
         // If you are adding releasing unmanaged resources code here (disposing == false),
@@ -838,7 +849,24 @@ public class DataGridViewBand : DataGridViewElement, ICloneable, IDisposable
             }
         }
 
+        UpdateContextMenuStripDisposedHandler();
         base.OnDataGridViewChanged();
+    }
+
+    /// <summary>
+    ///  Follows the Disposed event of the context menu only while the band is in a grid. The menu usually lives longer
+    ///  than the band, and the event would keep a removed band in memory.
+    /// </summary>
+    private void UpdateContextMenuStripDisposedHandler()
+    {
+        if (Properties.TryGetValue(s_propContextMenuStrip, out ContextMenuStrip? menu))
+        {
+            menu.Disposed -= DetachContextMenuStrip;
+            if (DataGridView is not null)
+            {
+                menu.Disposed += DetachContextMenuStrip;
+            }
+        }
     }
 
     private bool ShouldSerializeDefaultHeaderCellType() => Properties.ContainsKey(s_propDefaultHeaderCellType);

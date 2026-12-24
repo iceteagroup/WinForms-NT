@@ -143,11 +143,25 @@ public partial class Form
         _ntApplyingPlatformBounds = true;
         try
         {
-            SetBoundsCore(bounds.X, bounds.Y, bounds.Width, bounds.Height, BoundsSpecified.All);
+            NTSetBoundsOfWindowState(bounds);
         }
         finally
         {
             _ntApplyingPlatformBounds = false;
+        }
+    }
+
+    /// <summary>
+    ///  Sets the bounds the form has in its window state. Those of a maximized or minimized form are not the bounds it
+    ///  is restored to: <see cref="RestoreBounds"/> keeps the ones the form had before.
+    /// </summary>
+    internal void NTSetBoundsOfWindowState(Rectangle bounds)
+    {
+        Rectangle restoreBounds = RestoreBounds;
+        SetBoundsCore(bounds.X, bounds.Y, bounds.Width, bounds.Height, BoundsSpecified.All);
+        if (WindowState != FormWindowState.Normal)
+        {
+            _restoreBounds = restoreBounds;
         }
     }
 
@@ -459,7 +473,7 @@ public partial class Form
                 if (value == FormWindowState.Maximized && window.Window is Platform.Headless.HeadlessWindow)
                 {
                     Rectangle area = Screen.FromControl(this).WorkingArea;
-                    SetBoundsCore(area.X - 8, area.Y - 8, area.Width + 16, area.Height + 16, BoundsSpecified.All);
+                    NTSetBoundsOfWindowState(new Rectangle(area.X - 8, area.Y - 8, area.Width + 16, area.Height + 16));
                 }
                 else if (value == FormWindowState.Normal && window.Window is Platform.Headless.HeadlessWindow && !_ntRestoreBounds.IsEmpty)
                 {
@@ -493,15 +507,14 @@ public partial class Form
         switch (value)
         {
             case FormWindowState.Maximized:
-                Rectangle maximized = NTMaximizedMdiChildBounds(client.ClientSize);
-                SetBoundsCore(maximized.X, maximized.Y, maximized.Width, maximized.Height, BoundsSpecified.All);
+                NTSetBoundsOfWindowState(NTMaximizedMdiChildBounds(client.ClientSize));
                 break;
             case FormWindowState.Minimized:
                 // A caption bar in the first free slot at the bottom of the client (MdiClient.NTArrangeMinimized).
                 NTMinimizedMoved = false;
                 NTMinimizedSlot = int.MaxValue;
                 Size size = NTFormChrome.GetMinimizedMdiChildSize(this);
-                SetBoundsCore(0, client.ClientSize.Height - size.Height, size.Width, size.Height, BoundsSpecified.All);
+                NTSetBoundsOfWindowState(new Rectangle(0, client.ClientSize.Height - size.Height, size.Width, size.Height));
                 (client as MdiClient)?.NTArrangeMinimized(all: false);
                 break;
             default:

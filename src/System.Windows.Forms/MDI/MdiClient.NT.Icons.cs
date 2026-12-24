@@ -61,7 +61,7 @@ public sealed partial class MdiClient
                 icon.NTMinimizedSlot = order++;
                 if (icon.Bounds != slot)
                 {
-                    icon.SetBounds(slot.X, slot.Y, slot.Width, slot.Height);
+                    icon.NTSetBoundsOfWindowState(slot);
                 }
             }
         }

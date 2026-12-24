@@ -217,4 +217,57 @@ public class FormTests : HeadlessTest
         Assert.Equal(normal, form.Size);
         Assert.InRange(form.ClientSize.Width - button.Right, 25, 50);
     }
+
+    /// <summary>RestoreBounds of a maximized or minimized form are its normal bounds, not the ones it has in that state.</summary>
+    [Theory]
+    [InlineData(FormWindowState.Maximized)]
+    [InlineData(FormWindowState.Minimized)]
+    public void RestoreBounds_AreTheNormalBounds(FormWindowState state)
+    {
+        Rectangle normal = new(120, 90, 500, 300);
+        using Form form = new() { StartPosition = FormStartPosition.Manual, Bounds = normal };
+        form.Show();
+        DoEvents();
+        Assert.Equal(normal, form.RestoreBounds);
+
+        form.WindowState = state;
+        DoEvents();
+        Assert.Equal(normal, form.RestoreBounds);
+        form.Font = new Font(form.Font.FontFamily, 14f);
+        DoEvents();
+        Assert.Equal(normal, form.RestoreBounds);
+
+        form.WindowState = FormWindowState.Normal;
+        DoEvents();
+        Assert.Equal(form.Bounds, form.RestoreBounds);
+        form.Location = new Point(60, 50);
+        DoEvents();
+        Assert.Equal(form.Bounds, form.RestoreBounds);
+    }
+
+    [Theory]
+    [InlineData(FormWindowState.Maximized)]
+    [InlineData(FormWindowState.Minimized)]
+    public void RestoreBounds_OfAnMdiChild_AreTheNormalBounds(FormWindowState state)
+    {
+        using Form main = new() { IsMdiContainer = true, Size = new Size(900, 600) };
+        Rectangle normal = new(30, 20, 300, 200);
+        Form child = new() { MdiParent = main, StartPosition = FormStartPosition.Manual, Bounds = normal };
+        main.Show();
+        child.Show();
+        DoEvents();
+
+        child.WindowState = state;
+        DoEvents();
+        Assert.NotEqual(normal, child.Bounds);
+        Assert.Equal(normal, child.RestoreBounds);
+        main.Size = new Size(1000, 700);
+        DoEvents();
+        Assert.Equal(normal, child.RestoreBounds);
+
+        child.WindowState = FormWindowState.Normal;
+        DoEvents();
+        Assert.Equal(normal, child.Bounds);
+        Assert.Equal(normal, child.RestoreBounds);
+    }
 }

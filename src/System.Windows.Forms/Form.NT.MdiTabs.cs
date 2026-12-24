@@ -223,7 +223,7 @@ public partial class Form
         NTUpdateNonClient();
         if (WindowState == FormWindowState.Maximized && ParentInternal is { } client)
         {
-            SetBoundsCore(0, 0, client.ClientSize.Width, client.ClientSize.Height, BoundsSpecified.All);
+            NTSetBoundsOfWindowState(new Rectangle(Point.Empty, client.ClientSize));
         }
         else if (!_ntRestoreBounds.IsEmpty)
         {

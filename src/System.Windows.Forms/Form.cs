@@ -3884,7 +3884,9 @@ public partial class Form : ContainerControl
     {
         // If we're maximized or minimized, scale using the restored bounds, not
         // the real bounds.
-        if (WindowState != FormWindowState.Normal)
+        // NT: a window keeps the size of its state, so its real bounds are scaled with its controls: scaled from the
+        // restored bounds, the form would be too small for the controls and their anchors be lost.
+        if (WindowState != FormWindowState.Normal && !IsHandleCreated)
         {
             bounds = RestoreBounds;
         }
@@ -3899,6 +3901,7 @@ public partial class Form : ContainerControl
     protected override void ScaleControl(SizeF factor, BoundsSpecified specified)
     {
         _formStateEx[s_formStateExInScale] = 1;
+        Rectangle restoreBounds = RestoreBounds;
         try
         {
             // don't scale the location of MDI child forms
@@ -3911,6 +3914,12 @@ public partial class Form : ContainerControl
         }
         finally
         {
+            if (WindowState != FormWindowState.Normal && IsHandleCreated)
+            {
+                // NT: the window goes back to the bounds it had, whatever its controls are scaled by.
+                _restoreBounds = restoreBounds;
+            }
+
             _formStateEx[s_formStateExInScale] = 0;
         }
     }

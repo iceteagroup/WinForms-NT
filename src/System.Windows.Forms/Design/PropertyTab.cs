@@ -43,10 +43,12 @@ public abstract class PropertyTab : IExtenderProvider
             {
                 try
                 {
-                    _bitmap = NTToolStripImages.GetIconResourceAsBestMatchBitmap(
-                        GetType(),
-                        GetType().Name,
-                        new Size(16, 16));
+                    _bitmap = GetType() == typeof(PropertyGridInternal.PropertiesTab) ? NTStockGlyphs.CreateImage(NTStockGlyph.Properties)
+                        : GetType() == typeof(EventsTab) ? NTStockGlyphs.CreateImage(NTStockGlyph.Events)
+                        : NTToolStripImages.GetIconResourceAsBestMatchBitmap(
+                            GetType(),
+                            GetType().Name,
+                            new Size(16, 16));
                 }
                 catch (Exception)
                 {

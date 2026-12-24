@@ -668,6 +668,15 @@ public abstract class ToolStripRenderer
             ? s_offset4X - Offset2X
             : Offset2X;
 
+        // NT: the arrow of the theme; the classic theme keeps the triangle.
+        NTStockGlyph glyph = e.Item is ToolStripOverflowButton ? NTStockGlyph.OverflowArrow
+            : e.Direction is ArrowDirection.Left or ArrowDirection.Right ? NTStockGlyph.SubmenuArrow
+            : NTStockGlyph.DropDownArrow;
+        if (NTStockGlyphs.DrawArrow(g, glyph, e.Direction, middle, ref arrowColor, e.Item?.Enabled ?? true))
+        {
+            return;
+        }
+
         // Use stackalloc for the 3 arrow points
         Point[] arrow = new Point[3];
 
@@ -800,6 +809,14 @@ public abstract class ToolStripRenderer
     }
 
     /// <summary>
+    ///  NT: the color of the stock symbols (<see cref="NTStockGlyphs"/>) on an item: that of its text.
+    /// </summary>
+    private protected virtual Color NTGetGlyphColor(ToolStripItem? item)
+        => item is null ? SystemColors.ControlText
+            : item is ToolStripMenuItem { IsOnDropDown: true } && (item.Selected || item.Pressed) ? SystemColors.HighlightText
+            : item.ForeColor;
+
+    /// <summary>
     ///  Draw the item's image. ToolStrip users should override this function to change the
     ///  drawing of all images.
     /// </summary>
@@ -823,6 +840,11 @@ public abstract class ToolStripRenderer
             if (e.ShiftOnPress && e.Item is not null && e.Item.Pressed)
             {
                 imageRect.X++;
+            }
+
+            if (NTStockGlyphs.TryDraw(e.Graphics, image, imageRect, NTGetGlyphColor(e.Item), e.Item?.Enabled ?? true))
+            {
+                return;
             }
 
             if (e.Item is not null && !e.Item.Enabled)
@@ -861,6 +883,11 @@ public abstract class ToolStripRenderer
         Image? image = e.Image;
 
         if (imageRect == Rectangle.Empty || image is null)
+        {
+            return;
+        }
+
+        if (NTStockGlyphs.TryDraw(e.Graphics, image, imageRect, NTGetGlyphColor(e.Item), e.Item?.Enabled ?? true))
         {
             return;
         }
@@ -1084,6 +1111,11 @@ public abstract class ToolStripRenderer
         }
 
         Graphics g = e.Graphics;
+        if (NTThemedFrames.DrawStatusStripGrip(g, sizeGripBounds, statusStrip.RightToLeft == RightToLeft.Yes))
+        {
+            return;
+        }
+
         ReadOnlySpan<Rectangle> baseRectangles = s_baseSizeGripRectangles;
 
         // Reference height for sizing grips at 96 DPI (standard sizing)

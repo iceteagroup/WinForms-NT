@@ -153,6 +153,32 @@ internal static class NTThemedFrames
     }
 
     /// <summary>
+    ///  The size grip of a status strip. Returns <see langword="false"/> when the theme asks for the dots of Windows
+    ///  (<c>"glyph": "sizeGrip"</c>): the renderer draws them in its own colors.
+    /// </summary>
+    internal static bool DrawStatusStripGrip(Graphics g, Rectangle rect, bool rightToLeft)
+    {
+        NTPartStyle style = NTTheme.Current.GetPart("STATUS", 3, 1);
+        if (style.Glyph is null or NTGlyph.SizeGrip && string.IsNullOrEmpty(style.Image))
+        {
+            return false;
+        }
+
+        if (!rightToLeft)
+        {
+            DrawSizeGrip(g, rect);
+            return true;
+        }
+
+        Drawing.Drawing2D.GraphicsState state = g.Save();
+        g.TranslateTransform((2 * rect.X) + rect.Width - 1, 0);
+        g.ScaleTransform(-1, 1);
+        DrawSizeGrip(g, rect);
+        g.Restore(state);
+        return true;
+    }
+
+    /// <summary>
     ///  DrawEdge with the theme: the 3D edges become one pixel lines in the theme's border colors (sunken edges like
     ///  text boxes, raised edges like buttons, etched and bump edges like group boxes).
     /// </summary>

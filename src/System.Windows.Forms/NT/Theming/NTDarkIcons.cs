@@ -63,10 +63,11 @@ internal static class NTDarkIcons
 
     /// <summary>
     ///  The image to draw for <paramref name="image"/> on <paramref name="background"/>: its adapted copy when the icon
-    ///  is drawn on a dark background of a dark theme and needs it, otherwise <paramref name="image"/> itself.
+    ///  is drawn on a dark background of a dark theme and needs it, otherwise <paramref name="image"/> itself (also a
+    ///  stock symbol: <see cref="NTStockGlyphs"/> draws it in the text color).
     /// </summary>
     internal static Image? For(Image? image, Color background)
-        => image is not null && AppliesTo(background) ? Adapt(image) : image;
+        => image is not null && NTStockGlyphs.Find(image) == NTStockGlyph.None && AppliesTo(background) ? Adapt(image) : image;
 
     /// <summary>
     ///  The adapted copy of <paramref name="image"/> (cached, not to be disposed), or <paramref name="image"/> itself

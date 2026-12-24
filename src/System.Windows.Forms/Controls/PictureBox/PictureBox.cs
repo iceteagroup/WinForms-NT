@@ -238,7 +238,7 @@ public partial class PictureBox : Control, ISupportInitialize
                 if (_defaultErrorImage is null)
                 {
                     // Can't share images across threads.
-                    t_defaultErrorImageForThread ??= NTGetIconResourceAsDefaultSizeBitmap("ImageInError");
+                    t_defaultErrorImageForThread ??= NTStockGlyphs.CreateImage(NTStockGlyph.ImageError);
 
                     _defaultErrorImage = t_defaultErrorImageForThread;
                 }
@@ -397,7 +397,7 @@ public partial class PictureBox : Control, ISupportInitialize
                 if (_defaultInitialImage is null)
                 {
                     // Can't share images across threads.
-                    t_defaultInitialImageForThread ??= NTGetIconResourceAsDefaultSizeBitmap("PictureBox.Loading");
+                    t_defaultInitialImageForThread ??= NTStockGlyphs.CreateImage(NTStockGlyph.ImageLoading);
                     _defaultInitialImage = t_defaultInitialImageForThread;
                 }
 
@@ -1128,7 +1128,10 @@ public partial class PictureBox : Control, ISupportInitialize
                 ? ImageRectangleFromSizeMode(PictureBoxSizeMode.CenterImage)
                 : ImageRectangle;
 
-            pe.Graphics.DrawImage(_image, drawingRect);
+            if (!NTStockGlyphs.TryDraw(pe.Graphics, _image, drawingRect, NTStockGlyphs.MakeVisible(ForeColor, BackColor)))
+            {
+                pe.Graphics.DrawImage(_image, drawingRect);
+            }
         }
 
         // The border is drawn in the non-client area (see PictureBox.NT.cs)

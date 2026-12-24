@@ -74,6 +74,11 @@ internal partial class ToolStripScrollButton
                 _image.Width,
                 _image.Height);
 
+            if (NTStockGlyphs.TryDraw(e.Graphics, _image, bounds, ForeColor, Enabled))
+            {
+                return;
+            }
+
             if (Enabled)
             {
                 e.Graphics.DrawImage(_image, bounds);

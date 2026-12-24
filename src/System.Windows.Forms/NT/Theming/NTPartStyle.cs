@@ -47,6 +47,30 @@ internal enum NTGlyph
     GripperHorizontal,
     GripperVertical,
     Ticks,
+
+    // Pictograms, drawn by NTIconPainter.
+    First,
+    Last,
+    Trash,
+    Pencil,
+    Printer,
+    Magnifier,
+    Page,
+    PagesTwo,
+    PagesThree,
+    PagesFour,
+    PagesSix,
+    Categorized,
+    Alphabetical,
+    PropertyPage,
+    PropertyList,
+    Lightning,
+    Picture,
+    PictureError,
+    ErrorCircle,
+    OverflowDown,
+    OverflowRight,
+    SizeGripLines,
 }
 
 /// <summary>Classic 3D borders (DrawEdge).</summary>

@@ -317,6 +317,12 @@
     "TOOLBAR/0/2, TOOLBAR/0/6, MENUBAND/1/2, MENUBAND/1/6": { "borderStyle": "raised3d" },
     "TOOLBAR/0/3, TOOLBAR/0/5, MENUBAND/1/3, MENUBAND/1/5": { "borderStyle": "sunken3d" },
 
+    // ---------------------------------------------------------------- GLYPH: the arrows of Windows
+    "GLYPH/SubmenuArrow, GLYPH/DropDownArrow, GLYPH/OverflowArrow, GLYPH/ComboBoxArrow, GLYPH/CalendarArrow": { "glyph": "arrowDown" },
+    "GLYPH/MenuScrollDown, GLYPH/Expand": { "glyph": "arrowDown" },
+    "GLYPH/MenuScrollUp, GLYPH/Collapse": { "glyph": "arrowUp" },
+    "STATUS/3, SCROLLBAR/10": { "glyph": "sizeGrip" },
+
     // ---------------------------------------------------------------- WINDOW
     "WINDOW": { "fill": { "gradient": ["@Window.Caption.Back", "@Window.Caption.BackEnd"], "angle": 0 } },
     "WINDOW/13, WINDOW/14, WINDOW/15, WINDOW/16, WINDOW/17, WINDOW/18, WINDOW/19, WINDOW/20, WINDOW/21, WINDOW/22, WINDOW/23, WINDOW/24": { "fill": "@Control", "borderStyle": "raised3d", "size": [16, 14], "glyphSize": 8 }

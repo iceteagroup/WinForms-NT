@@ -47,16 +47,14 @@ internal partial class ToolStripScrollButton : ToolStripControlHost
 
     protected override Padding DefaultPadding => Padding.Empty;
 
-    private static Image DownImage => t_downScrollImage ??= NTToolStripImages.GetIconResourceAsBestMatchBitmap(
-        typeof(ToolStripScrollButton),
-        "ScrollButtonDown",
+    private static Image DownImage => t_downScrollImage ??= NTStockGlyphs.CreateImage(
+        NTStockGlyph.MenuScrollDown,
         ScaleHelper.ScaleToDpi(s_defaultBitmapSize, ScaleHelper.InitialSystemDpi));
 
     internal StickyLabel Label => (StickyLabel)Control;
 
-    private static Image UpImage => t_upScrollImage ??= NTToolStripImages.GetIconResourceAsBestMatchBitmap(
-        typeof(ToolStripScrollButton),
-        "ScrollButtonUp",
+    private static Image UpImage => t_upScrollImage ??= NTStockGlyphs.CreateImage(
+        NTStockGlyph.MenuScrollUp,
         ScaleHelper.ScaleToDpi(s_defaultBitmapSize, ScaleHelper.InitialSystemDpi));
 
     private Timer MouseDownTimer => _mouseDownTimer ??= new Timer();

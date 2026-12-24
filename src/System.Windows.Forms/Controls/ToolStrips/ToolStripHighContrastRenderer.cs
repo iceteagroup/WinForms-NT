@@ -254,6 +254,11 @@ internal class ToolStripHighContrastRenderer : ToolStripSystemRenderer
         base.OnRenderItemText(e);
     }
 
+    private protected override Color NTGetGlyphColor(ToolStripItem? item)
+        => FillWhenSelected && item is not null && (item.Selected || item is ToolStripButton { Checked: true })
+            ? SystemColors.HighlightText
+            : base.NTGetGlyphColor(item);
+
     protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e)
     {
         // do nothing. LOGO requirements ask us not to paint background effects behind

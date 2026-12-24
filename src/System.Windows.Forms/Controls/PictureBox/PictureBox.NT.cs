@@ -11,16 +11,4 @@ public partial class PictureBox
 
     internal override void NTPaintNonClient(Graphics g)
         => NTBorders.Paint(g, new Rectangle(Point.Empty, Size), _borderStyle);
-
-    /// <summary>
-    ///  ScaleHelper.GetIconResourceAsDefaultSizeBitmap: the image of the icon resource that best matches the system
-    ///  icon size (the resources only have a 16x16 image).
-    /// </summary>
-    private static Bitmap NTGetIconResourceAsDefaultSizeBitmap(string resource)
-    {
-        using Stream stream = typeof(PictureBox).Module.Assembly.GetManifestResourceStream(typeof(PictureBox), resource)
-            ?? throw new ArgumentException(string.Format(SR.ResourceNotFound, typeof(PictureBox), resource));
-        using Icon icon = new(stream, SystemInformation.IconSize);
-        return icon.ToBitmap();
-    }
 }

@@ -2205,14 +2205,19 @@ public partial class DataGridViewComboBoxCell : DataGridViewCell
                             // if the height is odd - favor pushing it over one pixel down.
                             middle.Y += (dropRect.Height % 2);
 
-                            g.FillPolygon(
-                                SystemBrushes.ControlText,
-                                (Point[])
-                                [
-                                    new(middle.X - s_offset2X, middle.Y - 1),
-                                    new(middle.X + s_offset2X + 1, middle.Y - 1),
-                                    new(middle.X, middle.Y + s_offset2Y)
-                                ]);
+                            // NT: the arrow of the theme; the classic theme keeps the triangle.
+                            Color arrowColor = SystemColors.ControlText;
+                            if (!NTStockGlyphs.DrawArrow(g, NTStockGlyph.ComboBoxArrow, ArrowDirection.Down, middle, ref arrowColor))
+                            {
+                                g.FillPolygon(
+                                    NTThemeBrushes.Brush(arrowColor),
+                                    (Point[])
+                                    [
+                                        new(middle.X - s_offset2X, middle.Y - 1),
+                                        new(middle.X + s_offset2X + 1, middle.Y - 1),
+                                        new(middle.X, middle.Y + s_offset2Y)
+                                    ]);
+                            }
                         }
                         else if (!paintXPThemes)
                         {

@@ -42,8 +42,8 @@ internal partial class GridErrorDialog : Form
     public GridErrorDialog(PropertyGrid owner)
     {
         _ownerGrid = owner;
-        _expandImage = NTToolStripImages.GetIconResourceAsBitmap(typeof(PropertyGrid), "down", new Size(16, 16));
-        _collapseImage = NTToolStripImages.GetIconResourceAsBitmap(typeof(PropertyGrid), "up", new Size(16, 16));
+        _expandImage = NTStockGlyphs.CreateImage(NTStockGlyph.Expand);
+        _collapseImage = NTStockGlyphs.CreateImage(NTStockGlyph.Collapse);
 
         InitializeComponent();
 

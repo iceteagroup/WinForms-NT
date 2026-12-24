@@ -143,7 +143,7 @@ public partial class ComboBox
         {
             g.FillRectangle(NTThemeBrushes.Brush(SystemColors.Control), dropDownRect);
 
-            Brush brush = NTThemeBrushes.Brush(comboBox.Enabled ? SystemColors.ControlText : SystemColors.ControlDark);
+            Color arrowColor = comboBox.Enabled ? SystemColors.ControlText : SystemColors.ControlDark;
 
             Point middle = new(dropDownRect.Left + dropDownRect.Width / 2, dropDownRect.Top + dropDownRect.Height / 2);
             if (_origRightToLeft == RightToLeft.Yes)
@@ -157,8 +157,14 @@ public partial class ComboBox
                 middle.X += (dropDownRect.Width % 2);
             }
 
+            // NT: the arrow of the theme; the classic theme keeps the triangle.
+            if (NTStockGlyphs.DrawArrow(g, NTStockGlyph.ComboBoxArrow, ArrowDirection.Down, middle, ref arrowColor, comboBox.Enabled))
+            {
+                return;
+            }
+
             g.FillPolygon(
-                brush,
+                NTThemeBrushes.Brush(arrowColor),
                 (Point[])
                 [
                     new(middle.X - s_offsetPixels, middle.Y - 1),

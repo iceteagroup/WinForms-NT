@@ -121,16 +121,6 @@ public partial class DataGridView
     }
 
     /// <summary>
-    ///  Loads an icon resource of the assembly (<c>System.Windows.Forms.&lt;name&gt;</c>) as a bitmap of
-    ///  <paramref name="size"/> (the icon's default size when empty), like <c>ScaleHelper.GetIconResourceAsBitmap</c>.
-    /// </summary>
-    internal static Bitmap NTGetIconResourceAsBitmap(Type type, string name, Size size)
-    {
-        using Icon icon = size.IsEmpty ? new Icon(type, name) : new Icon(new Icon(type, name), size);
-        return icon.ToBitmap();
-    }
-
-    /// <summary>
     ///  ControlPaint.EnforceHeaderCellDividerContrast with the theme's window frame color (the upstream helper paints
     ///  with the unresolved system color).
     /// </summary>

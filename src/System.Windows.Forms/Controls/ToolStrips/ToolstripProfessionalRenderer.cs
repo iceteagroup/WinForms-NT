@@ -186,6 +186,17 @@ public class ToolStripProfessionalRenderer : ToolStripRenderer
 
         ArrowDirection direction = horizontal ? ArrowDirection.Down : ArrowDirection.Right;
 
+        // NT: the arrow of the theme, centered in the button; the classic theme keeps the triangle, the line and their
+        // highlights.
+        Rectangle button = horizontal
+            ? new(rightToLeft ? 0 : item.Width - _overflowButtonWidth, 0, _overflowButtonWidth, item.Height)
+            : new(0, item.Height - _overflowButtonWidth, item.Width, _overflowButtonWidth);
+        Color arrowColor = SystemColors.ControlText;
+        if (NTStockGlyphs.DrawArrow(g, NTStockGlyph.OverflowArrow, direction, new(button.X + (button.Width / 2), button.Y + (button.Height / 2)), ref arrowColor, item.Enabled))
+        {
+            return;
+        }
+
         // in RTL the white highlight goes BEFORE the black triangle.
         int rightToLeftShift = (rightToLeft && horizontal) ? -1 : 1;
 
@@ -756,6 +767,8 @@ public class ToolStripProfessionalRenderer : ToolStripRenderer
         base.OnRenderItemCheck(e);
     }
 
+    private protected override Color NTGetGlyphColor(ToolStripItem? item) => item?.ForeColor ?? SystemColors.ControlText;
+
     protected override void OnRenderItemImage(ToolStripItemImageRenderEventArgs e)
     {
         if (RendererOverride is not null)
@@ -784,6 +797,11 @@ public class ToolStripProfessionalRenderer : ToolStripRenderer
             if (!e.Item.Enabled)
             {
                 base.OnRenderItemImage(e);
+                return;
+            }
+
+            if (NTStockGlyphs.TryDraw(e.Graphics, image, imageRect, NTGetGlyphColor(e.Item)))
+            {
                 return;
             }
 

@@ -796,6 +796,12 @@ public partial class MonthCalendar
         }
 
         Color color = !enabled ? NTTheme.Get(KnownColor.GrayText) : hot ? NTTheme.Get("Calendar.TitleHotText") : NTTheme.Get("Calendar.Arrow");
+        Point middle = new(r.X + (r.Width / 2), r.Y + (r.Height / 2));
+        if (NTStockGlyphs.DrawArrow(g, NTStockGlyph.CalendarArrow, direction < 0 ? ArrowDirection.Left : ArrowDirection.Right, middle, ref color, enabled))
+        {
+            return;
+        }
+
         int size = 8;
         Rectangle box = new(r.X + (r.Width - size) / 2, r.Y + (r.Height - size) / 2, size, size);
         NTThemePainter.DrawGlyph(g, direction < 0 ? NTGlyph.ArrowLeft : NTGlyph.ArrowRight, box, color);

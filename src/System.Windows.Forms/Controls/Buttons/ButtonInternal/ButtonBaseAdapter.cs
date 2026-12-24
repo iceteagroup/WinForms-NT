@@ -452,7 +452,10 @@ internal abstract partial class ButtonBaseAdapter
 
         try
         {
-            if (!Control.Enabled)
+            if (NTStockGlyphs.TryDraw(graphics, image, new Rectangle(imageBounds.Location, image.Size), Control.ForeColor, Control.Enabled))
+            {
+            }
+            else if (!Control.Enabled)
             {
                 // Need to specify width and height
                 ControlPaint.DrawImageDisabled(graphics, image, imageBounds, unscaledImage: true);

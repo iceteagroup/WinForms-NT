@@ -579,6 +579,7 @@ internal readonly record struct NTPartKey(string ClassName, int Part, int State)
             "FrameBottom", "SmallFrameLeft", "SmallFrameRight", "SmallFrameBottom", "SysButton", "MdiSysButton", "MinButton", "MdiMinButton",
             "MaxButton", "CloseButton", "SmallCloseButton", "MdiCloseButton", "RestoreButton", "MdiRestoreButton", "HelpButton", "MdiHelpButton",
             "HorzScroll", "HorzThumb", "VertScroll", "VertThumb", "Dialog");
+        Add(NTStockGlyphs.ClassName, Enum.GetNames<NTStockGlyph>()[1..]);
         return names;
     }
 

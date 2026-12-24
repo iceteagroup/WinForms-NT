@@ -45,8 +45,4 @@ internal static class NTToolStripImages
         bitmap.Dispose();
         return scaled;
     }
-
-    /// <summary>Gets the icon resource as a bitmap of its default (16x16 for these resources) size.</summary>
-    internal static Bitmap GetIconResourceAsDefaultSizeBitmap(Type type, string resource)
-        => GetIconResourceAsBestMatchBitmap(type, resource, new Size(16, 16));
 }

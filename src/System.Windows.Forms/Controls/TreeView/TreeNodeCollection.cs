@@ -42,12 +42,36 @@ public class TreeNodeCollection : IList
             ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, _owner._childCount);
             ArgumentNullException.ThrowIfNull(value);
 
-            TreeView tv = _owner._treeView!;
+            TreeView? tv = _owner.TreeView;
             TreeNode actual = _owner._children[index];
 
             if (value._treeView is not null && value._treeView != tv)
             {
                 throw new ArgumentException(string.Format(SR.TreeNodeBoundToAnotherTreeView), nameof(value));
+            }
+
+            if (tv is null)
+            {
+                // The nodes are not in a tree view yet.
+                if (value == actual)
+                {
+                    return;
+                }
+
+                if (value._parent == _owner)
+                {
+                    // Another node of this collection: the two nodes change places, so that no node is in the
+                    // collection twice and a swap or a sort by index works.
+                    (_owner._children[index], _owner._children[value._index]) = (value, actual);
+                    (value._index, actual._index) = (actual._index, value._index);
+                    return;
+                }
+
+                // Before the node is removed: when the new one is refused, nothing changes.
+                _owner.CheckParentingCycle(value);
+                Remove(actual);
+                Insert(index, value);
+                return;
             }
 
             if (tv._nodesByHandle.ContainsKey(value.Handle) && value._index != index)

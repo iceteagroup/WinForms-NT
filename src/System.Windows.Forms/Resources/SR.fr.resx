@@ -9330,4 +9330,32 @@ Pour remplacer cette boîte de dialogue par défaut, traitez l'événement DataE
     <value>Image collée.png</value>
     <comment>WinForms-NT: machine translation, needs review</comment>
   </data>
+  <data name="NTFontDialog_WeightLabel" xml:space="preserve">
+    <value>&amp;Graisse :</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTFontDialog_LetterSpacingLabel" xml:space="preserve">
+    <value>&amp;Espacement (pt) :</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTFontDialog_LineHeightLabel" xml:space="preserve">
+    <value>&amp;Interligne :</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTFontDialog_Default" xml:space="preserve">
+    <value>Par défaut</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTFontDialog_WeightNotValid" xml:space="preserve">
+    <value>La graisse doit être un nombre entier compris entre 1 et 1000.</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTFontDialog_LetterSpacingNotValid" xml:space="preserve">
+    <value>L'espacement doit être un nombre.</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTFontDialog_LineHeightNotValid" xml:space="preserve">
+    <value>L'interligne doit être un nombre supérieur à 0.</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
 </root>

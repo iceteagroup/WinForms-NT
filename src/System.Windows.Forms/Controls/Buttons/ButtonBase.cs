@@ -1178,8 +1178,13 @@ public abstract partial class ButtonBase : Control, ICommandBindingTargetProvide
     {
         if (AutoEllipsis)
         {
+            // NT: the preferred size has room around the text (it is higher than the default height), so a smaller
+            // button can still show its whole text, without the tooltip (dotnet/winforms#5527).
+            // The flag also selects the ellipsis format: measure without it.
+            ShowToolTip = false;
             Size preferredSize = PreferredSize;
-            ShowToolTip = (ClientRectangle.Width < preferredSize.Width || ClientRectangle.Height < preferredSize.Height);
+            ShowToolTip = (ClientRectangle.Width < preferredSize.Width || ClientRectangle.Height < preferredSize.Height)
+                && Adapter.NTIsTextCut(pevent);
         }
         else
         {

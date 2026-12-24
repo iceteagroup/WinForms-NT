@@ -36,14 +36,13 @@ public abstract partial class DataGridViewCell : DataGridViewElement, ICloneable
 
     private protected static readonly int s_propCellValue = PropertyStore.CreateKey();
     private static readonly int s_propCellContextMenuStrip = PropertyStore.CreateKey();
+    private static readonly int s_propCellContextMenuStripReleased = PropertyStore.CreateKey();
     private static readonly int s_propCellErrorText = PropertyStore.CreateKey();
     private static readonly int s_propCellStyle = PropertyStore.CreateKey();
     private static readonly int s_propCellValueType = PropertyStore.CreateKey();
     private static readonly int s_propCellTag = PropertyStore.CreateKey();
     private static readonly int s_propCellToolTipText = PropertyStore.CreateKey();
     private static readonly int s_propCellAccessibilityObject = PropertyStore.CreateKey();
-
-    private static Bitmap? s_errorBmp;
 
     /// <summary>
     ///  Contains non-empty neighboring cells around the current cell.
@@ -112,14 +111,18 @@ public abstract partial class DataGridViewCell : DataGridViewElement, ICloneable
 
     private ContextMenuStrip? ContextMenuStripInternal
     {
-        get => Properties.GetValueOrDefault<ContextMenuStrip>(s_propCellContextMenuStrip);
+        // A cell outside a grid does not follow Disposed (see UpdateContextMenuStripDisposedHandler).
+        get => Properties.TryGetValue(s_propCellContextMenuStrip, out ContextMenuStrip? menu)
+            && (!menu.IsDisposed || Properties.ContainsKey(s_propCellContextMenuStripReleased))
+                ? menu
+                : null;
         set
         {
             ContextMenuStrip? oldValue = Properties.AddOrRemoveValue(s_propCellContextMenuStrip, value);
             if (oldValue != value)
             {
                 oldValue?.Disposed -= DetachContextMenuStrip;
-                value?.Disposed += DetachContextMenuStrip;
+                UpdateContextMenuStripDisposedHandler();
                 DataGridView?.OnCellContextMenuStripChanged(this);
             }
         }
@@ -1120,7 +1123,13 @@ public abstract partial class DataGridViewCell : DataGridViewElement, ICloneable
         if (disposing)
         {
             ContextMenuStrip? contextMenuStrip = ContextMenuStripInternal;
-            contextMenuStrip?.Disposed -= DetachContextMenuStrip;
+            if (contextMenuStrip is not null)
+            {
+                contextMenuStrip.Disposed -= DetachContextMenuStrip;
+
+                // A disposed cell keeps the menu it has, even when that is disposed later.
+                Properties.AddOrRemoveValue(s_propCellContextMenuStripReleased, true);
+            }
         }
 
         // If you are adding releasing unmanaged resources code here (disposing == false), you need to remove this
@@ -1264,9 +1273,6 @@ public abstract partial class DataGridViewCell : DataGridViewElement, ICloneable
             prevCh = ch;
         }
     }
-
-    private static Bitmap GetBitmap(string bitmapName) =>
-        DataGridView.NTGetIconResourceAsBitmap(typeof(DataGridViewCell), bitmapName, new Size(s_iconsWidth, s_iconsHeight));
 
     protected virtual object? GetClipboardContent(
         int rowIndex,
@@ -3059,7 +3065,24 @@ public abstract partial class DataGridViewCell : DataGridViewElement, ICloneable
             }
         }
 
+        UpdateContextMenuStripDisposedHandler();
         base.OnDataGridViewChanged();
+    }
+
+    /// <summary>
+    ///  Follows the Disposed event of the context menu only while the cell is in a grid. The menu usually lives longer
+    ///  than the cell, and the event would keep a removed cell in memory.
+    /// </summary>
+    private void UpdateContextMenuStripDisposedHandler()
+    {
+        if (Properties.TryGetValue(s_propCellContextMenuStrip, out ContextMenuStrip? menu))
+        {
+            menu.Disposed -= DetachContextMenuStrip;
+            if (DataGridView is not null)
+            {
+                menu.Disposed += DetachContextMenuStrip;
+            }
+        }
     }
 
     protected virtual void Paint(
@@ -3544,12 +3567,8 @@ public abstract partial class DataGridViewCell : DataGridViewElement, ICloneable
     {
         ArgumentNullException.ThrowIfNull(graphics);
 
-        s_errorBmp ??= GetBitmap("DataGridViewRow.error");
-
-        lock (s_errorBmp)
-        {
-            graphics.DrawImage(s_errorBmp, iconBounds, 0, 0, s_iconsWidth, s_iconsHeight, GraphicsUnit.Pixel);
-        }
+        // NT: drawn, not a bitmap (NTGridGlyphs).
+        NTGridGlyphs.DrawError(graphics, iconBounds);
     }
 
     internal void PaintErrorIcon(

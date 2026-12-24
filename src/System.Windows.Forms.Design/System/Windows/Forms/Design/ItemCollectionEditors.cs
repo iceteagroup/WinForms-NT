@@ -1,5 +1,6 @@
 // Copyright (c) Ice Tea Group LLC. Licensed under the MIT license.
 
+using System.Collections;
 using System.ComponentModel;
 using System.ComponentModel.Design;
 using System.Globalization;
@@ -36,7 +37,36 @@ internal sealed class ListViewItemCollectionEditor : CollectionEditor
 
     protected override Type[] CreateNewItemTypes() => [typeof(ListViewItem)];
 
-    protected override object? CreateInstance(Type itemType) => new ListViewItem(nameof(ListViewItem));
+    protected override object? CreateInstance(Type itemType)
+        => new ListViewItem(nameof(ListViewItem)) { NTEditedListView = Context?.Instance as ListView };
+
+    /// <summary>
+    ///  Puts the edited items into the list. An item that leaves the list leaves its group too, so the groups chosen in
+    ///  the dialog are set again.
+    /// </summary>
+    private protected override void NTSetItems(IList list, IReadOnlyList<object?> items)
+    {
+        (ListViewItem Item, ListViewGroup? Group)[] groups = [.. items.OfType<ListViewItem>().Select(item => (item, item.Group))];
+        base.NTSetItems(list, items);
+        foreach ((ListViewItem item, ListViewGroup? group) in groups)
+        {
+            item.NTEditedListView = null;
+            if (item.Group != group && (group is null || group.ListView == item.ListView))
+            {
+                item.Group = group;
+            }
+        }
+    }
+
+    /// <summary>An item that was added in the dialog and is not kept must not stay in the group chosen for it.</summary>
+    private protected override void NTDiscardItem(object item)
+    {
+        if (item is ListViewItem { ListView: null } discarded)
+        {
+            discarded.NTEditedListView = null;
+            discarded.Group = null;
+        }
+    }
 
     protected override string GetDisplayText(object? value)
         => value is ListViewItem { Text.Length: > 0 } item ? item.Text : base.GetDisplayText(value);

@@ -449,6 +449,14 @@ public class ToolStripSystemRenderer : ToolStripRenderer
     /// </summary>
     protected override void OnRenderLabelBackground(ToolStripItemRenderEventArgs e)
     {
+        // NT: the text of a selected link is drawn in HighlightText in a contrast theme, and needs the background for it
+        // (dotnet/winforms#14098).
+        if (RendererOverride is ToolStripHighContrastRenderer)
+        {
+            base.OnRenderLabelBackground(e);
+            return;
+        }
+
         RenderLabelInternal(e);
     }
 

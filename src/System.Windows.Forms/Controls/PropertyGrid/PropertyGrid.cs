@@ -3642,6 +3642,9 @@ public partial class PropertyGrid : ContainerControl
         }
     }
 
+    // The items SetupToolbar put into the toolbar, to tell them from those of the application.
+    private HashSet<ToolStripItem> _ownToolbarItems = [];
+
     private void SetupToolbar() => SetupToolbar(fullRebuild: false);
 
     private void SetupToolbar(bool fullRebuild)
@@ -3671,8 +3674,19 @@ public partial class PropertyGrid : ContainerControl
 
         int i;
 
+        // Items the application added to the toolbar, with their positions: the grid's own buttons are created again,
+        // these go back where they were.
+        List<(int Index, ToolStripItem Item)> customItems = [];
+        for (i = 0; i < _toolStrip.Items.Count; i++)
+        {
+            if (!_ownToolbarItems.Contains(_toolStrip.Items[i]))
+            {
+                customItems.Add((i, _toolStrip.Items[i]));
+            }
+        }
+
         // We manage the buttons as a separate list so the toolbar doesn't flash.
-        List<ToolStripItem> buttonList = fullRebuild ? new() : new(_toolStrip.Items.OfType<ToolStripItem>());
+        List<ToolStripItem> buttonList = fullRebuild ? new() : new(_toolStrip.Items.OfType<ToolStripItem>().Where(_ownToolbarItems.Contains));
 
         // Setup the view type buttons. We only need to do this once.
         if (_viewSortButtons is null || fullRebuild)
@@ -3785,6 +3799,11 @@ public partial class PropertyGrid : ContainerControl
 
         _viewPropertyPagesButton.Enabled = false;
         buttonList.Add(_viewPropertyPagesButton);
+        _ownToolbarItems = [.. buttonList];
+        foreach ((int index, ToolStripItem item) in customItems)
+        {
+            buttonList.Insert(Math.Min(index, buttonList.Count), item);
+        }
 
         // Dispose this so it will get recreated for any new buttons.
         _largeButtonImages?.Dispose();

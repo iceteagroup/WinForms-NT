@@ -86,6 +86,20 @@ public class WindowsIntegrationTests
         });
     }
 
+    /// <summary>A default platform left by late code, then a test with a headless platform: the next test can start.</summary>
+    [WindowsFact]
+    public void Platform_StartsAfterALeftoverAndAHeadlessTest()
+    {
+        RunOnSta(platform =>
+        {
+            platform.Dispose();
+            Assert.IsType<Win32Platform>(NTPlatform.Current);
+            new MappingTests().WindowChrome_WmNcHitTestCodes();
+            using Win32Platform next = TestPlatforms.Create();
+            Assert.NotEqual(0, next.HelperWindow);
+        });
+    }
+
     [WindowsFact]
     public void Wakeup_FromAnotherThread_EndsTheWait()
     {
@@ -257,6 +271,75 @@ public class WindowsIntegrationTests
     }
 
     /// <summary>
+    ///  A form or dialog is in front of an owner that is always on top (dotnet/winforms#6190), also after its own
+    ///  TopMost property was set and reset.
+    /// </summary>
+    [WindowsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OwnedForm_OfATopMostOwner_IsAboveIt(bool modal)
+    {
+        RunOnSta(platform =>
+        {
+            NTPlatform.Reset(platform);
+            NTDispatcher.Reset();
+            NTDispatcher.EnsureUIThread();
+            try
+            {
+                using Form owner = new() { TopMost = true, StartPosition = FormStartPosition.Manual, Bounds = new Rectangle(100, 100, 400, 300) };
+                owner.Show();
+                using Form owned = new() { StartPosition = FormStartPosition.Manual, Bounds = new Rectangle(150, 150, 200, 150) };
+                List<bool> above = [];
+                owned.Shown += (_, _) =>
+                {
+                    above.Add(IsAbove(owned, owner));
+                    owned.TopMost = true;
+                    above.Add(IsAbove(owned, owner));
+                    owned.TopMost = false;
+                    above.Add(IsAbove(owned, owner));
+                    owned.Close();
+                };
+                if (modal)
+                {
+                    owned.ShowDialog(owner);
+                }
+                else
+                {
+                    owned.Show(owner);
+                    for (int i = 0; i < 100 && owned.Visible; i++)
+                    {
+                        NTDispatcher.RunOnce(TimeSpan.FromMilliseconds(10));
+                    }
+                }
+
+                Assert.Equal([true, true, true], above);
+                owner.Close();
+                NTDispatcher.RunOnce(TimeSpan.Zero);
+            }
+            finally
+            {
+                NTPlatform.Reset(null);
+                NTDispatcher.Reset();
+            }
+        });
+    }
+
+    private static bool IsAbove(Form first, Form second)
+    {
+        const uint GwHwndNext = 2;
+        nint other = second.GetNativeWindowHandle();
+        for (nint window = User32.GetWindow(first.GetNativeWindowHandle(), GwHwndNext); window != 0; window = User32.GetWindow(window, GwHwndNext))
+        {
+            if (window == other)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
     ///  The HWND of a sizable form is its visible frame, not its bounds: what Windows reports as the window
     ///  (DWMWA_EXTENDED_FRAME_BOUNDS, the rectangle of Snipping Tool, Alt+PrtScn, window sharing, Snap and thumbnails)
     ///  had the invisible resize margin of the chrome around it, captured as padding of whatever was behind the window.
@@ -411,6 +494,110 @@ public class WindowsIntegrationTests
             RunDispatcher(20);
             Assert.True(User32.IsWindowVisible(hwnd) != 0, "Show does nothing after a native hide");
             Assert.Equal([false, true], changes);
+        });
+    }
+
+    /// <summary>
+    ///  A font change scales the controls of a maximized form, not the form or its window (dotnet/winforms#12481), also
+    ///  when the form was already maximized when it was shown.
+    /// </summary>
+    [WindowsTheory]
+    [InlineData(false, 14f)]
+    [InlineData(true, 14f)]
+    [InlineData(false, 7f)]
+    public void Maximized_FontChange_KeepsTheSizeAndTheAnchors(bool shownMaximized, float fontSize)
+    {
+        RunWithForm(_ =>
+        {
+            using Form form = new() { ClientSize = new Size(500, 300), AutoScaleMode = AutoScaleMode.Font };
+            form.AutoScaleDimensions = form.CurrentAutoScaleDimensions;
+            Button button = new() { Bounds = new Rectangle(400, 250, 75, 23), Anchor = AnchorStyles.Right | AnchorStyles.Bottom };
+            TextBox text = new() { Bounds = new Rectangle(20, 20, 460, 23), Anchor = AnchorStyles.Left | AnchorStyles.Top | AnchorStyles.Right };
+            form.Controls.AddRange([button, text]);
+            Size normal = form.Size;
+            form.WindowState = shownMaximized ? FormWindowState.Maximized : FormWindowState.Normal;
+            form.Show();
+            RunDispatcher(20);
+            form.WindowState = FormWindowState.Maximized;
+            RunDispatcher(20);
+
+            nint hwnd = form.GetNativeWindowHandle();
+            Rectangle maximized = form.Bounds;
+            Rectangle window = WindowRect(hwnd);
+            Assert.Equal(normal, form.RestoreBounds.Size);
+            float factor = fontSize / form.Font.Size;
+            int width = button.Width;
+
+            form.Font = new Font(form.Font.FontFamily, fontSize);
+            RunDispatcher(20);
+
+            Assert.Equal(maximized, form.Bounds);
+            Assert.Equal(window, WindowRect(hwnd));
+            Assert.True(User32.IsZoomed(hwnd) != 0);
+            Assert.Equal(normal, form.RestoreBounds.Size);
+            Assert.True(factor > 1 ? button.Width > width : button.Width < width, $"The button is {button.Width} wide, it was {width}");
+            AssertAnchored();
+
+            form.WindowState = FormWindowState.Normal;
+            RunDispatcher(20);
+            Assert.Equal(normal, form.Size);
+            AssertAnchored();
+
+            // The designed distances to the sides, scaled with the font.
+            void AssertAnchored()
+            {
+                Assert.InRange(form.ClientSize.Width - button.Right, (int)(25 * factor * 0.8f), (int)(25 * factor * 1.25f));
+                Assert.InRange(form.ClientSize.Height - button.Bottom, (int)(27 * factor * 0.8f), (int)(27 * factor * 1.25f));
+                Assert.InRange(text.Left, (int)(20 * factor * 0.8f), (int)(20 * factor * 1.25f));
+                Assert.InRange(form.ClientSize.Width - text.Right, (int)(20 * factor * 0.8f), (int)(20 * factor * 1.25f));
+            }
+        });
+    }
+
+    /// <summary>
+    ///  RestoreBounds of a maximized or minimized form are its normal bounds, whether the application or the user changed
+    ///  the state: they were the bounds of the maximized window.
+    /// </summary>
+    [WindowsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RestoreBounds_AreTheNormalBounds(bool byTheUser)
+    {
+        RunWithForm(form =>
+        {
+            Rectangle normal = form.Bounds;
+            Assert.Equal(normal, form.RestoreBounds);
+            nint hwnd = form.GetNativeWindowHandle();
+
+            Set(FormWindowState.Maximized, Win32Const.SW_SHOWMAXIMIZED);
+            Assert.NotEqual(normal, form.Bounds);
+            Assert.Equal(normal, form.RestoreBounds);
+            Set(FormWindowState.Normal, Win32Const.SW_SHOWNORMAL);
+            Assert.Equal(normal, form.RestoreBounds);
+            Set(FormWindowState.Minimized, Win32Const.SW_MINIMIZE);
+            Assert.Equal(normal, form.RestoreBounds);
+            Set(FormWindowState.Normal, Win32Const.SW_SHOWNORMAL);
+            Assert.Equal(normal, form.Bounds);
+            Assert.Equal(normal, form.RestoreBounds);
+
+            form.Bounds = new Rectangle(150, 130, 420, 310);
+            RunDispatcher(20);
+            Assert.Equal(form.Bounds, form.RestoreBounds);
+
+            void Set(FormWindowState state, int command)
+            {
+                if (byTheUser)
+                {
+                    User32.ShowWindow(hwnd, command);
+                }
+                else
+                {
+                    form.WindowState = state;
+                }
+
+                RunDispatcher(20);
+                Assert.Equal(state, form.WindowState);
+            }
         });
     }
 

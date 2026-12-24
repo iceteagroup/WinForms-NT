@@ -4,6 +4,115 @@ namespace System.Windows.Forms.Tests;
 
 public class FormTests : HeadlessTest
 {
+    /// <summary>
+    ///  An MDI child gives the focus back to the control that had it, also in a split container or a user control
+    ///  (dotnet/winforms#2799): it went to the first control.
+    /// </summary>
+    [Fact]
+    public void MdiChild_ActivatedAgain_FocusesTheSameControlInAContainer()
+    {
+        using Form main = new() { IsMdiContainer = true, Size = new Size(900, 600) };
+        Form first = new() { MdiParent = main };
+        TextBox top = new();
+        SplitContainer split = new() { Top = 30, Size = new Size(300, 100) };
+        TextBox left = new();
+        Button right = new();
+        split.Panel1.Controls.Add(left);
+        split.Panel2.Controls.Add(right);
+        first.Controls.Add(top);
+        first.Controls.Add(split);
+        Form second = new() { MdiParent = main };
+        TextBox other = new();
+        second.Controls.Add(other);
+        main.Show();
+        first.Show();
+        second.Show();
+        DoEvents();
+
+        foreach (Control control in new Control[] { left, right, top })
+        {
+            first.Activate();
+            control.Focus();
+            Assert.True(control.Focused);
+
+            int enters = 0;
+            int leaves = 0;
+            EventHandler onEnter = (_, _) => enters++;
+            EventHandler onLeave = (_, _) => leaves++;
+            control.Enter += onEnter;
+            control.Leave += onLeave;
+            second.Activate();
+            DoEvents();
+            Assert.True(other.Focused);
+            Assert.Equal(1, leaves);
+            Assert.Same(control == top ? top : split, first.ActiveControl);
+
+            first.Activate();
+            DoEvents();
+            Assert.True(control.Focused, $"{first.ActiveControl} got the focus");
+            Assert.Equal((1, 1), (enters, leaves));
+            control.Enter -= onEnter;
+            control.Leave -= onLeave;
+        }
+    }
+
+    /// <summary>
+    ///  The control that had the focus in a container of an MDI child was hidden or disabled while another child was
+    ///  active: the first control gets the focus.
+    /// </summary>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void MdiChild_ActivatedAgain_FocusesTheFirstControlWhenTheLastOneIsUnavailable(bool userControl, bool hide)
+    {
+        using Form main = new() { IsMdiContainer = true, Size = new Size(900, 600) };
+        Form first = new() { MdiParent = main };
+        TextBox top = new();
+        TextBox inner = new();
+        SplitContainer split = new() { Dock = DockStyle.Fill };
+        split.Panel1.Controls.Add(inner);
+        UserControl user = new() { Top = 30, Size = new Size(300, 100) };
+        user.Controls.Add(userControl ? inner : split);
+        first.Controls.Add(top);
+        first.Controls.Add(user);
+        Form second = new() { MdiParent = main };
+        TextBox other = new();
+        second.Controls.Add(other);
+        main.Show();
+        first.Show();
+        second.Show();
+        first.Activate();
+        inner.Focus();
+        second.Activate();
+        DoEvents();
+        Assert.True(other.Focused);
+
+        if (hide)
+        {
+            inner.Visible = false;
+        }
+        else
+        {
+            inner.Enabled = false;
+        }
+
+        first.Activate();
+        DoEvents();
+
+        Assert.True(top.Focused, $"{first.ActiveControl} got the focus");
+        Assert.Same(top, first.ActiveControl);
+
+        // It can get the focus again when it is back.
+        inner.Visible = inner.Enabled = true;
+        inner.Focus();
+        second.Activate();
+        first.Activate();
+        DoEvents();
+        Assert.True(inner.Focused);
+    }
+
     [Fact]
     public void Show_CreatesPlatformWindow_AndPresents()
     {
@@ -134,5 +243,88 @@ public class FormTests : HeadlessTest
         sink.OnVisibilityChanged(false);
         Assert.False(form.Visible);
         Assert.Equal([true, false], changes);
+    }
+
+    /// <summary>
+    ///  A font change scales the controls of a maximized form, not the form (dotnet/winforms#12481): it became larger
+    ///  than the screen, with the controls at its right and bottom sides out of sight.
+    /// </summary>
+    [Fact]
+    public void Maximized_FontChange_KeepsTheSizeAndTheAnchors()
+    {
+        using Form form = new() { ClientSize = new Size(500, 300), AutoScaleMode = AutoScaleMode.Font, AutoScaleDimensions = new SizeF(7, 15) };
+        Button button = new() { Bounds = new Rectangle(400, 250, 75, 23), Anchor = AnchorStyles.Right | AnchorStyles.Bottom };
+        form.Controls.Add(button);
+        form.Show();
+        Size normal = form.Size;
+        form.WindowState = FormWindowState.Maximized;
+        DoEvents();
+        Rectangle maximized = form.Bounds;
+
+        form.Font = new Font(form.Font.FontFamily, 14f);
+        DoEvents();
+
+        Assert.Equal(maximized, form.Bounds);
+        Assert.True(button.Width > 75);
+        Assert.InRange(form.ClientSize.Width - button.Right, 25, 50);
+        Assert.InRange(form.ClientSize.Height - button.Bottom, 27, 54);
+
+        form.WindowState = FormWindowState.Normal;
+        DoEvents();
+        Assert.Equal(normal, form.Size);
+        Assert.InRange(form.ClientSize.Width - button.Right, 25, 50);
+    }
+
+    /// <summary>RestoreBounds of a maximized or minimized form are its normal bounds, not the ones it has in that state.</summary>
+    [Theory]
+    [InlineData(FormWindowState.Maximized)]
+    [InlineData(FormWindowState.Minimized)]
+    public void RestoreBounds_AreTheNormalBounds(FormWindowState state)
+    {
+        Rectangle normal = new(120, 90, 500, 300);
+        using Form form = new() { StartPosition = FormStartPosition.Manual, Bounds = normal };
+        form.Show();
+        DoEvents();
+        Assert.Equal(normal, form.RestoreBounds);
+
+        form.WindowState = state;
+        DoEvents();
+        Assert.Equal(normal, form.RestoreBounds);
+        form.Font = new Font(form.Font.FontFamily, 14f);
+        DoEvents();
+        Assert.Equal(normal, form.RestoreBounds);
+
+        form.WindowState = FormWindowState.Normal;
+        DoEvents();
+        Assert.Equal(form.Bounds, form.RestoreBounds);
+        form.Location = new Point(60, 50);
+        DoEvents();
+        Assert.Equal(form.Bounds, form.RestoreBounds);
+    }
+
+    [Theory]
+    [InlineData(FormWindowState.Maximized)]
+    [InlineData(FormWindowState.Minimized)]
+    public void RestoreBounds_OfAnMdiChild_AreTheNormalBounds(FormWindowState state)
+    {
+        using Form main = new() { IsMdiContainer = true, Size = new Size(900, 600) };
+        Rectangle normal = new(30, 20, 300, 200);
+        Form child = new() { MdiParent = main, StartPosition = FormStartPosition.Manual, Bounds = normal };
+        main.Show();
+        child.Show();
+        DoEvents();
+
+        child.WindowState = state;
+        DoEvents();
+        Assert.NotEqual(normal, child.Bounds);
+        Assert.Equal(normal, child.RestoreBounds);
+        main.Size = new Size(1000, 700);
+        DoEvents();
+        Assert.Equal(normal, child.RestoreBounds);
+
+        child.WindowState = FormWindowState.Normal;
+        DoEvents();
+        Assert.Equal(normal, child.Bounds);
+        Assert.Equal(normal, child.RestoreBounds);
     }
 }

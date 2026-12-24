@@ -56,7 +56,7 @@ internal sealed class NTPrintDialogForm : Form
         StartPosition = FormStartPosition.CenterParent;
 
         // Printer.
-        GroupBox printerGroup = new() { Text = SR.NTPrint_Printer };
+        NTDialogGroup printerGroup = new() { Text = SR.NTPrint_Printer };
         printerGroup.SetBounds(L(8), L(8), L(420), L(130));
         printerGroup.Controls.Add(new Label { Text = SR.NTPrint_NameLabel, AutoSize = true, Location = new Point(L(10), L(25)) });
         _printer.SetBounds(L(80), L(21), L(226), L(23));
@@ -103,7 +103,7 @@ internal sealed class NTPrintDialogForm : Form
         if (!setupOnly && printDialog is not null)
         {
             // Print range.
-            GroupBox range = new() { Text = SR.NTPrint_PrintRange };
+            NTDialogGroup range = new() { Text = SR.NTPrint_PrintRange };
             range.SetBounds(L(8), L(146), L(230), L(110));
             _all.Location = new Point(L(12), L(22));
             _pages.Location = new Point(L(12), L(48));
@@ -137,7 +137,7 @@ internal sealed class NTPrintDialogForm : Form
             _to.ValueChanged += (s, e) => _pages.Checked = true;
 
             // Copies.
-            GroupBox copies = new() { Text = SR.NTPrint_Copies };
+            NTDialogGroup copies = new() { Text = SR.NTPrint_Copies };
             copies.SetBounds(L(246), L(146), L(182), L(110));
             copies.Controls.Add(new Label { Text = SR.NTPrint_NumberOfCopies, AutoSize = true, Location = new Point(L(10), L(26)) });
             _copies.SetBounds(L(120), L(22), L(52), L(23));

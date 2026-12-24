@@ -570,25 +570,38 @@ public partial class ToolTip
             if (StemOnTop)
             {
                 // Top edge with the stem: a right triangle whose tip is above its left side, like comctl32.
-                path.AddArc(body.X, body.Y, d, d, 180, 90);
+                AddCorner(body.X, body.Y, 180);
                 path.AddLine(stemX, body.Y, stemX, r.Y);
                 path.AddLine(stemX, r.Y, stemX + StemHeight, body.Y);
-                path.AddArc(body.Right - d, body.Y, d, d, 270, 90);
-                path.AddArc(body.Right - d, body.Bottom - d, d, d, 0, 90);
-                path.AddArc(body.X, body.Bottom - d, d, d, 90, 90);
+                AddCorner(body.Right - d, body.Y, 270);
+                AddCorner(body.Right - d, body.Bottom - d, 0);
+                AddCorner(body.X, body.Bottom - d, 90);
             }
             else
             {
-                path.AddArc(body.X, body.Y, d, d, 180, 90);
-                path.AddArc(body.Right - d, body.Y, d, d, 270, 90);
-                path.AddArc(body.Right - d, body.Bottom - d, d, d, 0, 90);
+                AddCorner(body.X, body.Y, 180);
+                AddCorner(body.Right - d, body.Y, 270);
+                AddCorner(body.Right - d, body.Bottom - d, 0);
                 path.AddLine(stemX + StemHeight, body.Bottom, stemX, r.Bottom);
                 path.AddLine(stemX, r.Bottom, stemX, body.Bottom);
-                path.AddArc(body.X, body.Bottom - d, d, d, 90, 90);
+                AddCorner(body.X, body.Bottom - d, 90);
             }
 
             path.CloseFigure();
             return path;
+
+            // A theme with square corners (classic) has a radius of 0, which AddArc refuses: the corner is a point.
+            void AddCorner(int x, int y, int startAngle)
+            {
+                if (d > 0)
+                {
+                    path.AddArc(x, y, d, d, startAngle, 90);
+                }
+                else
+                {
+                    path.AddLine(x, y, x, y);
+                }
+            }
         }
 
         /// <summary>The standard tooltip icons (TTI_INFO, TTI_WARNING, TTI_ERROR), drawn from the theme palette.</summary>

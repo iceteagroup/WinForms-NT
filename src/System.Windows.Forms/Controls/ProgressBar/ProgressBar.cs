@@ -54,16 +54,16 @@ public partial class ProgressBar : Control
             if (!ShouldSerializeBackColor())
             {
                 BackColor = SystemColors.ControlDarkDark;
+
+                // NT: Windows disabled the visual styles here so that the colors apply; the managed renderer uses the
+                // colors of the application in dark mode instead (see ProgressBar.NT.cs).
+                NTRememberDarkModeColors();
             }
 
             if (!ShouldSerializeForeColor())
             {
                 ForeColor = SystemColors.Highlight;
             }
-
-            // NT: Windows disabled the visual styles here so that the colors apply; the managed renderer uses the
-            // colors in dark mode instead (see ProgressBar.NT.cs).
-            NTRememberDarkModeColors();
         }
     }
 

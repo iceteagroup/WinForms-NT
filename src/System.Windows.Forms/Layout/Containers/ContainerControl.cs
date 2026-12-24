@@ -384,7 +384,7 @@ public partial class ContainerControl : ScrollableControl, IContainerControl
             containerControl = parent.GetContainerControl() as ContainerControl;
             if (containerControl is not null)
             {
-                updateContainerActiveControl = (containerControl.ActiveControl != this);
+                updateContainerActiveControl = containerControl.ActiveControl != this || NTIsInInactiveMdiChild(containerControl);
             }
         }
 
@@ -655,9 +655,10 @@ public partial class ContainerControl : ScrollableControl, IContainerControl
 
         // GDI text metric height (tmHeight): the cell height (ascent + descent) scaled to the font size, truncated.
         // For Segoe UI (and Selawik) 9pt this is 15, the height of the designer's AutoScaleDimensions (7F, 15F).
+        // A line height set on the font is the height of its lines.
         FontFamily family = font.FontFamily;
         float pixels = font.SizeInPoints * 96f / 72f;
-        int em = family.GetEmHeight(font.Style);
+        int em = font.ShouldSerializeLineHeight() ? 0 : family.GetEmHeight(font.Style);
         int height = em > 0
             ? (int)(pixels * (family.GetCellAscent(font.Style) + family.GetCellDescent(font.Style)) / em)
             : font.Height;
@@ -772,7 +773,7 @@ public partial class ContainerControl : ScrollableControl, IContainerControl
             // to scale in Dpi mode (during WM_DPICHANGED event).
             // This may require scaling/relayout of the form. AutoScaleFactor will take
             // AutoScaleMode into account while scaling the controls.
-            if (AutoScaleMode != AutoScaleMode.None && IsHandleCreated)
+            if (NTScalesOnFontChanged())
             {
                 _currentAutoScaleDimensions = SizeF.Empty;
                 _currentAutoScaleFactor = AutoScaleFactor;
@@ -801,6 +802,28 @@ public partial class ContainerControl : ScrollableControl, IContainerControl
         {
             _currentAutoScaleFactor = previousAutoScaleFactor;
         }
+    }
+
+    /// <summary>
+    ///  NT: whether a font change scales this container now. Before the handle is created only the containers that
+    ///  scale with the font do (as in .NET Framework), and those that inherit their mode, with the factor of their parent.
+    /// </summary>
+    private bool NTScalesOnFontChanged()
+    {
+        if (IsHandleCreated)
+        {
+            return AutoScaleMode != AutoScaleMode.None;
+        }
+
+        if (AutoScaleMode == AutoScaleMode.Font && _state[s_stateScalingNeededOnLayout])
+        {
+            // The scaling from the dimensions of the designer still waits for the layout. Scaling now would record the
+            // new dimensions and lose it: the layout scales once, with the dimensions of the new font.
+            _currentAutoScaleDimensions = SizeF.Empty;
+            return false;
+        }
+
+        return AutoScaleMode is AutoScaleMode.Font or AutoScaleMode.Inherit;
     }
 
     /// <summary>
@@ -981,6 +1004,36 @@ public partial class ContainerControl : ScrollableControl, IContainerControl
     }
 
     /// <summary>
+    ///  Lays out the children of a container that was scaled by its parent, and had scaled its children before (in its
+    ///  constructor): they follow its new size by their anchors. The layout is suspended while scaling, and resuming it
+    ///  sets the anchors again from the current bounds: the children kept their size and the anchors were lost
+    ///  (dotnet/winforms#3007).
+    /// </summary>
+    private static void NTLayoutAnchoredChildren(Control container)
+    {
+        if (container.LayoutEngine != DefaultLayout.Instance || container.Controls is not { Count: > 0 } children)
+        {
+            return;
+        }
+
+        Size[] sizes = new Size[children.Count];
+        for (int i = 0; i < sizes.Length; i++)
+        {
+            sizes[i] = children[i].Size;
+        }
+
+        container.LayoutEngine.Layout(container, new LayoutEventArgs(container, PropertyNames.Bounds));
+
+        for (int i = 0; i < sizes.Length && i < children.Count; i++)
+        {
+            if (children[i].Size != sizes[i])
+            {
+                NTLayoutAnchoredChildren(children[i]);
+            }
+        }
+    }
+
+    /// <summary>
     ///  Overrides the default scaling mechanism to account for autoscaling. This override
     ///  behaves as follows: any unchanged controls are always scaled according to the container
     ///  control's <see cref="AutoScaleFactor"/>. Any changed controls are scaled according to the provided
@@ -1028,7 +1081,11 @@ public partial class ContainerControl : ScrollableControl, IContainerControl
                 {
                     ourExternalContainerFactor = SizeF.Empty;
 
-                    bool scaleUs = (requestingControl != this || _state[s_stateParentChanged] || causedByFontChanged);
+                    // NT: before the handle is created, a font change scales the container itself only when its parent
+                    // scales with the font too (as in .NET Framework). Otherwise it scales the content only.
+                    bool scaleUs = requestingControl != this
+                        || _state[s_stateParentChanged]
+                        || (causedByFontChanged && (IsHandleCreated || GetParentAutoScaleFactor() != new SizeF(1F, 1F)));
 
                     // For design time support:  we may be parented within another form
                     // that is not part of the designer.
@@ -1048,6 +1105,8 @@ public partial class ContainerControl : ScrollableControl, IContainerControl
                     }
                 }
 
+                Size sizeBeforeScaling = Size;
+
                 // Top-level window may be already scaled by WM_DPICHANGE message. So, we skip it in such case.
                 if (!_isScaledByDpiChangedEvent)
                 {
@@ -1057,6 +1116,11 @@ public partial class ContainerControl : ScrollableControl, IContainerControl
                 if (!_doNotScaleChildren)
                 {
                     ScaleChildControls(childIncludedFactor, ourExcludedFactor, requestingControl, causedByFontChanged);
+
+                    if (Size != sizeBeforeScaling && (ourExcludedFactor.IsEmpty || ourExcludedFactor == new SizeF(1, 1)))
+                    {
+                        NTLayoutAnchoredChildren(this);
+                    }
                 }
             }
         }
@@ -1443,6 +1507,68 @@ public partial class ContainerControl : ScrollableControl, IContainerControl
     }
 
     /// <summary>
+    ///  Whether <paramref name="container"/> is, or is in, an MDI child that is not the active control of its parent. The
+    ///  child keeps its own chain of active controls, so the chain is complete up to the child but not above it.
+    /// </summary>
+    private static bool NTIsInInactiveMdiChild(ContainerControl container)
+    {
+        for (Control? control = container; control is not null; control = control.ParentInternal)
+        {
+            if (control.ParentInternal is MdiClient client)
+            {
+                return client.ParentInternal?.GetContainerControl() is ContainerControl parent && parent.ActiveControl != control;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    ///  Whether the focus leaves the MDI child that <paramref name="container"/> is, or is in. The child keeps its chain
+    ///  of active controls, also the part in split containers and user controls: the same control gets the focus back
+    ///  when the child is activated again (dotnet/winforms#2799).
+    /// </summary>
+    private bool NTIsInLeftMdiChild(ContainerControl container)
+    {
+        for (Control? control = container; control is not null && control != this; control = control.ParentInternal)
+        {
+            if (control.ParentInternal is MdiClient)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    ///  Forgets the active control that a container inside this MDI child kept, if it was hidden or disabled since, so
+    ///  that the first control gets the focus when the child is activated again.
+    /// </summary>
+    private protected void NTResetUnavailableActiveControl()
+    {
+        ContainerControl container = InnerMostActiveContainerControl;
+        if (container == this)
+        {
+            return;
+        }
+
+        Control control = container.ActiveControl ?? container;
+        if ((control.Visible || !Visible) && (control.Enabled || !Enabled))
+        {
+            return;
+        }
+
+        while (container != this && container.ParentInternal?.GetContainerControl() is ContainerControl parent)
+        {
+            container._activeControl = null;
+            container = parent;
+        }
+
+        _activeControl = null;
+    }
+
+    /// <summary>
     ///  Updates the focusedControl variable by walking towards the activeControl variable, firing
     ///  enter and leave events and validation as necessary.
     /// </summary>
@@ -1509,7 +1635,7 @@ public partial class ContainerControl : ScrollableControl, IContainerControl
                     if (innerMostFCC != this)
                     {
                         innerMostFCC._focusedControl = null;
-                        if (innerMostFCC.ParentInternal is not (not null and MdiClient))
+                        if (!NTIsInLeftMdiChild(innerMostFCC))
                         {
                             // Don't reset the active control of a MDIChild that loses the focus
                             innerMostFCC._activeControl = null;
@@ -1527,7 +1653,10 @@ public partial class ContainerControl : ScrollableControl, IContainerControl
                         if (containerControl is not null && containerControl != this)
                         {
                             containerControl._focusedControl = null;
-                            containerControl._activeControl = null;
+                            if (!NTIsInLeftMdiChild(containerControl))
+                            {
+                                containerControl._activeControl = null;
+                            }
                         }
                     }
                 }

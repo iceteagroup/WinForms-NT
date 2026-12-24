@@ -392,7 +392,7 @@ public abstract partial class TextBoxBase
         if (v && h)
         {
             Rectangle corner = new(NTVBar.Bounds.X, NTHBar.Bounds.Y, NTVBar.Bounds.Width, NTHBar.Bounds.Height);
-            g.FillRectangle(NTThemeBrushes.Brush(NTTheme.ScrollBarTrack), corner);
+            NTScrollBar.PaintCorner(g, corner);
         }
     }
 

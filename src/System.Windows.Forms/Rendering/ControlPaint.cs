@@ -1733,13 +1733,13 @@ public static unsafe partial class ControlPaint
     ///  function -- when used on something not obtained from ChooseFont, it may round away some precision.
     /// </summary>
     internal static Font FontInPoints(Font font)
-        => new(
+        => new Font(
             font.FontFamily,
             font.SizeInPoints,
             font.Style,
             GraphicsUnit.Point,
             font.GdiCharSet,
-            font.GdiVerticalFont);
+            font.GdiVerticalFont).CopyTextSettings(font);
 
     /// <summary>
     ///  Retrieves the brush used to draw active objects.

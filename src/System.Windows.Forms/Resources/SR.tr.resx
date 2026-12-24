@@ -9330,4 +9330,32 @@ Bu varsayılan iletişim kutusunu değiştirmek için, lütfen DataError olayın
     <value>Yapıştırılan resim.png</value>
     <comment>WinForms-NT: machine translation, needs review</comment>
   </data>
+  <data name="NTFontDialog_WeightLabel" xml:space="preserve">
+    <value>&amp;Kalınlık:</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTFontDialog_LetterSpacingLabel" xml:space="preserve">
+    <value>&amp;Harf aralığı (nk):</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTFontDialog_LineHeightLabel" xml:space="preserve">
+    <value>Satır &amp;yüksekliği:</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTFontDialog_Default" xml:space="preserve">
+    <value>Varsayılan</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTFontDialog_WeightNotValid" xml:space="preserve">
+    <value>Kalınlık 1 ile 1000 arasında bir tam sayı olmalıdır.</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTFontDialog_LetterSpacingNotValid" xml:space="preserve">
+    <value>Harf aralığı bir sayı olmalıdır.</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTFontDialog_LineHeightNotValid" xml:space="preserve">
+    <value>Satır yüksekliği 0'dan büyük bir sayı olmalıdır.</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
 </root>

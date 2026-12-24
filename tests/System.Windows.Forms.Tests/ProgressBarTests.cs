@@ -130,4 +130,74 @@ public class ProgressBarTests : HeadlessTest
             Application.SetColorMode(SystemColorMode.Classic);
         }
     }
+
+    /// <summary>
+    ///  In dark mode the bar has the BackColor of the application, whether it was set before (designer code) or after
+    ///  the control was created (dotnet/winforms#11938).
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void BackColor_InDarkMode_IsUsed(bool setAfterShown)
+    {
+        Application.SetColorMode(SystemColorMode.Dark);
+        try
+        {
+            Assert.Equal(Color.Red.ToArgb(), Track(setAfterShown, Color.Red).ToArgb());
+        }
+        finally
+        {
+            Application.SetColorMode(SystemColorMode.Classic);
+        }
+    }
+
+    [Fact]
+    public void BackColor_InDarkMode_NotSet_LeavesTheThemeColor()
+    {
+        Application.SetColorMode(SystemColorMode.Dark);
+        try
+        {
+            Assert.Equal(NTTheme.Get("Progress.Track").ToArgb(), Track(setAfterShown: false, Color.Empty).ToArgb());
+
+            // Also in a status bar, whose own colors are dark too.
+            using Form form = CreateForm();
+            ToolStripProgressBar item = new() { AutoSize = false, Size = new Size(150, 16) };
+            StatusStrip strip = new() { Items = { item } };
+            form.Controls.Add(strip);
+            form.Show();
+            DoEvents();
+            Rectangle bounds = item.ProgressBar.Bounds;
+            Point middle = new(strip.Left + bounds.X + (bounds.Width / 2), strip.Top + bounds.Y + (bounds.Height / 2));
+            Assert.Equal(NTTheme.Get("Progress.Track").ToArgb(), WindowOf(form).Surface!.GetPixel(middle.X, middle.Y).ToArgb());
+        }
+        finally
+        {
+            Application.SetColorMode(SystemColorMode.Classic);
+        }
+    }
+
+    [Fact]
+    public void BackColor_InLightMode_IsNotUsed()
+        => Assert.Equal(Track(setAfterShown: false, Color.Empty).ToArgb(), Track(setAfterShown: false, Color.Red).ToArgb());
+
+    private static Color Track(bool setAfterShown, Color backColor)
+    {
+        using ProgressBar bar = new() { Bounds = new Rectangle(10, 10, 200, 24) };
+        if (!setAfterShown && !backColor.IsEmpty)
+        {
+            bar.BackColor = backColor;
+        }
+
+        using Form form = CreateForm();
+        form.Controls.Add(bar);
+        form.Show();
+        DoEvents();
+        if (setAfterShown)
+        {
+            bar.BackColor = backColor;
+            DoEvents();
+        }
+
+        return WindowOf(form).Surface!.GetPixel(150, 22);
+    }
 }

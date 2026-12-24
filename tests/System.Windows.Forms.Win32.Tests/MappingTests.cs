@@ -185,6 +185,7 @@ public class MappingTests
     public void WindowChrome_WmNcHitTestCodes()
     {
         System.Windows.Forms.Platform.Headless.HeadlessPlatform platform = new(new System.Drawing.Size(1280, 800));
+        TestPlatforms.DisposeLeftover();
         System.Windows.Forms.NTPlatform.Reset(platform);
         System.Windows.Forms.NTDispatcher.Reset();
         System.Windows.Forms.NTDispatcher.EnsureUIThread();

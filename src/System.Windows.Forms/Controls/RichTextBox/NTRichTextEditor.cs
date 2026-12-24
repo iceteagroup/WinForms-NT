@@ -86,6 +86,12 @@ internal sealed partial class NTRichTextEditor : NTTextEngine
 
             bool initial = _document.Length == 0 && _document.Paragraphs.Count == 1;
             RegisterFamily(value);
+            if (NTFonts.HasTextSettings(_font) || NTFonts.HasTextSettings(value))
+            {
+                // The fonts of the layout take these settings.
+                _fonts.Clear();
+            }
+
             _font = value;
             _document.FormatAll(f => f.WithFont(value));
             _insertionFormat = null;

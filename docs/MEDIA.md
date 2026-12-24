@@ -367,6 +367,9 @@ ffmpeg -i bars.webm -f lavfi -i "sine=frequency=880:sample_rate=22050:duration=2
   -metadata:s:s:0 language=eng -metadata:s:s:0 title=English -metadata:s:s:1 language=ger -fflags +bitexact bars-subtitles.mkv
 ```
 
+`tone-subtitles.mka` is the first audio stream and the subtitles of `bars-subtitles.mkv`, without video, for the caption
+test of audio-only media (`ffmpeg -i bars-subtitles.mkv -map 0:a:0 -map 0:s -c copy -fflags +bitexact tone-subtitles.mka`).
+
 Samples: `samples/Gallery` (File > Media player, `--media` opens it, `--media-smoke <png>` and
 `--media-features-smoke` are the CI checks; the clip list has `bars-subtitles.mkv`, the log shows the tracks, the
 caption script commands, the system's commands and the metadata), `samples/Gallery.Android` and

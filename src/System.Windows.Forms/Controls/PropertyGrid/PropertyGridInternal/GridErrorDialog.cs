@@ -123,9 +123,11 @@ internal partial class GridErrorDialog : Form
 
         _messageLabel = new()
         {
+            // NT: beside the middle of the icon (upstream: 30 pixels from the top, below it).
+            Anchor = AnchorStyles.Left,
             AutoSize = true,
             Location = new(73, 30),
-            Margin = new(3, 30, 3, 0),
+            Margin = new(3, 3, 3, 3),
             Name = "lblMessage",
             Size = new(208, 43),
             TabIndex = 0

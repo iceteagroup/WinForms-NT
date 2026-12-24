@@ -186,7 +186,7 @@ public partial class ScrollableControl
         {
             // The square between the two scroll bars.
             Rectangle corner = new(VBar.Bounds.X, HBar.Bounds.Y, VBar.Bounds.Width, HBar.Bounds.Height);
-            g.FillRectangle(NTThemeBrushes.Brush(NTTheme.ScrollBarTrack), corner);
+            NTScrollBar.PaintCorner(g, corner);
         }
     }
 

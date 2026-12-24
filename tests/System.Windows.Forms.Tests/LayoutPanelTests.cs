@@ -23,6 +23,49 @@ public class LayoutPanelTests : HeadlessTest
         return table;
     }
 
+    /// <summary>
+    ///  A user control in a form with another font than the designer's (dotnet/winforms#3007): the form scales the user
+    ///  control, whose children were scaled in its constructor. They must follow its new size by their anchors.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AnchoredInAUserControl_FollowsTheScalingOfTheForm(bool inPanel)
+    {
+        using Form form = new();
+        form.SuspendLayout();
+        AnchorUserControl userControl = new(inPanel) { Location = new Point(12, 12), Size = new Size(250, 200) };
+        form.AutoScaleDimensions = new SizeF(6, 13);
+        form.AutoScaleMode = AutoScaleMode.Font;
+        form.ClientSize = new Size(400, 300);
+        form.Controls.Add(userControl);
+        form.ResumeLayout(false);
+        form.Show();
+        DoEvents();
+
+        Assert.True(userControl.Width > 250, $"{userControl.Size} was not scaled");
+        Assert.Equal(userControl.ClientSize, userControl.Filling.Size);
+        Assert.Equal(userControl.Width, userControl.Corner.Right, tolerance: 1);
+        Assert.Equal(userControl.Height, userControl.Corner.Bottom, tolerance: 1);
+    }
+
+    private sealed class AnchorUserControl : UserControl
+    {
+        internal Panel Filling { get; } = new() { Anchor = AnchorStyles.Left | AnchorStyles.Top | AnchorStyles.Right | AnchorStyles.Bottom, Size = new Size(250, 200) };
+        internal Panel Corner { get; } = new() { Anchor = AnchorStyles.Right | AnchorStyles.Bottom, Bounds = new Rectangle(200, 160, 50, 40) };
+
+        internal AnchorUserControl(bool inPanel)
+        {
+            SuspendLayout();
+            AutoScaleDimensions = new SizeF(6, 13);
+            AutoScaleMode = AutoScaleMode.Font;
+            Size = new Size(250, 200);
+            (inPanel ? Filling : (Control)this).Controls.Add(Corner);
+            Controls.Add(Filling);
+            ResumeLayout(false);
+        }
+    }
+
     [Fact]
     public void TableLayoutPanel_AbsoluteAndPercentStyles()
     {
@@ -298,5 +341,37 @@ public class LayoutPanelTests : HeadlessTest
         DoEvents();
         Assert.Equal(500 - top.Height - bottom.Height, list.Height);
         Assert.Equal(new Point(900 - 120, top.Height), list.Location);
+    }
+
+    [Theory]
+    [InlineData(150, 300, 100)]
+    [InlineData(50, 290, 55)]
+    [InlineData(0, 290, 5)]
+    public void AnchoredOnTwoSides_SqueezedToNothing_KeepsItsDistances(int near, int far, int small)
+    {
+        using Form form = new() { ClientSize = new Size(300, 300) };
+        Control vertical = new() { Bounds = Rectangle.FromLTRB(10, near, 20, far), Anchor = AnchorStyles.Top | AnchorStyles.Bottom };
+        Control horizontal = new() { Bounds = Rectangle.FromLTRB(near, 10, far, 20), Anchor = AnchorStyles.Left | AnchorStyles.Right };
+        form.Controls.AddRange([vertical, horizontal]);
+        form.Show();
+        Rectangle verticalBounds = vertical.Bounds;
+        Rectangle horizontalBounds = horizontal.Bounds;
+
+        form.MinimumSize = new Size(1, 1);
+        form.FormBorderStyle = FormBorderStyle.None;
+        form.ClientSize = new Size(small, small);
+        Assert.Equal(0, vertical.Height);
+        Assert.Equal(0, horizontal.Width);
+
+        // Another control makes the container look at the anchors again.
+        form.Controls.Add(new Control());
+        form.SuspendLayout();
+        form.Controls.Add(new Control());
+        form.ResumeLayout(performLayout: false);
+        form.PerformLayout();
+
+        form.ClientSize = new Size(300, 300);
+        Assert.Equal(verticalBounds, vertical.Bounds);
+        Assert.Equal(horizontalBounds, horizontal.Bounds);
     }
 }

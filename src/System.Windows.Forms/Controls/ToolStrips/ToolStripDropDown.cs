@@ -903,7 +903,7 @@ public partial class ToolStripDropDown : ToolStrip
 
             Rectangle suggestedScreenBounds = new(screenPoint, suggestedBounds.Size);
             dropDownBounds = WorkingAreaConstrained
-                ? WindowsFormsUtils.ConstrainToScreenWorkingAreaBounds(suggestedScreenBounds, GetToplevelOwnerToolStrip())
+                ? WindowsFormsUtils.NTConstrainToScreenOf(_ntScreenAnchor ?? suggestedScreenBounds, suggestedScreenBounds, GetToplevelOwnerToolStrip())
                 : WindowsFormsUtils.ConstrainToScreenBounds(suggestedScreenBounds);
         }
         else
@@ -954,7 +954,10 @@ public partial class ToolStripDropDown : ToolStrip
         dropDownBounds.Location = new Point(start.X + offset.X, start.Y + offset.Y);
         if (WorkingAreaConstrained)
         {
-            dropDownBounds = WindowsFormsUtils.ConstrainToScreenWorkingAreaBounds(dropDownBounds, GetToplevelOwnerToolStrip());
+            dropDownBounds = WindowsFormsUtils.NTConstrainToScreenOf(
+                _ntScreenAnchor ?? NTGetStartPixel(start, dropDownDirection),
+                dropDownBounds,
+                GetToplevelOwnerToolStrip());
         }
 
         return dropDownBounds;
@@ -1660,6 +1663,7 @@ public partial class ToolStripDropDown : ToolStrip
     public void Show(Control control, Point position)
     {
         SourceControlInternal = control.OrThrowIfNull();
+        NTSetScreenAnchor(control, position);
         // When we have no owner item and we're set to RTL.Inherit, translate the coordinates
         // so that the menu looks like it's swooping from the other side
         if (OwnerItem is null && control.RightToLeft == RightToLeft.Yes)
@@ -1676,6 +1680,7 @@ public partial class ToolStripDropDown : ToolStrip
     public void Show(Control control, Point position, ToolStripDropDownDirection direction)
     {
         SourceControlInternal = control.OrThrowIfNull();
+        NTSetScreenAnchor(control, position);
         _displayLocation = CalculateDropDownLocation(control.PointToScreen(position), direction).Location;
         Location = _displayLocation;
         ShowCore();
@@ -1692,6 +1697,7 @@ public partial class ToolStripDropDown : ToolStrip
     public void Show(Point screenLocation)
     {
         _displayLocation = screenLocation;
+        _ntScreenAnchor = new Rectangle(screenLocation, new Size(1, 1));
         Location = _displayLocation;
         ShowCore();
     }
@@ -1707,6 +1713,7 @@ public partial class ToolStripDropDown : ToolStrip
     public void Show(int x, int y)
     {
         _displayLocation = new Point(x, y);
+        _ntScreenAnchor = new Rectangle(_displayLocation, new Size(1, 1));
         Location = _displayLocation;
         ShowCore();
     }
@@ -1714,7 +1721,14 @@ public partial class ToolStripDropDown : ToolStrip
     private void ShowCore()
     {
         NTSetAnchorPoint(_displayLocation, fromDirection: false);
-        Show();
+        try
+        {
+            Show();
+        }
+        finally
+        {
+            _ntScreenAnchor = null;
+        }
     }
 
     private bool ShouldSerializeDropShadowEnabled()

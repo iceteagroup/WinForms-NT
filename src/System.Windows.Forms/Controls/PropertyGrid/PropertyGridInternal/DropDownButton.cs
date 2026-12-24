@@ -126,7 +126,10 @@ internal sealed partial class DropDownButton : Button
     {
         Rectangle dropDownButtonRect = new(0, 0, Width, Height);
 
-        if (state == ComboBoxState.Normal)
+        // NT: in the flat themes the button of a combo box has no face of its own in any state. Upstream paints the
+        // window color in the normal state only: under the mouse, pressed and with the focus, the push button that
+        // the base class drew, with its classic arrow, was seen below the arrow of the theme.
+        if (state == ComboBoxState.Normal || NTDialogs.IsFlat)
         {
             using var windowBrush = SystemColors.Window.GetCachedSolidBrushScope();
             pevent.Graphics.FillRectangle(windowBrush, dropDownButtonRect);

@@ -53,7 +53,7 @@ internal sealed class NTPageSetupDialogForm : Form
         _diagram = new NTPageDiagram { Bounds = new Rectangle(L(8), L(8), L(420), L(160)) };
         Controls.Add(_diagram);
 
-        GroupBox paper = new() { Text = SR.NTPrint_Paper };
+        NTDialogGroup paper = new() { Text = SR.NTPrint_Paper };
         paper.SetBounds(L(8), L(174), L(420), L(80));
         paper.Controls.Add(new Label { Text = SR.NTPrint_SizeLabel, AutoSize = true, Location = new Point(L(10), L(26)) });
         _size.SetBounds(L(70), L(22), L(338), L(23));
@@ -64,7 +64,7 @@ internal sealed class NTPageSetupDialogForm : Form
         paper.Enabled = dialog.AllowPaper;
         Controls.Add(paper);
 
-        GroupBox orientation = new() { Text = SR.NTPrint_Orientation };
+        NTDialogGroup orientation = new() { Text = SR.NTPrint_Orientation };
         orientation.SetBounds(L(8), L(260), L(110), L(80));
         _portrait.Location = new Point(L(12), L(24));
         _landscape.Location = new Point(L(12), L(50));
@@ -73,7 +73,7 @@ internal sealed class NTPageSetupDialogForm : Form
         orientation.Enabled = dialog.AllowOrientation;
         Controls.Add(orientation);
 
-        GroupBox margins = new() { Text = metric ? SR.NTPrint_MarginsMillimeters : SR.NTPrint_MarginsInches };
+        NTDialogGroup margins = new() { Text = metric ? SR.NTPrint_MarginsMillimeters : SR.NTPrint_MarginsInches };
         margins.SetBounds(L(126), L(260), L(302), L(80));
         AddMargin(margins, SR.NTPrint_MarginLeft, _left, L(10), L(22));
         AddMargin(margins, SR.NTPrint_MarginRight, _right, L(156), L(22));

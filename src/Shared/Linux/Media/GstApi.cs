@@ -63,6 +63,7 @@ internal static unsafe class GstApi
     internal static delegate* unmanaged<nint, float, void> g_value_set_float;
     internal static delegate* unmanaged<nint, int, void> g_value_set_boolean;
     internal static delegate* unmanaged<nint, nint, void> g_value_set_object;
+    internal static delegate* unmanaged<nint, nint> g_value_dup_object;
     internal static delegate* unmanaged<nint, int> g_value_get_int;
     internal static delegate* unmanaged<nint, int, void> g_value_set_int;
     internal static delegate* unmanaged<nint, nint> g_value_get_boxed;
@@ -173,6 +174,7 @@ internal static unsafe class GstApi
             g_value_set_float = (delegate* unmanaged<nint, float, void>)Get(gobjectLib, "g_value_set_float");
             g_value_set_boolean = (delegate* unmanaged<nint, int, void>)Get(gobjectLib, "g_value_set_boolean");
             g_value_set_object = (delegate* unmanaged<nint, nint, void>)Get(gobjectLib, "g_value_set_object");
+            g_value_dup_object = (delegate* unmanaged<nint, nint>)Get(gobjectLib, "g_value_dup_object");
             g_value_get_int = (delegate* unmanaged<nint, int>)Get(gobjectLib, "g_value_get_int");
             g_value_set_int = (delegate* unmanaged<nint, int, void>)Get(gobjectLib, "g_value_set_int");
             g_value_get_boxed = (delegate* unmanaged<nint, nint>)Get(gobjectLib, "g_value_get_boxed");
@@ -318,6 +320,27 @@ internal static unsafe class GstApi
         g_value_init((nint)(&v), type);
         g_value_set_object((nint)(&v), value);
         SetProperty(obj, name, &v);
+    }
+
+    /// <summary>Gets an object property of a GObject: a new reference that the caller releases, or 0.</summary>
+    internal static nint GetObject(nint obj, string name)
+    {
+        nuint type = PropertyType(obj, name);
+        if (type == 0)
+        {
+            return 0;
+        }
+
+        GValue v = default;
+        g_value_init((nint)(&v), type);
+        fixed (byte* n = Utf8(name))
+        {
+            g_object_get_property(obj, n, (nint)(&v));
+        }
+
+        nint result = g_value_dup_object((nint)(&v));
+        g_value_unset((nint)(&v));
+        return result;
     }
 
     /// <summary>Gets an int property of a GObject.</summary>

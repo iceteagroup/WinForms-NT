@@ -8948,4 +8948,25 @@ To replace this default dialog please handle the DataError event.</value>
   <data name="NTModern_ChatBoxPastedImage" xml:space="preserve">
     <value>Pasted image.png</value>
   </data>
+  <data name="NTFontDialog_WeightLabel" xml:space="preserve">
+    <value>&amp;Weight:</value>
+  </data>
+  <data name="NTFontDialog_LetterSpacingLabel" xml:space="preserve">
+    <value>&amp;Letter spacing (pt):</value>
+  </data>
+  <data name="NTFontDialog_LineHeightLabel" xml:space="preserve">
+    <value>Line &amp;height:</value>
+  </data>
+  <data name="NTFontDialog_Default" xml:space="preserve">
+    <value>Default</value>
+  </data>
+  <data name="NTFontDialog_WeightNotValid" xml:space="preserve">
+    <value>Weight must be a whole number from 1 to 1000.</value>
+  </data>
+  <data name="NTFontDialog_LetterSpacingNotValid" xml:space="preserve">
+    <value>Letter spacing must be a number.</value>
+  </data>
+  <data name="NTFontDialog_LineHeightNotValid" xml:space="preserve">
+    <value>Line height must be a number greater than 0.</value>
+  </data>
 </root>

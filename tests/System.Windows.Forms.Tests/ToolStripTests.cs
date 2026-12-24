@@ -84,6 +84,62 @@ public class ToolStripTests : HeadlessTest
         return (menu, file, edit);
     }
 
+    /// <summary>
+    ///  The text of a selected link label can be seen in high contrast (dotnet/winforms#14098): the background of the
+    ///  label is not filled with the highlight color, so the text must not have the color for it.
+    /// </summary>
+    [Theory]
+    [InlineData(ToolStripRenderMode.System, false)]
+    [InlineData(ToolStripRenderMode.System, true)]
+    [InlineData(ToolStripRenderMode.Professional, false)]
+    [InlineData(ToolStripRenderMode.Professional, true)]
+    public void HighContrast_SelectedLinkLabel_ShowsItsText(ToolStripRenderMode mode, bool statusLabel)
+    {
+        PlatformMetrics metrics = Platform.Metrics;
+        try
+        {
+            Platform.Metrics = new PlatformMetrics { HighContrast = true };
+            ReadHighContrastAgain();
+            using Form form = new() { ClientSize = new Size(300, 100), FormBorderStyle = FormBorderStyle.None };
+            using ToolStrip strip = new() { RenderMode = mode, GripStyle = ToolStripGripStyle.Hidden };
+            ToolStripLabel label = statusLabel ? new ToolStripStatusLabel() : new ToolStripLabel();
+            label.Text = "MMMMMM";
+            label.IsLink = true;
+            label.LinkBehavior = LinkBehavior.NeverUnderline;
+            strip.Items.Add(label);
+            form.Controls.Add(strip);
+            form.Show();
+            label.Select();
+            Assert.True(label.Selected);
+            Bitmap surface = Snapshot(form, $"ToolStrip_HighContrastLink_{mode}_{statusLabel}");
+
+            // The text and its background: the darkest and the lightest pixel in the middle of the label.
+            Point origin = form.PointToClient(strip.PointToScreen(label.Bounds.Location));
+            float min = 1;
+            float max = 0;
+            for (int y = origin.Y + 6; y < origin.Y + label.Height - 6; y++)
+            {
+                for (int x = origin.X + 6; x < origin.X + label.Width - 6; x++)
+                {
+                    float brightness = surface.GetPixel(x, y).GetBrightness();
+                    min = Math.Min(min, brightness);
+                    max = Math.Max(max, brightness);
+                }
+            }
+
+            Assert.True(max - min > 0.4f, $"text and background: {min} to {max}");
+        }
+        finally
+        {
+            Platform.Metrics = metrics;
+            ReadHighContrastAgain();
+        }
+    }
+
+    /// <summary>DisplayInformation keeps the setting.</summary>
+    private static void ReadHighContrastAgain()
+        => typeof(DisplayInformation).GetField("s_highContrastSettingValid", Reflection.BindingFlags.Static | Reflection.BindingFlags.NonPublic)!.SetValue(null, false);
+
     [Fact]
     public void MenuStrip_Layout()
     {
@@ -931,5 +987,55 @@ public class ToolStripTests : HeadlessTest
         DoEvents();
 
         Assert.Equal(1, clicks);
+    }
+
+    [Theory]
+    [InlineData(DockStyle.Top, 0, 0)]
+    [InlineData(DockStyle.Top, 20, 6)]
+    [InlineData(DockStyle.Left, 0, 0)]
+    [InlineData(DockStyle.Left, 6, 20)]
+    public void LoadSettings_PutsTheToolStripsBackWhereTheyWereSaved(DockStyle dock, int left, int top)
+    {
+        // The rows of the tool strips when they are saved, and in the form that loads them.
+        int[][] layouts = [[0, 1, 2], [0, 0, 0], [1, 1, 0], [1, 0, 0]];
+        foreach (int[] saved in layouts)
+        {
+            foreach (int[] initial in layouts)
+            {
+                using Form first = Create(saved, out ToolStrip[] savedStrips);
+
+                // One that was dragged away from the start of its row.
+                savedStrips[2].Location = dock == DockStyle.Top
+                    ? new Point(savedStrips[2].Left + 100, savedStrips[2].Top)
+                    : new Point(savedStrips[2].Left, savedStrips[2].Top + 100);
+                DoEvents();
+                using Form second = Create(initial, out ToolStrip[] strips);
+                new ToolStripSettingsManager(second, "test").NTApplySettingsOf(savedStrips);
+                DoEvents();
+                Assert.Equal(savedStrips.Select(strip => strip.Location), strips.Select(strip => strip.Location));
+            }
+        }
+
+        Form Create(int[] rows, out ToolStrip[] strips)
+        {
+            Form form = new() { Size = new Size(600, 500) };
+            ToolStripPanel panel = new() { Name = "panel", Dock = dock, Padding = new Padding(left, top, 0, 0) };
+            form.Controls.Add(panel);
+            strips = [.. rows.Select((_, i) => new ToolStrip(new ToolStripButton("Button")) { Name = $"strip{i}" })];
+            for (int row = 0; row < 3; row++)
+            {
+                for (int i = strips.Length - 1; i >= 0; i--)
+                {
+                    if (rows[i] == row)
+                    {
+                        panel.Join(strips[i], row);
+                    }
+                }
+            }
+
+            form.Show();
+            DoEvents();
+            return form;
+        }
     }
 }

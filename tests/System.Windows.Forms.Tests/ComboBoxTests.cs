@@ -627,4 +627,24 @@ public class ComboBoxTests : HeadlessTest
         combo.Items.Insert(4, "after");
         Assert.Equal((3, "two", "two"), (combo.SelectedIndex, combo.SelectedItem, combo.Text));
     }
+
+    /// <summary>
+    ///  An owner-drawn combo box has the height of the others in the .NET 11 style (dotnet/winforms#15538). An item
+    ///  height of the application still sets the height.
+    /// </summary>
+    [Theory]
+    [InlineData(DrawMode.OwnerDrawFixed)]
+    [InlineData(DrawMode.OwnerDrawVariable)]
+    public void OwnerDraw_HasTheHeightOfTheOthers_InTheModernStyle(DrawMode drawMode)
+    {
+        using Form form = new() { VisualStylesMode = VisualStylesMode.Net11 };
+        ComboBox normal = new();
+        ComboBox ownerDrawn = new() { DrawMode = drawMode };
+        ComboBox tall = new() { DrawMode = drawMode, ItemHeight = 40 };
+        form.Controls.AddRange([normal, ownerDrawn, tall]);
+        form.Show();
+
+        Assert.Equal(normal.Height, ownerDrawn.Height);
+        Assert.Equal(40 + (2 * SystemInformation.FixedFrameBorderSize.Height), tall.Height);
+    }
 }

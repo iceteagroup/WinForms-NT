@@ -147,7 +147,7 @@ public static partial class MarkupExtensions
             style = b ? style | FontStyle.Bold : style & ~FontStyle.Bold;
         if (italic is { } i)
             style = i ? style | FontStyle.Italic : style & ~FontStyle.Italic;
-        control.Font = new Font(family ?? current.FontFamily.Name, size ?? current.Size, style, current.Unit);
+        control.Font = new Font(family ?? current.FontFamily.Name, size ?? current.Size, style, current.Unit).CopyTextSettings(current);
         return control;
     }
 

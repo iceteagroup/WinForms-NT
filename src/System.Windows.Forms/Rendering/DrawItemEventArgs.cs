@@ -89,7 +89,11 @@ public class DrawItemEventArgs : EventArgs, IDisposable, IDeviceContext, INTGrap
     ///  depending on whether this item is selected.
     /// </summary>
     public Color ForeColor
-        => (State & DrawItemState.Selected) == DrawItemState.Selected ? SystemColors.HighlightText : _foreColor;
+        => (State & DrawItemState.Selected) != DrawItemState.Selected ? _foreColor
+            // NT: SystemColors.HighlightText is black in dark mode. The controls and TextRenderer draw it in the theme's
+            // color; an application that makes a brush of this color for Graphics.DrawString needs that color too.
+            : Application.IsDarkModeEnabled || NTTheme.IsDark ? NTTheme.Get(KnownColor.HighlightText)
+            : SystemColors.HighlightText;
 
     public Color BackColor
         => (State & DrawItemState.Selected) == DrawItemState.Selected ? SystemColors.Highlight : _backColor;

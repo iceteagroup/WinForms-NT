@@ -254,6 +254,11 @@ public partial class Form : ContainerControl
                 // Check if validation has been canceled to avoid raising Validation event multiple times.
                 if (!ValidationCancelled)
                 {
+                    if (IsMdiChild)
+                    {
+                        NTResetUnavailableActiveControl();
+                    }
+
                     if (ActiveControl is null)
                     {
                         // If no control is selected focus will go to form
@@ -3047,6 +3052,14 @@ public partial class Form : ContainerControl
         if (IsMdiChild)
         {
             UpdateFocusedControl();
+
+            // NT: the containers in the child kept their active controls too (dotnet/winforms#2799).
+            ContainerControl container = this;
+            while (container.ActiveControl is ContainerControl { ActiveControl: not null } inner && inner != container)
+            {
+                inner.UpdateFocusedControl();
+                container = inner;
+            }
         }
     }
 
@@ -3058,7 +3071,33 @@ public partial class Form : ContainerControl
             UpdateAutoScaleBaseSize();
         }
 
+        if (WindowState != FormWindowState.Maximized || !IsHandleCreated)
+        {
+            base.OnFontChanged(e);
+            return;
+        }
+
+        // NT: the scaling for the new font makes the form larger with its controls, but a maximized form has the size of
+        // the screen: it goes back to it, and the anchors of the controls follow (dotnet/winforms#12481). The bounds to
+        // restore are not changed by this.
+        Rectangle bounds = Bounds;
+        Rectangle restoredWindowBounds = _restoredWindowBounds;
+        BoundsSpecified restoredWindowBoundsSpecified = _restoredWindowBoundsSpecified;
+        Rectangle restoreBounds = _restoreBounds;
+        int widthIsClientSize = _formStateEx[s_formStateExWindowBoundsWidthIsClientSize];
+        int heightIsClientSize = _formStateEx[s_formStateExWindowBoundsHeightIsClientSize];
+
         base.OnFontChanged(e);
+
+        if (Bounds != bounds && WindowState == FormWindowState.Maximized)
+        {
+            Bounds = bounds;
+            _restoredWindowBounds = restoredWindowBounds;
+            _restoredWindowBoundsSpecified = restoredWindowBoundsSpecified;
+            _restoreBounds = restoreBounds;
+            _formStateEx[s_formStateExWindowBoundsWidthIsClientSize] = widthIsClientSize;
+            _formStateEx[s_formStateExWindowBoundsHeightIsClientSize] = heightIsClientSize;
+        }
     }
 
     protected override void OnGotFocus(EventArgs e)
@@ -3850,7 +3889,9 @@ public partial class Form : ContainerControl
     {
         // If we're maximized or minimized, scale using the restored bounds, not
         // the real bounds.
-        if (WindowState != FormWindowState.Normal)
+        // NT: a window keeps the size of its state, so its real bounds are scaled with its controls: scaled from the
+        // restored bounds, the form would be too small for the controls and their anchors be lost.
+        if (WindowState != FormWindowState.Normal && !IsHandleCreated)
         {
             bounds = RestoreBounds;
         }
@@ -3865,6 +3906,7 @@ public partial class Form : ContainerControl
     protected override void ScaleControl(SizeF factor, BoundsSpecified specified)
     {
         _formStateEx[s_formStateExInScale] = 1;
+        Rectangle restoreBounds = RestoreBounds;
         try
         {
             // don't scale the location of MDI child forms
@@ -3877,6 +3919,12 @@ public partial class Form : ContainerControl
         }
         finally
         {
+            if (WindowState != FormWindowState.Normal && IsHandleCreated)
+            {
+                // NT: the window goes back to the bounds it had, whatever its controls are scaled by.
+                _restoreBounds = restoreBounds;
+            }
+
             _formStateEx[s_formStateExInScale] = 0;
         }
     }

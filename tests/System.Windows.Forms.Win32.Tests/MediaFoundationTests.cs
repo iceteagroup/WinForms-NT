@@ -124,24 +124,25 @@ public class MediaFoundationTests
 
     [WindowsFact]
     public void SystemMediaTransportControls_SessionOfAWindow()
-    {
-        // A real window: GetForWindow, the display updater, the handlers; then an update and the disposal.
-        using Form form = new() { ShowInTaskbar = false, Text = "SMTC" };
-        form.Show();
-        IPlatformWindow window = form.NTOwnWindow!.Window;
-        IPlatformMediaSession session = new Win32SystemMediaControls().CreateSession(new SessionClient(), window);
-        session.Update(new PlatformMediaSessionState
+        => NativeReferenceTests.RunOnSta(_ =>
         {
-            Status = PlatformMediaPlaybackStatus.Playing,
-            Title = "Bars",
-            Artist = "WinForms-NT",
-            Duration = TimeSpan.FromSeconds(2),
-            Rate = 1,
-            CanSeek = true,
-            Timestamp = Environment.TickCount64,
+            // A real window: GetForWindow, the display updater, the handlers; then an update and the disposal.
+            using Form form = new() { ShowInTaskbar = false, Text = "SMTC" };
+            form.Show();
+            IPlatformWindow window = form.NTOwnWindow!.Window;
+            IPlatformMediaSession session = new Win32SystemMediaControls().CreateSession(new SessionClient(), window);
+            session.Update(new PlatformMediaSessionState
+            {
+                Status = PlatformMediaPlaybackStatus.Playing,
+                Title = "Bars",
+                Artist = "WinForms-NT",
+                Duration = TimeSpan.FromSeconds(2),
+                Rate = 1,
+                CanSeek = true,
+                Timestamp = Environment.TickCount64,
+            });
+            session.Dispose();
         });
-        session.Dispose();
-    }
 
     private sealed class SessionClient : IPlatformMediaSessionClient
     {

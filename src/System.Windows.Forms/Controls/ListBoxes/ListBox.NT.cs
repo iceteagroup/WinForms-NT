@@ -22,10 +22,15 @@ public partial class ListBox
 
     /// <summary>
     ///  The GDI text metric height of a font (tmHeight: ascent + descent, truncated): the item height of
-    ///  list boxes and combo boxes that are not owner drawn (15 for Segoe UI 9pt).
+    ///  list boxes and combo boxes that are not owner drawn (15 for Segoe UI 9pt). A line height set on the font is it.
     /// </summary>
     internal static int NTGetTextMetricHeight(Font font)
     {
+        if (font.ShouldSerializeLineHeight())
+        {
+            return Math.Max(1, font.Height);
+        }
+
         FontFamily family = font.FontFamily;
         float pixels = font.SizeInPoints * 96f / 72f;
         int em = family.GetEmHeight(font.Style);

@@ -176,10 +176,30 @@ public static partial class TextRenderer
             }
         }
 
+        // The lines are where GDI puts them (null: the text is placed by the engine).
+        NTGdiTextMetrics? metrics = NTGdiTextMetrics.For(font, dc);
+        NTPixelGrid grid = NTPixelGrid.Of(dc);
+        int lines = 1;
+        float lineTop = 0;
+        if (metrics is not null)
+        {
+            font = metrics.LineFont;
+            if ((flags & (TextFormatFlags.VerticalCenter | TextFormatFlags.Bottom)) != 0)
+            {
+                lines = CountLines(dc, displayText, font, layout.Width, format);
+                lineTop = metrics.AlignLines(bounds.Height, lines, flags, grid.Scale);
+            }
+        }
+
         if (!backColor.IsEmpty && backColor != Color.Transparent)
         {
             SizeF extent = dc.MeasureString(displayText, font, layout.Width, format);
             Rectangle background = AlignRectangle(layout, Size.Ceiling(extent), flags);
+            if (metrics is not null)
+            {
+                background.Y = layout.Y + (int)MathF.Floor(lineTop);
+            }
+
             using SolidBrush back = new(NTTheme.Resolve(backColor));
             dc.FillRectangle(back, background);
         }
@@ -195,6 +215,35 @@ public static partial class TextRenderer
         float contrast = dc.TextEnhancedContrast;
         NTTextRendering.Apply(dc, font);
 
+        RectangleF textLayout = layout;
+        Matrix? transform = null;
+        if (metrics is not null)
+        {
+            // The engine fits text to the pixels counted from the origin of the control, which can be between two device
+            // pixels (at 125 and 150 %): the origin moves to a whole pixel, or the baseline would be off by a half.
+            float origin = grid.ToDeviceY(0), offset = (NTPixelGrid.Round(origin) - origin) / grid.Scale;
+            if (MathF.Abs(offset) > 0.001f && grid.ToDeviceY(1) > origin)
+            {
+                transform = dc.Transform;
+                dc.TranslateTransform(0, offset);
+            }
+            else
+            {
+                offset = 0;
+            }
+
+            // The top of the engine's lines that puts the first baseline on the pixel where GDI has it.
+            format.LineAlignment = StringAlignment.Near;
+            // Halves go up, as the edges of the borders (NTPixelGrid.ToDeviceByCenters).
+            float baseline = MathF.Ceiling(grid.ToDeviceY(layout.Y + lineTop + metrics.Ascent) - 0.5f - 1e-3f);
+            bool startsOnPixel = metrics.HasVdmxPlacement
+                && dc.TextRenderingHint is TextRenderingHint.AntiAliasGridFit or TextRenderingHint.ClearTypeGridFit;
+            float top = grid.FromDeviceY(baseline) - offset - (startsOnPixel
+                ? (MathF.Ceiling(metrics.LayoutAscent * grid.Scale) + 0.01f) / grid.Scale
+                : metrics.LayoutAscent);
+            textLayout = new RectangleF(layout.X, top, layout.Width, Math.Max(layout.Height, metrics.Height));
+        }
+
         try
         {
             if ((flags & TextFormatFlags.NoClipping) == 0 && bounds.Width < int.MaxValue / 8 && bounds.Height < int.MaxValue / 8)
@@ -205,16 +254,16 @@ public static partial class TextRenderer
                 // Like GDI, a line taller than the bounds is drawn clipped, not dropped.
                 format.FormatFlags |= StringFormatFlags.NoClip;
                 int lineHeight = (int)Math.Ceiling(font.GetHeight(dc));
-                if (layout.Height < lineHeight)
+                if (metrics is null && layout.Height < lineHeight)
                 {
                     int extra = lineHeight - layout.Height;
                     int top = (flags & TextFormatFlags.VerticalCenter) != 0 ? layout.Y - extra / 2
                         : (flags & TextFormatFlags.Bottom) != 0 ? layout.Y - extra
                         : layout.Y;
-                    layout = new Rectangle(layout.X, top, layout.Width, lineHeight);
+                    textLayout = new Rectangle(layout.X, top, layout.Width, lineHeight);
                 }
 
-                dc.DrawString(displayText, font, brush, layout, format);
+                dc.DrawString(displayText, font, brush, textLayout, format);
                 dc.Restore(state);
             }
             else
@@ -222,17 +271,38 @@ public static partial class TextRenderer
                 // DT_NOCLIP: not clipped at all, not even to the layout rectangle (SDM would fill the glyphs that cross
                 // it from their outlines, without the glyph masks of the text rendering: grayscale, not ClearType).
                 format.FormatFlags |= StringFormatFlags.NoClip;
-                dc.DrawString(displayText, font, brush, layout, format);
+                dc.DrawString(displayText, font, brush, textLayout, format);
             }
         }
         finally
         {
+            if (transform is not null)
+            {
+                dc.Transform = transform;
+                transform.Dispose();
+            }
+
             dc.TextRenderingHint = hint;
             dc.FractionalGridFitAdvances = fractional;
             dc.TextSubpixelOrder = subpixels;
             dc.TextGamma = gamma;
             dc.TextEnhancedContrast = contrast;
         }
+    }
+
+    /// <summary>The lines of a text in a box of a width, also those that do not fit its height.</summary>
+    private static int CountLines(Graphics g, string text, Font font, float width, StringFormat format)
+    {
+        if ((format.FormatFlags & StringFormatFlags.NoWrap) != 0 && text.AsSpan().IndexOfAny('\r', '\n') < 0)
+        {
+            return 1;
+        }
+
+        using StringFormat all = (StringFormat)format.Clone();
+        all.Trimming = StringTrimming.None;
+        all.FormatFlags = (all.FormatFlags | StringFormatFlags.NoClip) & ~StringFormatFlags.LineLimit;
+        g.MeasureString(text, font, new SizeF(width, 0), all, out _, out int lines);
+        return Math.Max(1, lines);
     }
 
     /// <summary>
@@ -245,6 +315,13 @@ public static partial class TextRenderer
     private static float WidestWord(Graphics g, string text, Font font, float layoutWidth)
     {
         float maxCharWidth = Math.Max(1, font.GetHeight(g) * 1.5f);
+        if (NTFonts.HasTextSettings(font))
+        {
+            // The line height says nothing of the width, and the letter spacing adds to it.
+            float em = font.GetHeight(g) / font.LineHeight;
+            maxCharWidth = Math.Max(maxCharWidth, em * 2) + Math.Max(0, em * font.LetterSpacing / font.Size);
+        }
+
         int minChars = Math.Max(1, (int)(layoutWidth / maxCharWidth));
         float widest = 0;
         StringFormat? noWrap = null;
@@ -325,6 +402,13 @@ public static partial class TextRenderer
             layoutWidth = Math.Max(layoutWidth, WidestWord(g, displayText, font, layoutWidth));
         }
 
+        if (NTGdiTextMetrics.For(font, g) is { } metrics)
+        {
+            // DT_CALCRECT: whole lines of GDI's height.
+            SizeF extent = g.MeasureString(displayText, metrics.LineFont, new SizeF(layoutWidth, 0), format, out _, out int lines);
+            return new Size((int)Math.Ceiling(extent.Width) + leftMargin + rightMargin, Math.Max(1, lines) * metrics.Height);
+        }
+
         SizeF size = g.MeasureString(displayText, font, new SizeF(layoutWidth, 0), format);
         int height = Math.Max((int)Math.Ceiling(size.Height), font.Height);
         return new Size((int)Math.Ceiling(size.Width) + leftMargin + rightMargin, height);
@@ -348,7 +432,7 @@ public static partial class TextRenderer
     /// <summary>The DRAWTEXTPARAMS margins TextRenderer applies for the padding flags.</summary>
     internal static (int Left, int Right) GetMargins(Font font, TextFormatFlags flags)
     {
-        float overhangPadding = font.Height / 6f;
+        float overhangPadding = NTFonts.GetOwnHeight(font) / 6f;
         float italic = font.Italic ? ItalicPaddingFactor : 0;
         if ((flags & TextFormatFlags.NoPadding) != 0)
         {

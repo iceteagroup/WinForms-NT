@@ -76,6 +76,7 @@ internal sealed class NTFileDialogForm : Form
         NTDialogs.UseGdiText(this); // GDI text, as the native dialog, whatever the application's default
         AutoScaleMode = AutoScaleMode.None;
         FormBorderStyle = FormBorderStyle.Sizable;
+        SizeGripStyle = NTDialogs.SizeGrip;
         MinimizeBox = false;
         ShowIcon = false;
         ShowInTaskbar = false;

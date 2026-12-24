@@ -371,6 +371,13 @@ public partial class ColorEditor
                 graphics.FillRectangle(brush, ClientRectangle);
             }
 
+            // NT: flat in every theme but the classic one.
+            if (NTDialogs.IsFlat)
+            {
+                PaintFlatCells(graphics);
+                return;
+            }
+
             Rectangle rect = new()
             {
                 Width = s_cellSizeX,
@@ -418,6 +425,32 @@ public partial class ColorEditor
                         SystemColors.Control, 2, ButtonBorderStyle.Inset);
 
                     PaintValue(color, graphics, rect);
+                }
+            }
+        }
+
+        /// <summary>NT: the colors as flat, rounded boxes: a ring in the accent color around the selected one, a thin one around the focused one.</summary>
+        private void PaintFlatCells(Graphics graphics)
+        {
+            bool drawSelected = false;
+            for (int y = 0; y < CellsDown; y++)
+            {
+                for (int x = 0; x < CellsAcross; x++)
+                {
+                    Color color = GetColorFromCell(x, y);
+                    Rectangle rect = default;
+                    FillRectWithCellBounds(x, y, ref rect);
+                    NTDialogs.DrawSwatch(graphics, Rectangle.Inflate(rect, 1, 1), color, LogicalToDeviceUnits(4));
+                    Rectangle ring = Rectangle.Inflate(rect, 4, 4);
+                    if (color.Equals(SelectedColor) && !drawSelected)
+                    {
+                        NTDialogs.DrawSwatchRing(graphics, ring, LogicalToDeviceUnits(6), NTTheme.Accent, LogicalToDeviceUnits(2));
+                        drawSelected = true;
+                    }
+                    else if (_focus.X == x && _focus.Y == y && Focused)
+                    {
+                        NTDialogs.DrawSwatchRing(graphics, ring, LogicalToDeviceUnits(6), NTTheme.Get(KnownColor.ControlText), 1);
+                    }
                 }
             }
         }

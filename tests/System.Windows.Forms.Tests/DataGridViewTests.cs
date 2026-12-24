@@ -6,6 +6,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Windows.Forms.Platform;
 using System.Windows.Forms.Platform.Headless;
+using System.Windows.Forms.VisualStyles;
 using Xunit.Abstractions;
 
 namespace System.Windows.Forms.Tests;
@@ -161,6 +162,39 @@ public class DataGridViewTests : HeadlessTest
     }
 
     [Fact]
+    public void CheckBoxCell_CurrentCell_ShowsItsErrorIcon()
+    {
+        (Form form, DataGridView grid) = Create(g => CreateUnbound(g));
+        using (form)
+        {
+            DataGridViewCell cell = grid.Rows[0].Cells[2];
+            cell.ErrorText = "Error";
+            DoEvents();
+            Rectangle icon = cell.ErrorIconBounds;
+            Assert.False(icon.IsEmpty);
+
+            // A check box cell has no editing control over it: the icon stays while the cell is edited.
+            ClickCell(form, grid, 2, 0);
+            Assert.True(grid.IsCurrentCellInEditMode);
+            Assert.Equal(icon, cell.ErrorIconBounds);
+
+            Rectangle bounds = grid.GetCellDisplayRectangle(2, 0, cutOverflow: false);
+            using Bitmap picture = Snapshot(form, "dgv-checkbox-error");
+            Point corner = grid.NTClientToSurface(new Point(bounds.X + icon.X, bounds.Y + icon.Y));
+            HashSet<int> colors = [];
+            for (int y = 0; y < icon.Height; y++)
+            {
+                for (int x = 0; x < icon.Width; x++)
+                {
+                    colors.Add(picture.GetPixel(corner.X + x, corner.Y + y).ToArgb());
+                }
+            }
+
+            Assert.True(colors.Count > 3, "The error icon is not painted.");
+        }
+    }
+
+    [Fact]
     public void CheckBoxCell_ClickAndSpaceToggle()
     {
         (Form form, DataGridView grid) = Create(g => CreateUnbound(g));
@@ -261,6 +295,86 @@ public class DataGridViewTests : HeadlessTest
         }
     }
 
+    [Theory]
+    [InlineData("windows11-light", false)]
+    [InlineData("windows11-dark", false)]
+    [InlineData("windows11-light", true)]
+    [InlineData("react-light", false)]
+    [InlineData("android-dark", false)]
+    [InlineData("classic", false)]
+    public void RowHeaders_DrawTheirSymbolsInTheHeaderTextColor(string theme, bool rightToLeft)
+    {
+        // The symbols were bitmaps: the new row had an asterisk, dark with a white outline in the dark themes.
+        Application.SetTheme(theme);
+        try
+        {
+            (Form form, DataGridView grid) = Create(g =>
+            {
+                CreateUnbound(g, 3);
+                g.RowHeadersWidth = 60;
+                g.RightToLeft = rightToLeft ? RightToLeft.Yes : RightToLeft.No;
+            });
+            using (form)
+            {
+                int newRow = grid.NewRowIndex;
+                grid.Rows[1].ErrorText = "Row error";
+                grid.CurrentCell = grid.Rows[0].Cells[0];
+                Bitmap surface = Snapshot(form, $"dgv-row-headers-{theme}{(rightToLeft ? "-rtl" : "")}");
+                Point origin = form.PointToClient(grid.PointToScreen(Point.Empty));
+
+                // Where the symbol and the error icon are: the halves of the header, without its borders.
+                Rectangle Half(int row, bool symbol)
+                {
+                    Rectangle r = grid.GetCellDisplayRectangle(-1, row, false);
+                    r.Offset(origin);
+                    r.Inflate(-4, -4);
+                    return new Rectangle(symbol != rightToLeft ? r.X : r.X + (r.Width / 2), r.Y, r.Width / 2, r.Height);
+                }
+
+                List<Point> Ink(int row, bool symbol)
+                {
+                    Rectangle r = Half(row, symbol);
+                    Color back = surface.GetPixel(r.X + (r.Width / 2), r.Y);
+                    return [.. from y in Enumerable.Range(r.Y, r.Height) from x in Enumerable.Range(r.X, r.Width)
+                               where surface.GetPixel(x, y).ToArgb() != back.ToArgb() select new Point(x, y)];
+                }
+
+                // The new row: a plus, one row and one column of pixels of the text color.
+                Color text = new VisualStyleRenderer(VisualStyleElement.Header.Item.Normal).GetColor(ColorProperty.TextColor);
+                if (!grid.ApplyVisualStylesToHeaderCells)
+                {
+                    text = NTTheme.Resolve(grid.RowHeadersDefaultCellStyle.ForeColor);
+                }
+
+                List<Point> plus = Ink(newRow, symbol: true);
+                Assert.Equal(17, plus.Count);
+                Assert.All(plus, p => Assert.Equal(text.ToArgb(), surface.GetPixel(p.X, p.Y).ToArgb()));
+                Assert.Equal(9, plus.GroupBy(p => p.Y).Max(g => g.Count()));
+                Assert.Equal(9, plus.GroupBy(p => p.X).Max(g => g.Count()));
+
+                // The current row has a symbol, the other rows none; the error icon is on the other side.
+                Assert.NotEmpty(Ink(0, symbol: true));
+                Assert.Empty(Ink(1, symbol: true));
+                Assert.Empty(Ink(2, symbol: true));
+                Assert.Empty(Ink(0, symbol: false));
+                Color error = NTTheme.Get("ToolTip.ErrorIcon");
+                Assert.Contains(Ink(1, symbol: false), p => surface.GetPixel(p.X, p.Y).ToArgb() == error.ToArgb());
+
+                // The new row as the current row: the arrow before a smaller plus.
+                grid.CurrentCell = grid.Rows[newRow].Cells[0];
+                surface = Snapshot(form, $"dgv-row-headers-new-{theme}{(rightToLeft ? "-rtl" : "")}");
+                List<Point> both = Ink(newRow, symbol: true);
+                int cross = both.GroupBy(p => p.X).OrderByDescending(g => g.Count(p => surface.GetPixel(p.X, p.Y).ToArgb() == text.ToArgb())).First().Key;
+                Assert.Contains(both, p => rightToLeft ? p.X > cross + 5 : p.X < cross - 5);
+                Assert.Empty(Ink(0, symbol: true));
+            }
+        }
+        finally
+        {
+            Application.ResetTheme();
+        }
+    }
+
     [Fact]
     public void ErrorText_ShowsIcon_AndToolTip()
     {
@@ -291,6 +405,68 @@ public class DataGridViewTests : HeadlessTest
             W(form).MouseMove(p.X, p.Y);
             DoEvents();
             Assert.Equal("Value out of range", grid.NTToolTipText);
+        }
+    }
+
+    public class ComboItem(string name, int id)
+    {
+        public string Name { get; } = name;
+
+        public int Id { get; } = id;
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ComboBoxColumn_ItemsWithTheSameText_KeepTheValueOfTheSelectedItem(bool dataSource)
+    {
+        ComboItem[] items = [new("One", 1), new("Same", 2), new("Same", 3), new("Four", 4)];
+        DataGridViewComboBoxColumn column = new() { DisplayMember = "Name", ValueMember = "Id" };
+        if (dataSource)
+        {
+            column.DataSource = items;
+        }
+        else
+        {
+            column.Items.AddRange(items);
+        }
+
+        (Form form, DataGridView grid) = Create(g =>
+        {
+            g.AllowUserToAddRows = false;
+            g.Columns.Add(column);
+            g.Rows.Add([1]);
+            g.Rows.Add([3]);
+        });
+        using (form)
+        {
+            // The second "Same" is chosen: its value goes into the cell.
+            grid.CurrentCell = grid[0, 0];
+            grid.BeginEdit(selectAll: true);
+            ComboBox comboBox = Assert.IsAssignableFrom<ComboBox>(grid.EditingControl);
+            Assert.Equal(0, comboBox.SelectedIndex);
+            comboBox.SelectedIndex = 2;
+            grid.EndEdit();
+            Assert.Equal(3, grid[0, 0].Value);
+
+            // The editor of a cell with the value 3 starts on that item, and committing it changes nothing.
+            grid.CurrentCell = grid[0, 1];
+            grid.BeginEdit(selectAll: true);
+            Assert.Equal(2, comboBox.SelectedIndex);
+            Assert.False(grid.IsCurrentCellDirty);
+            ((IDataGridViewEditingControl)comboBox).EditingControlValueChanged = true;
+            grid.NotifyCurrentCellDirty(true);
+            grid.EndEdit();
+            Assert.Equal(3, grid[0, 1].Value);
+
+            // Cancel goes back to the item the cell had, not to the first one with its text.
+            grid.BeginEdit(selectAll: true);
+            comboBox.SelectedIndex = 1;
+            grid.CancelEdit();
+            Assert.Equal(3, grid[0, 1].Value);
+            Assert.True(grid.IsCurrentCellInEditMode);
+            Assert.Equal(2, comboBox.SelectedIndex);
+            Assert.False(grid.IsCurrentCellDirty);
         }
     }
 
@@ -778,6 +954,87 @@ public class DataGridViewTests : HeadlessTest
             Assert.Equal(before, grid.GetCellDisplayRectangle(0, 0, false));
             Assert.Equal(50, grid.FirstDisplayedScrollingRowIndex);
             Snapshot(form, "dgv-frozen");
+        }
+    }
+
+    [Fact]
+    public void ContextMenuStrip_DoesNotKeepRemovedRowsAndCells()
+    {
+        using ContextMenuStrip menu = new();
+        (Form form, DataGridView grid) = Create(g => CreateUnbound(g, 5));
+        using (form)
+        {
+            List<WeakReference> removed = AddMenusAndRemove();
+            for (int i = 0; i < 3; i++)
+            {
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+            }
+
+            Assert.DoesNotContain(removed, reference => reference.IsAlive);
+        }
+
+        // Not inlined: the rows must not stay in a register or a local of the test.
+        [Runtime.CompilerServices.MethodImpl(Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        List<WeakReference> AddMenusAndRemove()
+        {
+            List<WeakReference> references = [];
+            foreach (DataGridViewRow row in grid.Rows)
+            {
+                if (!row.IsNewRow)
+                {
+                    row.ContextMenuStrip = menu;
+                    row.Cells[0].ContextMenuStrip = menu;
+                    references.Add(new WeakReference(row));
+                    references.Add(new WeakReference(row.Cells[0]));
+                }
+            }
+
+            grid.Rows.RemoveAt(0);
+            grid.Rows.Clear();
+            DoEvents();
+            return references;
+        }
+    }
+
+    [Fact]
+    public void ContextMenuStrip_Disposed_LeavesRowsAndCells()
+    {
+        ContextMenuStrip menu = new();
+        (Form form, DataGridView grid) = Create(g => CreateUnbound(g, 3));
+        using (form)
+        {
+            DataGridViewRow inGrid = grid.Rows[0];
+            inGrid.ContextMenuStrip = menu;
+            inGrid.Cells[0].ContextMenuStrip = menu;
+            DataGridViewRow removed = grid.Rows[1];
+            removed.ContextMenuStrip = menu;
+            removed.Cells[0].ContextMenuStrip = menu;
+            grid.Rows.Remove(removed);
+            Assert.Same(menu, removed.ContextMenuStrip);
+            Assert.Same(menu, removed.Cells[0].ContextMenuStrip);
+
+            int changes = 0;
+            grid.RowContextMenuStripChanged += (_, _) => changes++;
+            grid.CellContextMenuStripChanged += (_, _) => changes++;
+            menu.Dispose();
+            Assert.Equal(2, changes);
+            Assert.Null(inGrid.ContextMenuStrip);
+            Assert.Null(inGrid.Cells[0].ContextMenuStrip);
+
+            // Outside the grid too, and when the row comes back.
+            Assert.Null(removed.ContextMenuStrip);
+            Assert.Null(removed.Cells[0].ContextMenuStrip);
+            grid.Rows.Add(removed);
+            Assert.Null(removed.ContextMenuStrip);
+
+            // A menu set outside the grid is followed once the row is in it.
+            ContextMenuStrip second = new();
+            DataGridViewRow added = new() { ContextMenuStrip = second };
+            int index = grid.Rows.Add(added);
+            Assert.Same(second, grid.Rows[index].ContextMenuStrip);
+            second.Dispose();
+            Assert.Null(grid.Rows[index].ContextMenuStrip);
         }
     }
 

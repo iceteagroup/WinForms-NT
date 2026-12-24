@@ -45,6 +45,10 @@ internal partial class ToolStripSettingsManager
         ApplySettings(savedToolStripSettingsObjects);
     }
 
+    /// <summary>Gives the tool strips of the form the settings of others with the same names (tests).</summary>
+    internal void NTApplySettingsOf(IEnumerable<ToolStrip> toolStrips)
+        => ApplySettings([.. toolStrips.Select(toolStrip => new SettingsStub(toolStrip))]);
+
     internal void Save()
     {
         List<ToolStrip> toolStripControls = [];
@@ -153,6 +157,10 @@ internal partial class ToolStripSettingsManager
             // get the associated toolstrips for this panel
             if (toolStripPanelDestinationHash.TryGetValue(toolStripPanelName, out List<SettingsStub>? stubSettings))
             {
+                // The rows are built again from the saved locations. A tool strip that stayed in its current row would keep
+                // the space it has there to the tool strips that move away.
+                LeaveRows(toolStripPanel, stubSettings);
+
                 foreach (SettingsStub settings in stubSettings)
                 {
                     if (!string.IsNullOrEmpty(settings.Name))
@@ -169,6 +177,23 @@ internal partial class ToolStripSettingsManager
         }
 
         ResumeAllLayout(_form, true);
+    }
+
+    /// <summary>
+    ///  Takes the tool strips that have a saved location in the panel out of its rows.
+    /// </summary>
+    private static void LeaveRows(ToolStripPanel toolStripPanel, List<SettingsStub> settings)
+    {
+        foreach (Control control in toolStripPanel.Controls)
+        {
+            if (control is ToolStrip toolStrip
+                && settings.Exists(stub => stub.Name == toolStrip.Name)
+                && ((ISupportToolStripPanel)toolStrip).ToolStripPanelRow is { } row)
+            {
+                row.LeaveRow(toolStrip);
+                ((ISupportToolStripPanel)toolStrip).ToolStripPanelRow = null;
+            }
+        }
     }
 
     private static void ApplyToolStripSettings(ToolStrip? toolStrip, SettingsStub settings, Dictionary<string, ToolStrip> itemLocationHash)

@@ -1,0 +1,28 @@
+name: Temporary RestoreBounds tests
+on:
+  push:
+    branches: ['claude/project-thread-fay0n3']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - run: dotnet restore src/System.Windows.Forms.Mcp/System.Windows.Forms.Mcp.csproj
+      - name: Win32 tests
+        if: runner.os == 'Windows'
+        run: dotnet test tests/System.Windows.Forms.Win32.Tests -c Release --blame-hang-timeout 3m --blame-hang-dump-type none
+      - name: Headless tests
+        if: runner.os == 'Linux'
+        run: dotnet test tests/System.Windows.Forms.Tests -c Release --blame-hang-timeout 3m --blame-hang-dump-type none
+      - name: Upstream tests
+        if: always() && runner.os == 'Linux'
+        run: bash tools/upstream-tests/sync.sh && dotnet test tests/System.Windows.Forms.UpstreamTests -c Release --blame-hang-timeout 3m --blame-hang-dump-type none

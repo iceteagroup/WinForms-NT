@@ -1244,6 +1244,44 @@ public partial class DataGridViewComboBoxCell : DataGridViewCell
             valueTypeConverter: null,
             formattedValueTypeConverter: null,
             DataGridViewDataErrorContexts.Formatting);
+        SelectItemOfValue(EditingComboBox, rowIndex);
+    }
+
+    /// <summary>
+    ///  Selects the item of the cell's value again after the text of the editing control was set back.
+    /// </summary>
+    internal void RestoreSelectedItem()
+    {
+        if (OwnsEditingComboBox(RowIndex))
+        {
+            SelectItemOfValue(EditingComboBox, RowIndex);
+        }
+    }
+
+    /// <summary>
+    ///  Several items can have the same display text, and the text selects the first of them. This selects the one
+    ///  that has the value of the cell.
+    /// </summary>
+    private void SelectItemOfValue(ComboBox comboBox, int rowIndex)
+    {
+        if ((string.IsNullOrEmpty(DisplayMember) && string.IsNullOrEmpty(ValueMember))
+            || comboBox.SelectedItem is not { } selectedItem
+            || GetValue(rowIndex) is not { } value
+            || value.Equals(GetItemValue(selectedItem)))
+        {
+            return;
+        }
+
+        string? text = comboBox.GetItemText(selectedItem);
+        for (int i = 0; i < comboBox.Items.Count; i++)
+        {
+            object item = comboBox.Items[i]!;
+            if (comboBox.GetItemText(item) == text && value.Equals(GetItemValue(item)))
+            {
+                comboBox.SelectedIndex = i;
+                return;
+            }
+        }
     }
 
     public override void InitializeEditingControl(
@@ -1317,6 +1355,7 @@ public partial class DataGridViewComboBoxCell : DataGridViewCell
             }
 
             comboBox.Text = initialFormattedValueStr;
+            SelectItemOfValue(comboBox, rowIndex);
 
             if (!_flags.HasFlag(DataGridViewComboBoxCellFlags.DropDownHookedUp))
             {
@@ -1586,7 +1625,14 @@ public partial class DataGridViewComboBoxCell : DataGridViewCell
         {
             // Now look up the item in the DataGridViewComboBoxCell datasource - this can be horribly inefficient
             // and it uses reflection which makes it expensive - ripe for optimization
-            item = ItemFromComboBoxDataSource((DisplayMemberProperty ?? ValueMemberProperty)!, formattedValue);
+            PropertyDescriptor property = (DisplayMemberProperty ?? ValueMemberProperty)!;
+
+            // The selected item comes first: another item can have the same display text.
+            item = OwnsEditingComboBox(RowIndex)
+                && EditingComboBox.SelectedItem is { } selectedItem
+                && formattedValue.Equals(property.GetValue(selectedItem))
+                    ? selectedItem
+                    : ItemFromComboBoxDataSource(property, formattedValue);
         }
         else
         {

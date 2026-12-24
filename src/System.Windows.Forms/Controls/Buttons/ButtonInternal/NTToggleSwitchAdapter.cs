@@ -132,11 +132,23 @@ internal sealed class NTToggleSwitchAdapter : ButtonBaseAdapter
     internal override Size GetPreferredSizeCore(Size proposedSize)
     {
         Metrics metrics = GetMetrics();
-        Size text = MeasureText();
-        int width = text.Width > 0
-            ? metrics.Track.Width + metrics.TextGap + text.Width
+        Size content = MeasureText();
+        if (Control.Image is { } image)
+        {
+            content = Control.TextImageRelation switch
+            {
+                TextImageRelation.ImageBeforeText or TextImageRelation.TextBeforeImage
+                    => new Size(content.Width + image.Width, Math.Max(content.Height, image.Height)),
+                TextImageRelation.ImageAboveText or TextImageRelation.TextAboveImage
+                    => new Size(Math.Max(content.Width, image.Width), content.Height + image.Height),
+                _ => LayoutUtils.UnionSizes(content, image.Size),
+            };
+        }
+
+        int width = content.Width > 0
+            ? metrics.Track.Width + metrics.TextGap + content.Width
             : metrics.Track.Width + (2 * metrics.Edge);
-        return new Size(width, Math.Max(metrics.Track.Height, text.Height));
+        return new Size(width, Math.Max(metrics.Track.Height, content.Height));
     }
 
     /// <summary>The size of the switch, its thumb area and the text gap, for the theme and the font of the control.</summary>
@@ -173,6 +185,21 @@ internal sealed class NTToggleSwitchAdapter : ButtonBaseAdapter
         Metrics metrics = GetMetrics();
         (Rectangle track, Rectangle text) = GetLayout(metrics);
         DrawSwitch(e.GraphicsInternal, track, metrics, hot, pressed);
+
+        if (Control.Image is not null)
+        {
+            // The image and the text share the space next to the switch, as next to the glyph of a check box.
+            LayoutOptions options = CommonLayout();
+            options.Client = text;
+            options.GrowBorderBy1PxWhenDefault = false;
+            options.BorderSize = 0;
+            options.TextImageInset = 0;
+            options.ClipImagesToClient = true;
+            options.DotNetOneButtonCompat = false;
+            LayoutData content = options.Layout();
+            PaintImage(e, content);
+            text = content.TextBounds;
+        }
 
         LayoutData layout = new(CommonLayout())
         {

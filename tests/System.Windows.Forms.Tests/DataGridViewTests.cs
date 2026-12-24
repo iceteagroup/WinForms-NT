@@ -373,6 +373,7 @@ public class DataGridViewTests : HeadlessTest
             grid.BeginEdit(selectAll: true);
             Assert.Equal(2, comboBox.SelectedIndex);
             Assert.False(grid.IsCurrentCellDirty);
+            ((IDataGridViewEditingControl)comboBox).EditingControlValueChanged = true;
             grid.NotifyCurrentCellDirty(true);
             grid.EndEdit();
             Assert.Equal(3, grid[0, 1].Value);

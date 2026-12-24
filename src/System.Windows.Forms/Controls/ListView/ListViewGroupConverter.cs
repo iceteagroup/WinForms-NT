@@ -20,7 +20,7 @@ internal class ListViewGroupConverter : TypeConverter
     /// </summary>
     public override bool CanConvertFrom(ITypeDescriptorContext? context, Type sourceType)
     {
-        if (sourceType == typeof(string) && context is not null && context.Instance is ListViewItem)
+        if (sourceType == typeof(string) && IsListViewItem(context))
         {
             return true;
         }
@@ -39,7 +39,7 @@ internal class ListViewGroupConverter : TypeConverter
             return true;
         }
 
-        if (destinationType == typeof(string) && context is not null && context.Instance is ListViewItem)
+        if (destinationType == typeof(string) && IsListViewItem(context))
         {
             return true;
         }
@@ -55,16 +55,13 @@ internal class ListViewGroupConverter : TypeConverter
         if (value is string stringValue)
         {
             string text = stringValue.Trim();
-            if (context is not null && context.Instance is not null)
+            if (GetListView(context) is { } listView)
             {
-                if (context.Instance is ListViewItem item && item.ListView is not null)
+                foreach (ListViewGroup group in listView.Groups)
                 {
-                    foreach (ListViewGroup group in item.ListView.Groups)
+                    if (group.Header == text)
                     {
-                        if (group.Header == text)
-                        {
-                            return group;
-                        }
+                        return group;
                     }
                 }
             }
@@ -112,10 +109,10 @@ internal class ListViewGroupConverter : TypeConverter
     /// </summary>
     public override StandardValuesCollection? GetStandardValues(ITypeDescriptorContext? context)
     {
-        if (context is not null && context.Instance is ListViewItem item && item.ListView is not null)
+        if (GetListView(context) is { } listView)
         {
             List<ListViewGroup?> list = new();
-            foreach (ListViewGroup group in item.ListView.Groups)
+            foreach (ListViewGroup group in listView.Groups)
             {
                 list.Add(group);
             }
@@ -146,5 +143,43 @@ internal class ListViewGroupConverter : TypeConverter
     public override bool GetStandardValuesSupported(ITypeDescriptorContext? context)
     {
         return true;
+    }
+
+    /// <summary>
+    ///  Whether the property belongs to an item, or to several items selected together.
+    /// </summary>
+    private static bool IsListViewItem(ITypeDescriptorContext? context)
+        => context?.Instance is ListViewItem
+            || (context?.Instance is Array { Length: > 0 } items && items.Cast<object?>().All(item => item is ListViewItem));
+
+    /// <summary>
+    ///  The list whose groups the edited items can have. Null when the items are not all of the same list.
+    /// </summary>
+    private static ListView? GetListView(ITypeDescriptorContext? context)
+    {
+        if (!IsListViewItem(context))
+        {
+            return null;
+        }
+
+        if (context!.Instance is ListViewItem single)
+        {
+            return ListViewOf(single);
+        }
+
+        ListView? listView = null;
+        foreach (ListViewItem item in (Array)context.Instance!)
+        {
+            if (ListViewOf(item) is not { } own || (listView is not null && listView != own))
+            {
+                return null;
+            }
+
+            listView = own;
+        }
+
+        return listView;
+
+        static ListView? ListViewOf(ListViewItem item) => item.ListView ?? item.NTEditedListView;
     }
 }

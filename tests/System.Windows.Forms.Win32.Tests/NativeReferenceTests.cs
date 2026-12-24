@@ -277,6 +277,7 @@ public unsafe class NativeReferenceTests
     public void FontMetrics_OfGdi()
     {
         System.Text.StringBuilder report = new("face,actual,weight,vdmx,ppem,height,ascent,descent\n");
+        List<string> differences = [];
         nint dc = CreateCompatibleDC(0);
         try
         {
@@ -292,6 +293,18 @@ public unsafe class NativeReferenceTests
                     uint vdmx = GetFontData(dc, 0x584D4456 /* 'VDMX' */, 0, 0, 0);
                     report.Append(System.Globalization.CultureInfo.InvariantCulture, $"{face},{actual},{weight},{(vdmx == uint.MaxValue ? 0 : vdmx)},{ppem},{tm.Height},{tm.Ascent},{tm.Descent}\n");
                     Assert.Equal(tm.Height, tm.Ascent + tm.Descent);
+                    if (actual.ToString() == face)
+                    {
+                        // The metrics TextRenderer places text with (GDI's fonts have a VDMX table or are rounded).
+                        FontStyle style = weight == 700 ? FontStyle.Bold : FontStyle.Regular;
+                        using Font ours = new(face, ppem, style, GraphicsUnit.Pixel);
+                        NTGdiTextMetrics metrics = NTGdiTextMetrics.For(ours, null)!;
+                        if (ours.Name == face && (metrics.Height, metrics.Ascent) != (tm.Height, tm.Ascent))
+                        {
+                            differences.Add($"{face} {weight} {ppem}: GDI {tm.Height}/{tm.Ascent}, WinForms-NT {metrics.Height}/{metrics.Ascent}");
+                        }
+                    }
+
                     if (face == "Segoe UI" && weight == 400 && ppem == 12)
                     {
                         // The defaults of Windows Forms (AutoScaleDimensions 7 x 15).
@@ -318,6 +331,8 @@ public unsafe class NativeReferenceTests
             DeleteDC(dc);
             File.WriteAllText(Path.Combine(ScreenshotDirectory, "native-font-metrics.csv"), report.ToString());
         }
+
+        Assert.True(differences.Count == 0, string.Join(Environment.NewLine, differences));
     }
 
     /// <summary>The first and last ink rows of an H in Segoe UI, centered by GDI in a box of a height whose top is row 40.</summary>

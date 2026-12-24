@@ -1979,11 +1979,18 @@ WinForms-NT's text with it (`winforms-nt-text-enhanced-contrast.png`) and report
 
 Measured on CI windows-latest (96 DPI, ClearType on, RGB, contrast 1200; `NativeReferenceTests`): Segoe UI 9 pt drawn by
 GDI's ClearType `DrawText` and by WinForms-NT have 1558 and 1555 colored pixels, an ink ratio of 1.06 (WinForms-NT
-slightly darker; without the enhanced contrast) and extents of 335 and 337 pixels; WinForms-NT's baseline is one pixel lower. The caption of a native
+slightly darker; without the enhanced contrast) and extents of 335 and 337 pixels; the baseline of WinForms-NT was one pixel lower (the picture below; see *Vertical placement*). The caption of a native
 `WS_OVERLAPPEDWINDOW` measured through DWM is 31 pixels from the visible top to the client area with 30 pixel high caption
 buttons, as WinForms-NT's. Maximized, the native client area starts 23 pixels below the work area (the 8 pixel frame
 above it), as the windows11 themes' `Window.MaximizedCaptionHeight` 22 + the border row
 (`Windows11Caption_Maximized_IsAsTallAsTheNativeMaximizedCaption`, written; its first CI run measures it).
+
+*Vertical placement.* `TextRenderer` puts lines where GDI does (`NTGdiTextMetrics`): their height and ascent are GDI's
+whole-pixel `tmHeight` and `tmAscent` (15 and 12 for Segoe UI 9 pt, where the design metrics give 16 and 13), from the
+font's `VDMX` table, else for the stand-ins of Windows' fonts (Selawik, Liberation) from tables measured on Windows,
+else rounded. `MeasureText` gives whole lines of that height, and text is centered like `DrawText` and Windows Forms do.
+Fonts with a `LineHeight`, `Graphics` that are not at 96 DPI, the text boxes and `UseCompatibleTextRendering` keep the
+engine's placement. `NativeReferenceTests.FontMetrics_OfGdi` compares the metrics with GDI's from 8 to 96 pixels per em.
 
 ![Segoe UI 9 pt at 100 % on Windows (4x): GDI ClearType DrawText above, WinForms-NT below](images/text-cleartype-vs-gdi.png)
 ![A native window (above) and a WinForms-NT form (below) on Windows, windows11-light](images/caption-native-vs-winforms-nt.png)

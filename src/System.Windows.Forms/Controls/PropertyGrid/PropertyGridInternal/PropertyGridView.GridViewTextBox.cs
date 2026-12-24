@@ -290,7 +290,8 @@ internal partial class PropertyGridView
         ///  that it does not move when the box shows. <c>SelectRow</c> places the box (as upstream, for the
         ///  margins of the native EDIT) 3 pixels right of the value's text rectangle, at its top, and the value is drawn
         ///  past TextRenderer's left margin; with the 1 pixel margins of <see cref="TextBoxBase"/> the text moved one
-        ///  pixel right and one down when editing started (and back when it ended).
+        ///  pixel right and one down when editing started (and back when it ended). The value has GDI's baseline
+        ///  (<see cref="NTGdiTextMetrics"/>), which can be a pixel away from that of the text box.
         /// </summary>
         private protected override Rectangle NTFormattingRectangle
         {
@@ -298,7 +299,8 @@ internal partial class PropertyGridView
             {
                 Size client = ClientSize;
                 int left = Math.Max(0, TextRenderer.GetMargins(Font, TextFormatFlags.TextBoxControl).Left - 3);
-                return new Rectangle(left, 0, Math.Max(0, client.Width - left - 1), client.Height);
+                int top = NTGdiTextMetrics.For(Font, null)?.EngineBaselineOffset ?? 0;
+                return new Rectangle(left, top, Math.Max(0, client.Width - left - 1), client.Height - top);
             }
         }
 

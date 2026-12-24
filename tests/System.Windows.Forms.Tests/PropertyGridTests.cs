@@ -1173,6 +1173,77 @@ public class PropertyGridTests : HeadlessTest
         }
     }
 
+    [Theory]
+    [InlineData("windows11-light", false)]
+    [InlineData("windows11-dark", false)]
+    [InlineData("classic", true)]
+    public void ColorBox_IsRoundedInTheFlatThemes(string theme, bool square)
+    {
+        Application.SetTheme(theme);
+        try
+        {
+            PropertyGrid grid = new() { SelectedObject = new Scenario() };
+            using Form form = CreateForm(grid);
+            ClickItem(grid, "BackColor");
+            Bitmap shot = Snapshot(form, $"PropertyGrid_ColorBox_{theme}");
+
+            // The box is the steel blue area and the pixel of border around it.
+            List<Point> blue = [];
+            for (int y = 0; y < shot.Height; y++)
+            {
+                for (int x = 0; x < shot.Width; x++)
+                {
+                    if (shot.GetPixel(x, y).ToArgb() == Color.SteelBlue.ToArgb())
+                    {
+                        blue.Add(new Point(x, y));
+                    }
+                }
+            }
+
+            Assert.NotEmpty(blue);
+            Point corner = new(blue.Min(p => p.X) - 1, blue.Min(p => p.Y) - 1);
+            Point edge = new(corner.X + 8, corner.Y);
+            Assert.Equal(square, shot.GetPixel(corner.X, corner.Y) == shot.GetPixel(edge.X, edge.Y));
+            Assert.Equal(square, shot.GetPixel(edge.X, edge.Y).ToArgb() == Color.Black.ToArgb());
+        }
+        finally
+        {
+            Application.ResetTheme();
+        }
+    }
+
+    [Theory]
+    [InlineData("windows11-light")]
+    [InlineData("windows11-dark")]
+    public void DropDownButton_HasNoFaceUnderTheMouseInTheFlatThemes(string theme)
+    {
+        Application.SetTheme(theme);
+        try
+        {
+            PropertyGrid grid = new() { SelectedObject = new Scenario() };
+            using Form form = CreateForm(grid);
+            ClickItem(grid, "BackColor", value: true);
+            Control button = grid.NTGridView.NTDropDownButton;
+            int[] normal = Pixels("Normal");
+            Point center = ToWindow(button, Center(button.ClientRectangle));
+            WindowOf(form).MouseMove(center.X, center.Y);
+            DoEvents();
+            Assert.Equal(normal, Pixels("Hot"));
+
+            int[] Pixels(string state)
+            {
+                Bitmap shot = Snapshot(form, $"PropertyGrid_DropDownButton_{theme}_{state}");
+                Point origin = button.PointToScreen(Point.Empty);
+                return [.. Enumerable.Range(0, button.Width * button.Height).Select(i => shot.GetPixel(
+                    origin.X - form.Left + (i % button.Width), origin.Y - form.Top + (i / button.Width)).ToArgb())];
+            }
+        }
+        finally
+        {
+            Application.ResetTheme();
+        }
+    }
+
     [Fact]
     public void ColorEditor_PicksAWebColor()
     {

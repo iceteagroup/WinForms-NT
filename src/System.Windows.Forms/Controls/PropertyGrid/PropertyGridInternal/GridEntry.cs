@@ -1686,6 +1686,27 @@ internal abstract partial class GridEntry : GridItem, ITypeDescriptorContext
     }
 
     /// <summary>
+    ///  NT: paints the box before the value in the flat themes, as the dialogs draw their colors: rounded, with a thin
+    ///  line. The editor paints inside the rounded box, a color up to its edge; a picture inside the line, so that the
+    ///  frame an editor draws itself (<c>ImageEditor</c>) does not show below it.
+    /// </summary>
+    private void NTPaintFlatValue(Graphics g, object? value, Rectangle bounds)
+    {
+        const int Radius = 3;
+        GraphicsState state = g.Save();
+        using (GraphicsPath path = new())
+        {
+            Rectangle inside = value is Color ? bounds : Rectangle.Inflate(bounds, -1, -1);
+            path.AddRoundedRectangle(inside, new Size(2 * Radius, 2 * Radius));
+            g.SetClip(path, CombineMode.Intersect);
+            UITypeEditor?.PaintValue(new PaintValueEventArgs(this, value, g, bounds));
+        }
+
+        g.Restore(state);
+        NTDialogs.DrawRounded(g, bounds, Radius, fill: null, NTDialogs.SoftLine);
+    }
+
+    /// <summary>
     ///  Paints the value portion of this <see cref="GridEntry"/> into the given <see cref="Graphics"/> object.
     ///  This is called by the <see cref="GridEntry"/> host (the <see cref="PropertyGridView"/>) when this
     ///  <see cref="GridEntry"/> is to be painted.
@@ -1758,12 +1779,19 @@ internal abstract partial class GridEntry : GridItem, ITypeDescriptorContext
 
             if (!Rectangle.Intersect(rectPaint, clipRect).IsEmpty)
             {
-                UITypeEditor?.PaintValue(new PaintValueEventArgs(this, value, g, rectPaint));
+                if (NTDialogs.IsFlat)
+                {
+                    NTPaintFlatValue(g, value, rectPaint);
+                }
+                else
+                {
+                    UITypeEditor?.PaintValue(new PaintValueEventArgs(this, value, g, rectPaint));
 
-                // Paint a border around the area
-                rectPaint.Width--;
-                rectPaint.Height--;
-                g.DrawRectangle(SystemPens.WindowText, rectPaint);
+                    // Paint a border around the area
+                    rectPaint.Width--;
+                    rectPaint.Height--;
+                    g.DrawRectangle(SystemPens.WindowText, rectPaint);
+                }
             }
         }
 

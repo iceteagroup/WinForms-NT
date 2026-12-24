@@ -761,6 +761,35 @@ public class WindowChromeTests : HeadlessTest
         Assert.Equal(PlatformHitTest.Client, Hit(splash, 210, 20));
     }
 
+    /// <summary>
+    ///  The selected tab reaches the content below it. Its FlowLayoutPanel, which does not scroll, was painted as a
+    ///  scrolled one: at 175 % its tabs were half a device pixel higher and a row of the title bar showed under them.
+    /// </summary>
+    [Theory]
+    [InlineData(1f)]
+    [InlineData(1.25f)]
+    [InlineData(1.5f)]
+    [InlineData(1.75f)]
+    [InlineData(2f)]
+    [InlineData(2.25f)]
+    public void GalleryDemo_NoLineBetweenTheSelectedTabAndTheContent(float scale)
+    {
+        Application.SetTheme("windows11-light");
+        Platform.WindowScale = scale;
+        using Gallery.CustomTitleBarDemo demo = new() { StartPosition = FormStartPosition.Manual, Location = new Point(40, 40) };
+        demo.Show();
+        DoEvents();
+        Bitmap surface = Snapshot(demo, $"windowchrome-demo-tab-{(int)(scale * 100)}");
+        Control tab = demo.Controls[^1].Controls.OfType<FlowLayoutPanel>().Single().Controls[0];
+        Point bottom = tab.PointToScreen(new Point(tab.Width - 20, tab.Height));
+        int x = (int)((bottom.X - demo.Left) * scale);
+        int y = (int)Math.Round((bottom.Y - demo.Top) * scale);
+        for (int row = y - 4; row < y + 4; row++)
+        {
+            Assert.Equal(demo.BackColor.ToArgb(), surface.GetPixel(x, row).ToArgb());
+        }
+    }
+
     [Theory]
     [InlineData("macos-light")]
     [InlineData("classic")]

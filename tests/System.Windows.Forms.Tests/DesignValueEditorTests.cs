@@ -575,7 +575,8 @@ public class DesignValueEditorTests : HeadlessTest
 
                 // Across the bar, through its middle: from outside, over its edge, to its middle.
                 int along = (int)(((wide ? origin.X + bar.X + bar.Width / 2f : origin.Y + bar.Y + bar.Height / 2f) + 0.5f) * scale);
-                int edge = (int)MathF.Floor((wide ? origin.Y + bar.Y : origin.X + bar.X) * scale + 0.5f);
+                // The edge as NTPixelGrid.ToDeviceByCenters has it: an edge at a half pixel starts at the pixel before.
+                int edge = (int)MathF.Ceiling((wide ? origin.Y + bar.Y : origin.X + bar.X) * scale - 0.5f);
                 int middle = (int)((wide ? origin.Y + bar.Y + bar.Height / 2f : origin.X + bar.X + bar.Width / 2f) * scale);
                 Color At(int across) => wide ? shot.GetPixel(along, across) : shot.GetPixel(across, along);
                 Assert.Equal(SystemColors.Window.ToArgb(), At(edge - 1).ToArgb());

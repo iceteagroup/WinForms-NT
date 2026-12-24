@@ -248,8 +248,12 @@ internal static partial class NTPainter
 
         Rectangle display = scrollable.NTDisplayRectangle;
         Size client = scrollable.ClientSize;
-        bool horizontal = display.Width > client.Width || display.X != 0;
-        bool vertical = display.Height > client.Height || display.Y != 0;
+
+        // A control that does not scroll keeps a display rectangle that means nothing (its default size, 200 x 100 for a
+        // panel made smaller since): its children stay at their exact position, or a row of its background showed
+        // between them and what is next to it.
+        bool horizontal = display.X != 0 || (display.Width > client.Width && (scrollable.AutoScroll || scrollable.HorizontalScroll.Visible));
+        bool vertical = display.Y != 0 || (display.Height > client.Height && (scrollable.AutoScroll || scrollable.VerticalScroll.Visible));
         if (!horizontal && !vertical)
         {
             return null;

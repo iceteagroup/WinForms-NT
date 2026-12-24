@@ -136,6 +136,49 @@ public class ToolTipTests : HeadlessTest
         }
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Show_Balloon_WithSquareCorners(bool nearScreenBottom)
+    {
+        // The balloon of the classic theme has a corner radius of 0: showing it threw an ArgumentException.
+        Application.SetTheme("classic");
+        try
+        {
+            (Form form, Panel tool) = CreateForm();
+            using (form)
+            using (ToolTip toolTip = new() { IsBalloon = true, ToolTipTitle = "Title", ToolTipIcon = ToolTipIcon.Info })
+            {
+                if (nearScreenBottom)
+                {
+                    // No room below the point: the stem is at the bottom of the balloon.
+                    form.Top = Screen.PrimaryScreen!.WorkingArea.Bottom - 60;
+                    DoEvents();
+                }
+
+                Point point = new(30, 30);
+                int y = tool.PointToScreen(point).Y;
+                toolTip.Show("A balloon tooltip\nwith two lines", tool, point);
+                DoEvents();
+                Control tip = toolTip.NTTipWindow!;
+                Assert.True(tip.Visible);
+                Rectangle bounds = WindowOf(tip).Bounds;
+                Assert.Equal(y, nearScreenBottom ? bounds.Bottom : bounds.Y);
+
+                // Square corners on the side without the stem, transparent beside the stem.
+                Bitmap surface = Snapshot(tip, nearScreenBottom ? "ToolTip_Balloon_Classic_Above" : "ToolTip_Balloon_Classic");
+                int square = nearScreenBottom ? 0 : surface.Height - 1;
+                Assert.Equal(255, surface.GetPixel(0, square).A);
+                Assert.Equal(255, surface.GetPixel(surface.Width - 1, square).A);
+                Assert.Equal(0, surface.GetPixel(0, surface.Height - 1 - square).A);
+            }
+        }
+        finally
+        {
+            Application.ResetTheme();
+        }
+    }
+
     [Fact]
     public void Show_WithDuration_HidesItself_AndPopupCancel()
     {

@@ -9,6 +9,7 @@ internal static class FontExtensions
 {
     /// <summary>
     ///  Creates a copy of the <paramref name="templateFont"/> with the new em-size in the units of the template font.
+    ///  WinForms-NT: with its weight, letter spacing (in proportion) and line height, when they are set.
     /// </summary>
     /// <param name="templateFont">The font instance to clone.</param>
     /// <param name="emSize">The em-size of the new font in the units specified by the unit parameter.</param>
@@ -19,11 +20,11 @@ internal static class FontExtensions
     [return: NotNullIfNotNull(nameof(templateFont))]
     public static Font? WithSize(this Font? templateFont, float emSize) => templateFont is null
         ? null
-        : new(
+        : new Font(
             templateFont.FontFamily,
             emSize,
             templateFont.Style,
             templateFont.Unit,
             templateFont.GdiCharSet,
-            templateFont.GdiVerticalFont);
+            templateFont.GdiVerticalFont).CopyTextSettings(templateFont);
 }

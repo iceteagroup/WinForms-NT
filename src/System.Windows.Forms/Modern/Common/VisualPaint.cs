@@ -14,6 +14,9 @@ namespace System.Windows.Forms;
 internal static class VisualPaint
 {
     private static readonly Dictionary<(string Family, float Size, FontStyle Style), Font> s_fonts = [];
+
+    // The resized copies of the fonts with a weight, letter spacing or line height, by the font they are made from.
+    private static readonly Dictionary<(Font Font, float Size, FontStyle Style), Font> s_settingsFonts = [];
     private static readonly Dictionary<string, FontFamily> s_families = new(StringComparer.OrdinalIgnoreCase);
     private static readonly Dictionary<string, Image?> s_images = new(StringComparer.Ordinal);
     private static string? s_monoFamily;
@@ -208,7 +211,23 @@ internal static class VisualPaint
             s_families.TryAdd(font.FontFamily.Name, font.FontFamily);
         }
 
-        return GetFont(font.FontFamily.Name, pixels, style ?? font.Style);
+        Font resized = GetFont(font.FontFamily.Name, pixels, style ?? font.Style);
+        if (!NTFonts.HasTextSettings(font))
+        {
+            return resized;
+        }
+
+        lock (s_fonts)
+        {
+            (Font, float, FontStyle) key = (font, resized.Size, resized.Style);
+            if (!s_settingsFonts.TryGetValue(key, out Font? copy))
+            {
+                copy = ((Font)resized.Clone()).CopyTextSettings(font);
+                s_settingsFonts[((Font)font.Clone(), resized.Size, resized.Style)] = copy;
+            }
+
+            return copy;
+        }
     }
 
     /// <summary>The pixel height of a font (its size in pixels).</summary>

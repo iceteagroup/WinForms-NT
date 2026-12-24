@@ -161,6 +161,12 @@ public partial class GroupBox
         }
 
         float lineHeightPixels = font.GetHeight(DeviceDpiInternal);
+        if (font.ShouldSerializeLineHeight())
+        {
+            (float lineAscent, float lineDescent) = NTFonts.GetLineMetrics(font, lineHeightPixels / font.LineHeight);
+            return ((int)Math.Ceiling(lineAscent), (int)Math.Ceiling(lineDescent));
+        }
+
         int ascent = (int)Math.Ceiling(
             lineHeightPixels * family.GetCellAscent(style) / lineSpacingDesignUnits);
         int descent = (int)Math.Ceiling(
@@ -562,7 +568,7 @@ public partial class GroupBox
         float styleScale = FlatStyle == FlatStyle.Flat
             ? 1f
             : ModernControlVisualStyles.GroupBoxCaptionFontScale;
-        string semiBoldFamilyName = Font.Style == FontStyle.Regular
+        string semiBoldFamilyName = Font.Style == FontStyle.Regular && !Font.ShouldSerializeWeight()
             ? s_semiBoldFamilyNames.GetOrAdd(
                 Font.FontFamily.Name,
                 FindSemiBoldFamilyName)
@@ -576,7 +582,7 @@ public partial class GroupBox
                 Font.Style,
                 Font.Unit,
                 Font.GdiCharSet,
-                Font.GdiVerticalFont);
+                Font.GdiVerticalFont).CopyTextSettings(Font);
         }
 
         using FontFamily semiBoldFamily = new(semiBoldFamilyName);
@@ -586,7 +592,7 @@ public partial class GroupBox
             FontStyle.Regular,
             Font.Unit,
             Font.GdiCharSet,
-            Font.GdiVerticalFont);
+            Font.GdiVerticalFont).CopyTextSettings(Font);
     }
 
     internal static string FindSemiBoldFamilyName(string sourceFamilyName)

@@ -245,6 +245,13 @@ public static partial class TextRenderer
     private static float WidestWord(Graphics g, string text, Font font, float layoutWidth)
     {
         float maxCharWidth = Math.Max(1, font.GetHeight(g) * 1.5f);
+        if (NTFonts.HasTextSettings(font))
+        {
+            // The line height says nothing of the width, and the letter spacing adds to it.
+            float em = font.GetHeight(g) / font.LineHeight;
+            maxCharWidth = Math.Max(maxCharWidth, em * 2) + Math.Max(0, em * font.LetterSpacing / font.Size);
+        }
+
         int minChars = Math.Max(1, (int)(layoutWidth / maxCharWidth));
         float widest = 0;
         StringFormat? noWrap = null;
@@ -348,7 +355,7 @@ public static partial class TextRenderer
     /// <summary>The DRAWTEXTPARAMS margins TextRenderer applies for the padding flags.</summary>
     internal static (int Left, int Right) GetMargins(Font font, TextFormatFlags flags)
     {
-        float overhangPadding = font.Height / 6f;
+        float overhangPadding = NTFonts.GetOwnHeight(font) / 6f;
         float italic = font.Italic ? ItalicPaddingFactor : 0;
         if ((flags & TextFormatFlags.NoPadding) != 0)
         {

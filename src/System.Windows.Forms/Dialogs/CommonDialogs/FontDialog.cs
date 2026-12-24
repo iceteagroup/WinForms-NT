@@ -157,12 +157,12 @@ public class FontDialog : CommonDialog
 
             if (_minSize != DefaultMinSize && actualSize < MinSize)
             {
-                result = new Font(result.FontFamily, MinSize, result.Style, GraphicsUnit.Point);
+                result = new Font(result.FontFamily, MinSize, result.Style, GraphicsUnit.Point).CopyTextSettings(result);
             }
 
             if (_maxSize != DefaultMaxSize && actualSize > MaxSize)
             {
-                result = new Font(result.FontFamily, MaxSize, result.Style, GraphicsUnit.Point);
+                result = new Font(result.FontFamily, MaxSize, result.Style, GraphicsUnit.Point).CopyTextSettings(result);
             }
 
             return result;

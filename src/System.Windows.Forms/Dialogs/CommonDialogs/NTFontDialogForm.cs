@@ -31,6 +31,8 @@ internal sealed class NTFontDialogForm : Form
     ];
 
     private readonly FontDialog _dialog;
+    private readonly Font _initialFont;
+    private readonly string _initialSize;
     private readonly List<FontFamily> _families = [];
     private readonly TextBox _familyBox = new();
     private readonly ListBox _familyList = new() { IntegralHeight = false };
@@ -63,6 +65,8 @@ internal sealed class NTFontDialogForm : Form
     internal NTFontDialogForm(FontDialog dialog, Font font, Color color)
     {
         _dialog = dialog;
+        _initialFont = font;
+        _initialSize = Math.Round(font.SizeInPoints, 1).ToString(CultureInfo.CurrentCulture);
         _color = color;
 
         SuspendLayout();
@@ -233,7 +237,7 @@ internal sealed class NTFontDialogForm : Form
 
         FontStyle style = font.Style & (FontStyle.Bold | FontStyle.Italic);
         _styleBox.Text = StandardStyles.First(s => s.Style == style).Name;
-        _sizeBox.Text = Math.Round(font.SizeInPoints, 1).ToString(CultureInfo.CurrentCulture);
+        _sizeBox.Text = _initialSize;
 
         ActiveControl = _familyBox;
         Rectangle workingArea = NTDialogs.GetWorkingArea(_dialog.NTOwnerControl);
@@ -609,6 +613,12 @@ internal sealed class NTFontDialogForm : Form
             return null;
         }
 
+        if (_sizeBox.Text == _initialSize)
+        {
+            // Left as it was: the size itself, not its one decimal (14.25 shows as 14.2).
+            size = _initialFont.SizeInPoints;
+        }
+
         FontStyle style = StandardStyles.FirstOrDefault(s => string.Equals(s.Name, _styleBox.Text.Trim(), StringComparison.CurrentCultureIgnoreCase)).Style;
         if (_underline?.Checked == true)
         {
@@ -622,7 +632,8 @@ internal sealed class NTFontDialogForm : Form
 
         try
         {
-            return new Font(family, size, style, GraphicsUnit.Point);
+            // The dialog does not show the weight, letter spacing and line height of the font: it keeps them.
+            return new Font(family, size, style, GraphicsUnit.Point).CopyTextSettings(_initialFont);
         }
         catch (ArgumentException)
         {

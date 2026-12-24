@@ -32,10 +32,8 @@ internal sealed partial class NTRichTextEditor
             Metrics = NTTextEditor.FontMetrics.Get(font, nominal);
             Height = Math.Max(1, font.Height);
             float em = font.SizeInPoints * 96f / 72f;
-            FontFamily family = font.FontFamily;
-            int emHeight = Math.Max(1, family.GetEmHeight(font.Style));
-            Ascent = (float)Math.Ceiling(em * family.GetCellAscent(font.Style) / emHeight);
-            if (Ascent <= 0 || Ascent >= Height)
+            Ascent = (float)Math.Ceiling(NTFonts.GetLineMetrics(font, em).Ascent);
+            if ((Ascent <= 0 || Ascent >= Height) && !font.ShouldSerializeLineHeight())
             {
                 Ascent = (float)Math.Round(Height * 0.8f);
             }
@@ -187,7 +185,8 @@ internal sealed partial class NTRichTextEditor
                 font = new Font(_font.FontFamily, size, style, GraphicsUnit.Point);
             }
 
-            info = new FontInfo(font, _clearType);
+            // The formats have no weight, letter spacing or line height: those of the control's font apply to all the text.
+            info = new FontInfo(font.CopyTextSettings(_font), _clearType);
             _fonts[key] = info;
         }
 

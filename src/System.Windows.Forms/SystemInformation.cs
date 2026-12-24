@@ -64,7 +64,7 @@ public static class SystemInformation
     public static Font GetMenuFontForDpi(int dpi)
     {
         Font font = MenuFont;
-        return dpi == ScaleHelper.OneHundredPercentLogicalDpi ? font : new Font(font.FontFamily, font.SizeInPoints * dpi / 96f, font.Style, GraphicsUnit.Point);
+        return dpi == ScaleHelper.OneHundredPercentLogicalDpi ? font : new Font(font.FontFamily, font.SizeInPoints * dpi / 96f, font.Style, GraphicsUnit.Point).CopyTextSettings(font);
     }
 
     public static Size IconSize => new(32, 32);

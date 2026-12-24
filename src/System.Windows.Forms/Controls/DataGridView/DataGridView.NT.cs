@@ -99,6 +99,12 @@ public partial class DataGridView
     /// </summary>
     internal static int NTGdiTextHeight(Font font, int measuredHeight)
     {
+        if (font.ShouldSerializeLineHeight())
+        {
+            // The lines are as high as the font says.
+            return measuredHeight;
+        }
+
         FontFamily family = font.FontFamily;
         FontStyle style = font.Style;
         float em = family.GetEmHeight(style);

@@ -101,7 +101,8 @@ context and its controls bind to paths in it.
 - Options: `source:` binds to an object instead of the data context; `convert:` and `convertBack:` convert the values
   (`Func<object?, object?>`); `format:` is a .NET format string (`"N0"`) or a composite one (`"{0:N0} €"`, one way);
   `mode:` is the `DataSourceUpdateMode` (default `OnPropertyChanged`).
-- `.BindCommand(path, parameter)` binds `ButtonBase.Command` (an `ICommand`).
+- `.BindCommand(path, parameter)` binds the `Command` (an `ICommand`) of a button, check box, radio button or tool strip
+  item. An item uses the data context of its strip.
 
 They are Windows Forms bindings (`Control.DataBindings`, `Binding`), recreated when the data context changes: set on
 the control or an ancestor, or a new parent. A `BindingSource` as data context gives lists, current items and

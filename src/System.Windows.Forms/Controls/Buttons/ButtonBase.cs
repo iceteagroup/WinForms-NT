@@ -231,6 +231,7 @@ public abstract partial class ButtonBase : Control, ICommandBindingTargetProvide
             {
                 _commandParameter = value;
                 OnCommandParameterChanged(EventArgs.Empty);
+                ICommandBindingTargetProvider.CommandParameterSet(this);
             }
         }
     }
@@ -794,6 +795,7 @@ public abstract partial class ButtonBase : Control, ICommandBindingTargetProvide
         if (disposing)
         {
             StopAnimate();
+            ICommandBindingTargetProvider.ReleaseCommand(this);
             _imageList?.Disposed -= DetachImageList;
             _textToolTip?.Dispose();
             _textToolTip = null;

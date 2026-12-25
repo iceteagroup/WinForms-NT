@@ -86,6 +86,30 @@ internal interface ICommandBindingTargetProvider
         commandComponent.Command?.Execute(commandComponent.CommandParameter);
     }
 
+    /// <summary>
+    ///  Method which should be called in the setter of the <see cref="CommandParameter"/> property, after its event:
+    ///  the command can have another <see cref="ICommand.CanExecute(object?)"/> status for the new parameter.
+    /// </summary>
+    protected static void CommandParameterSet(ICommandBindingTargetProvider commandComponent)
+    {
+        if (commandComponent.Command is { } command)
+        {
+            commandComponent.Enabled = command.CanExecute(commandComponent.CommandParameter);
+        }
+    }
+
+    /// <summary>
+    ///  Method which should be called when the component is disposed: the command, which often lives longer, no longer
+    ///  references it.
+    /// </summary>
+    protected static void ReleaseCommand(ICommandBindingTargetProvider commandComponent)
+    {
+        if (commandComponent.Command is { } command)
+        {
+            command.CanExecuteChanged -= commandComponent.CommandCanExecuteChangedProc;
+        }
+    }
+
     private void CommandSetter(
         ICommand? newCommand,
         ref ICommand? commandBackingField)
@@ -123,6 +147,23 @@ internal interface ICommandBindingTargetProvider
 
     private void CommandCanExecuteChangedProc([AllowNull] object sender, EventArgs e)
     {
+        // A command can raise CanExecuteChanged on a worker thread (the end of an asynchronous one): the event and
+        // Enabled belong to the UI thread.
+        if (!NTDispatcher.IsUIThread)
+        {
+            ICommand? command = Command;
+            NTDispatcher.Post(() =>
+            {
+                // The command may have been replaced or removed meanwhile.
+                if (command is not null && ReferenceEquals(command, Command))
+                {
+                    CommandCanExecuteChangedProc(sender, e);
+                }
+            });
+
+            return;
+        }
+
         RaiseCommandCanExecuteChanged(e);
         Enabled = Command?.CanExecute(CommandParameter) ?? false;
     }

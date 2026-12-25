@@ -789,7 +789,8 @@ public partial class Binding
             }
 
             // stop now if we have a value of a compatible type
-            if (ret is not null && (ret.GetType().IsSubclassOf(type) || ret.GetType() == type))
+            // (IsInstanceOfType: a property can have an interface as its type, such as the ICommand of a button).
+            if (type.IsInstanceOfType(ret))
             {
                 return ret;
             }

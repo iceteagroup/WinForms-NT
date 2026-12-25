@@ -466,6 +466,7 @@ public abstract partial class ToolStripItem :
             {
                 _commandParameter = value;
                 OnCommandParameterChanged(EventArgs.Empty);
+                ICommandBindingTargetProvider.CommandParameterSet(this);
             }
         }
     }
@@ -2112,6 +2113,7 @@ public abstract partial class ToolStripItem :
         if (disposing)
         {
             _state[s_stateDisposing] = true;
+            ICommandBindingTargetProvider.ReleaseCommand(this);
 
             if (Owner is not null)
             {

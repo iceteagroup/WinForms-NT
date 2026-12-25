@@ -988,6 +988,11 @@ public partial class Binding
             return false;
         }
 
+        if (!force && KeepsUnsavedValue)
+        {
+            return false;
+        }
+
         _state.ChangeFlags(BindingStates.InPushOrPull, true);
 
         try
@@ -1131,7 +1136,7 @@ public partial class Binding
 
         if (IsBinding)
         {
-            _state.ChangeFlags(BindingStates.Modified, true);
+            SetModified();
 
             // If required, update data source every time control property changes.
             // NOTE: We need modified=true to be set both before pulling data
@@ -1140,7 +1145,7 @@ public partial class Binding
             if (DataSourceUpdateMode == DataSourceUpdateMode.OnPropertyChanged)
             {
                 PullData(reformat: false);
-                _state.ChangeFlags(BindingStates.Modified, true);
+                SetModified();
             }
         }
     }

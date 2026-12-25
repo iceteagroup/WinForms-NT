@@ -398,6 +398,191 @@ public class CollectionBindingTests : HeadlessTest
         Assert.False(positionChanged);
     }
 
+    private static (Form Form, TextBox TextBox) ShowTextBox(BindingSource bindingSource, string member, DataSourceUpdateMode mode = DataSourceUpdateMode.OnValidation)
+    {
+        Form form = new();
+        TextBox textBox = new();
+        textBox.DataBindings.Add("Text", bindingSource, member, true, mode);
+        form.Controls.Add(textBox);
+        form.Show();
+        return (form, textBox);
+    }
+
+    public static TheoryData<string, bool, string> ChangesOfOtherItems
+    {
+        get
+        {
+            TheoryData<string, bool, string> data = [];
+            foreach (bool observable in new[] { false, true })
+            {
+                data.Add("append", observable, "abxdeN");
+                data.Add("insert after", observable, "abxNde");
+                data.Add("remove before", observable, "bxde");
+                data.Add("remove after", observable, "abxd");
+            }
+
+            data.Add("move before", true, "baxde");
+            data.Add("move after", true, "abxed");
+            return data;
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(ChangesOfOtherItems))]
+    public void OtherItemsChange_UnsavedTextStays(string change, bool observable, string expected)
+    {
+        IList<Item> items = observable ? CreateItems("abcde") : new BindingList<Item>(CreateItems("abcde"));
+        using BindingSource bindingSource = new() { DataSource = items, Position = 2 };
+        (Form form, TextBox textBox) = ShowTextBox(bindingSource, nameof(Item.Name));
+        using Form _ = form;
+        Item current = items[2];
+
+        textBox.Text = "x";
+        switch (change)
+        {
+            case "append":
+                items.Add(new Item("N"));
+                break;
+            case "insert after":
+                items.Insert(3, new Item("N"));
+                break;
+            case "remove before":
+                items.RemoveAt(0);
+                break;
+            case "remove after":
+                items.RemoveAt(4);
+                break;
+            case "move before":
+                ((ObservableCollection<Item>)items).Move(0, 1);
+                break;
+            case "move after":
+                ((ObservableCollection<Item>)items).Move(4, 3);
+                break;
+        }
+
+        Assert.Equal("x", textBox.Text);
+        Assert.Same(current, bindingSource.Current);
+        bindingSource.EndEdit();
+        Assert.Equal(expected, Names(items));
+    }
+
+    [Fact]
+    public void PlainList_ChangedThroughTheBindingSource_UnsavedTextStays()
+    {
+        List<Item> items = [.. CreateItems("abc")];
+        using BindingSource bindingSource = new() { DataSource = items, Position = 1 };
+        (Form form, TextBox textBox) = ShowTextBox(bindingSource, nameof(Item.Name));
+        using Form _ = form;
+
+        textBox.Text = "x";
+        bindingSource.Add(new Item("d"));
+        bindingSource.RemoveAt(0);
+
+        Assert.Equal("x", textBox.Text);
+        bindingSource.EndEdit();
+        Assert.Equal("xcd", Names(items));
+    }
+
+    [Fact]
+    public void DataTable_RowsAddedAndRemoved_UnsavedTextStays()
+    {
+        DataTable table = new();
+        table.Columns.Add("Name");
+        table.Rows.Add("a");
+        table.Rows.Add("b");
+        table.Rows.Add("c");
+        using BindingSource bindingSource = new() { DataSource = table, Position = 1 };
+        (Form form, TextBox textBox) = ShowTextBox(bindingSource, "Name");
+        using Form _ = form;
+
+        textBox.Text = "x";
+        table.Rows.Add("d");
+        Assert.Equal("x", textBox.Text);
+        table.Rows.RemoveAt(0);
+        Assert.Equal("x", textBox.Text);
+        bindingSource.EndEdit();
+
+        Assert.Equal(["x", "c", "d"], table.Rows.Cast<DataRow>().Select(row => (string)row["Name"]));
+    }
+
+    [Fact]
+    public void ItemsAddedAsRangeOrOnAnotherThread_UnsavedTextStays()
+    {
+        RangeCollection items = [new Item("a"), new Item("b")];
+        using BindingSource bindingSource = new() { DataSource = items, Position = 1 };
+        (Form form, TextBox textBox) = ShowTextBox(bindingSource, nameof(Item.Name));
+        using Form _ = form;
+
+        textBox.Text = "x";
+        items.AddRange(new Item("c"), new Item("d"));
+        Assert.Equal("x", textBox.Text);
+        Thread worker = new(() => items.Add(new Item("e")));
+        worker.Start();
+        worker.Join();
+        Application.DoEvents();
+        Assert.Equal("x", textBox.Text);
+        bindingSource.EndEdit();
+
+        Assert.Equal("axcde", Names(items));
+    }
+
+    [Fact]
+    public void IncompleteNumber_StaysWhileTyping()
+    {
+        DataTable table = new();
+        table.Columns.Add("Price", typeof(decimal));
+        table.Rows.Add(1m);
+        using BindingSource bindingSource = new() { DataSource = table };
+        (Form form, TextBox textBox) = ShowTextBox(bindingSource, "Price", DataSourceUpdateMode.OnPropertyChanged);
+        using Form _ = form;
+
+        textBox.Text = "2-";
+        table.Rows.Add(5m);
+
+        Assert.Equal("2-", textBox.Text);
+    }
+
+    [Fact]
+    public void CurrentItemRemovedOrReplaced_UnsavedTextIsDiscarded()
+    {
+        ObservableCollection<Item> items = CreateItems("abcd");
+        using BindingSource bindingSource = new() { DataSource = items, Position = 1 };
+        (Form form, TextBox textBox) = ShowTextBox(bindingSource, nameof(Item.Name));
+        using Form _ = form;
+
+        textBox.Text = "x";
+        items.RemoveAt(1);
+        Assert.Equal("c", textBox.Text);
+
+        textBox.Text = "x";
+        items[1] = new Item("e");
+        Assert.Equal("e", textBox.Text);
+
+        textBox.Text = "x";
+        items.Clear();
+        Assert.Equal("", textBox.Text);
+        items.Add(new Item("f"));
+        Assert.Equal("f", textBox.Text);
+        bindingSource.EndEdit();
+        Assert.Equal("f", Names(items));
+    }
+
+    [Fact]
+    public void ResetBindingsAndCancelEdit_StillDiscardUnsavedText()
+    {
+        using BindingSource bindingSource = new() { DataSource = CreateItems("ab") };
+        (Form form, TextBox textBox) = ShowTextBox(bindingSource, nameof(Item.Name));
+        using Form _ = form;
+
+        textBox.Text = "x";
+        bindingSource.ResetBindings(false);
+        Assert.Equal("a", textBox.Text);
+
+        textBox.Text = "x";
+        bindingSource.CancelEdit();
+        Assert.Equal("a", textBox.Text);
+    }
+
     private static DataView CreateSortedView()
     {
         DataTable table = new();

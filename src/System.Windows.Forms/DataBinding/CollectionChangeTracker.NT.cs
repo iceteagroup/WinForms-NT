@@ -23,6 +23,12 @@ namespace System.Windows.Forms;
 /// </remarks>
 internal sealed class CollectionChangeTracker : IDisposable
 {
+    /// <summary>
+    ///  The event of a change that has no ListChanged event of its own. Unlike other resets, it doesn't ask to read the
+    ///  values of the current item again.
+    /// </summary>
+    internal static readonly ListChangedEventArgs Reset = new(ListChangedType.Reset, -1);
+
     private readonly IList _list;
     private readonly ListChangedEventHandler _listChanged;
     private readonly Subscription _subscription;
@@ -60,7 +66,7 @@ internal sealed class CollectionChangeTracker : IDisposable
         if (!IsOnOtherThread)
         {
             // With a reset on its way, the listeners don't know the current indexes.
-            _listChanged(_list, IsResetPending ? new ListChangedEventArgs(ListChangedType.Reset, -1) : ToListChanged(e));
+            _listChanged(_list, IsResetPending ? Reset : ToListChanged(e));
         }
         else if (Interlocked.Exchange(ref _resetPending, 1) == 0)
         {
@@ -70,7 +76,7 @@ internal sealed class CollectionChangeTracker : IDisposable
                 Volatile.Write(ref _resetPending, 0);
                 if (!_disposed)
                 {
-                    _listChanged(_list, new ListChangedEventArgs(ListChangedType.Reset, -1));
+                    _listChanged(_list, Reset);
                 }
             });
         }
@@ -121,7 +127,7 @@ internal sealed class CollectionChangeTracker : IDisposable
             => new(ListChangedType.ItemMoved, e.NewStartingIndex, e.OldStartingIndex),
 
         // Several items at once (ListChanged has no such event), or an unknown index.
-        _ => new(ListChangedType.Reset, -1),
+        _ => Reset,
     };
 
     /// <summary>What the list and its items reference.</summary>

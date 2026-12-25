@@ -195,6 +195,11 @@ public partial class CurrencyManager : BindingManagerBase
     /// </summary>
     internal override bool IsBinding => _state.HasFlag(CurrencyManagerStates.Bound);
 
+    /// <summary>
+    ///  Whether the controls keep the values that are not in the data source yet, if their item is still the current one.
+    /// </summary>
+    internal bool KeepsUnsavedValues => _state.HasFlag(CurrencyManagerStates.KeepUnsavedValues);
+
     // The DataGridView needs this.
     internal bool ShouldBind => _state.HasFlag(CurrencyManagerStates.ShouldBind);
 
@@ -723,6 +728,14 @@ public partial class CurrencyManager : BindingManagerBase
         }
 
         _state.ChangeFlags(CurrencyManagerStates.SuspendPushDataInCurrentChanged, true);
+
+        // These changes don't concern the values of the current item, unless it is another item now, which the bindings
+        // check: what the user is typing stays.
+        bool keptUnsavedValues = KeepsUnsavedValues;
+        _state.ChangeFlags(
+            CurrencyManagerStates.KeepUnsavedValues,
+            dbe.ListChangedType is ListChangedType.ItemAdded or ListChangedType.ItemDeleted or ListChangedType.ItemMoved
+                || ReferenceEquals(dbe, CollectionChangeTracker.Reset));
         try
         {
             switch (dbe.ListChangedType)
@@ -854,6 +867,7 @@ public partial class CurrencyManager : BindingManagerBase
         finally
         {
             _state.ChangeFlags(CurrencyManagerStates.SuspendPushDataInCurrentChanged, false);
+            _state.ChangeFlags(CurrencyManagerStates.KeepUnsavedValues, keptUnsavedValues);
         }
 
         Debug.Assert(_lastGoodKnownRow == -1 || listposition == _lastGoodKnownRow, "how did they get out of sync?");

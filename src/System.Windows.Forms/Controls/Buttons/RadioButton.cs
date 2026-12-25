@@ -185,11 +185,24 @@ public partial class RadioButton : ButtonBase
 
                 Invalidate();
                 Update();
-                PerformAutoUpdates(tabbedInto: false);
+                bool wasUpdatingChecked = IsUpdatingChecked;
+                IsUpdatingChecked = true;
+                try
+                {
+                    PerformAutoUpdates(tabbedInto: false);
+                }
+                finally
+                {
+                    IsUpdatingChecked = wasUpdatingChecked;
+                }
+
                 OnCheckedChanged(EventArgs.Empty);
             }
         }
     }
+
+    // Sibling bindings must not overwrite this value before CheckedChanged can write it to the source.
+    internal bool IsUpdatingChecked { get; private set; }
 
     /// <hideinheritance/>
     [Browsable(false)]

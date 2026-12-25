@@ -1984,8 +1984,11 @@ public partial class ComboBox : ListControl
     protected override void SetItemsCore(IList value)
     {
         BeginUpdate();
-        Items.ClearInternal();
-        Items.AddRangeInternal(value);
+        if (!NTTryUpdateItems(value))
+        {
+            Items.ClearInternal();
+            Items.AddRangeInternal(value);
+        }
 
         // if the list changed, we want to keep the same selected index
         // CurrencyManager will provide the PositionChanged event

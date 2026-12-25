@@ -133,7 +133,7 @@ public partial class DataGridViewComboBoxCell : DataGridViewCell
         set
         {
             // Same check as for ListControl's DataSource
-            if (value is not null and not (IList or IListSource))
+            if (value is not null and not (IList or IListSource) && !SourceList.IsSupported(value))
             {
                 throw new ArgumentException(SR.BadDataSourceForComplexBinding);
             }
@@ -801,7 +801,7 @@ public partial class DataGridViewComboBoxCell : DataGridViewCell
             }
             else
             {
-                cm = (CurrencyManager)dataGridView.BindingContext[DataSource];
+                cm = (CurrencyManager)dataGridView.BindingContext[dataGridView.GetListSource(DataSource)];
                 DataManager = cm;
             }
         }
@@ -1393,10 +1393,15 @@ public partial class DataGridViewComboBoxCell : DataGridViewCell
 
         // Make the DataManager point to the sublist inside this.DataSource.
         // We already check inside GetDataManager in DataManager property if these are null.
-        DataManager = (CurrencyManager)DataGridView!.BindingContext![DataSource!, displayBindingMember.BindingPath];
+        DataManager = ItemMembers.GetListManager(
+            DataGridView!.BindingContext!,
+            DataGridView.GetListSource(DataSource!),
+            displayBindingMember,
+            out string field);
 
         PropertyDescriptorCollection props = DataManager.GetItemProperties();
-        PropertyDescriptor? displayMemberProperty = props.Find(displayBindingMember.BindingField, true);
+        PropertyDescriptor? displayMemberProperty = props.Find(field, true)
+            ?? ItemMembers.Find(props, ItemMembers.GetItemType(DataManager.List), field);
         if (displayMemberProperty is null)
         {
             throw new ArgumentException(string.Format(SR.DataGridViewComboBoxCell_PropertyNotFound, displayMember));
@@ -1424,10 +1429,15 @@ public partial class DataGridViewComboBoxCell : DataGridViewCell
 
         // make the DataManager point to the sublist inside this.DataSource
         // We already check inside GetDataManager in DataManager property if these are null.
-        DataManager = (CurrencyManager)DataGridView!.BindingContext![DataSource!, valueBindingMember.BindingPath];
+        DataManager = ItemMembers.GetListManager(
+            DataGridView!.BindingContext!,
+            DataGridView.GetListSource(DataSource!),
+            valueBindingMember,
+            out string field);
 
         PropertyDescriptorCollection props = DataManager.GetItemProperties();
-        PropertyDescriptor? valueMemberProperty = props.Find(valueBindingMember.BindingField, true);
+        PropertyDescriptor? valueMemberProperty = props.Find(field, true)
+            ?? ItemMembers.Find(props, ItemMembers.GetItemType(DataManager.List), field);
         if (valueMemberProperty is null)
         {
             throw new ArgumentException(string.Format(SR.DataGridViewComboBoxCell_PropertyNotFound, valueMember));
@@ -2485,7 +2495,7 @@ public partial class DataGridViewComboBoxCell : DataGridViewCell
     /// </summary>
     public override string ToString() => $"DataGridViewComboBoxCell {{ ColumnIndex={ColumnIndex}, RowIndex={RowIndex} }}";
 
-    private void UnwireDataSource()
+    internal void UnwireDataSource()
     {
         if (DataSource is IComponent component)
         {

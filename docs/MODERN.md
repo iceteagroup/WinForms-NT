@@ -152,5 +152,12 @@ actions.Actions.Add(new CardAction
 - `CellContentClick` or `ActionClick` is raised first, then the command runs if `CanExecute` still allows it.
 - `CanExecute` is asked for the rows on screen, not for the whole list; `CanExecuteChanged`, from any thread, repaints
   the column.
-- `ActionCard` does not use the command properties of `CardAction`: they need a row.
+
+Other controls that run commands, with the same order (event, then command) and disabled in the same way:
+
+- `ActionCard` and `ActionCardList` use the command properties of their `CardAction`s. The object is the record of the card in
+  a list, the `DataContext` of a single card, or else the card.
+- `LinkLabel.Command`: the parameter is `CommandParameter`, or the `LinkData` of the clicked link.
+- `PaletteCommand.Command` in a `CommandPalette`: the parameter is `CommandParameter`, or `Tag`.
+- `EmptyState.ActionCommand` and `SecondaryActionCommand`, with their `…Parameter`.
 

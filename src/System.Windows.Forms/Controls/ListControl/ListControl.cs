@@ -9,7 +9,7 @@ using System.Globalization;
 namespace System.Windows.Forms;
 
 [LookupBindingProperties(nameof(DataSource), nameof(DisplayMember), nameof(ValueMember), nameof(SelectedValue))]
-public abstract class ListControl : Control
+public abstract partial class ListControl : Control
 {
     private static readonly object s_dataSourceChangedEvent = new();
     private static readonly object s_displayMemberChangedEvent = new();
@@ -50,7 +50,7 @@ public abstract class ListControl : Control
         get => _dataSource;
         set
         {
-            if (value is not null and not (IList or IListSource))
+            if (value is not null and not (IList or IListSource) && !SourceList.IsSupported(value))
             {
                 throw new ArgumentException(SR.BadDataSourceForComplexBinding, nameof(value));
             }
@@ -149,7 +149,8 @@ public abstract class ListControl : Control
                 PropertyDescriptorCollection? props = DataManager?.GetItemProperties();
                 if (props is not null)
                 {
-                    PropertyDescriptor? displayMemberProperty = props.Find(_displayMember.BindingField, true);
+                    PropertyDescriptor? displayMemberProperty = props.Find(DisplayField, true)
+                        ?? FindItemMember(DisplayField);
                     if (displayMemberProperty is not null)
                     {
                         _displayMemberConverter = displayMemberProperty.Converter;
@@ -316,13 +317,14 @@ public abstract class ListControl : Control
                 // the properties in the dataManager
                 if (DataManager is not null && !string.IsNullOrEmpty(value))
                 {
-                    if (!BindingMemberInfoInDataManager(DataManager, newValueMember))
+                    if (!BindingMemberInfoInDataManager(DataManager, newValueMember) && !HasItemMember(GetValueField(newValueMember)))
                     {
                         throw new ArgumentException(SR.ListControlWrongValueMember, nameof(value));
                     }
                 }
 
                 _valueMember = newValueMember;
+                _valueField = null;
                 OnValueMemberChanged(EventArgs.Empty);
                 OnSelectedValueChanged(EventArgs.Empty);
             }
@@ -358,7 +360,7 @@ public abstract class ListControl : Control
             if (SelectedIndex != -1 && _dataManager is not null)
             {
                 object? currentItem = _dataManager[SelectedIndex];
-                return FilterItemOnProperty(currentItem, _valueMember.BindingField);
+                return FilterItemOnProperty(currentItem, ValueField);
             }
 
             return null;
@@ -367,7 +369,7 @@ public abstract class ListControl : Control
         {
             if (_dataManager is not null)
             {
-                string propertyName = _valueMember.BindingField;
+                string propertyName = ValueField;
                 // We can't set the SelectedValue property when the listManager does not
                 // have a ValueMember set.
                 if (string.IsNullOrEmpty(propertyName))
@@ -376,7 +378,7 @@ public abstract class ListControl : Control
                 }
 
                 PropertyDescriptorCollection props = _dataManager.GetItemProperties();
-                PropertyDescriptor? property = props.Find(propertyName, true);
+                PropertyDescriptor? property = props.Find(propertyName, true) ?? FindItemMember(propertyName);
                 int index = _dataManager.Find(property, value);
                 SelectedIndex = index;
             }
@@ -424,7 +426,7 @@ public abstract class ListControl : Control
 
     protected object? FilterItemOnProperty(object? item)
     {
-        return FilterItemOnProperty(item, _displayMember.BindingField);
+        return FilterItemOnProperty(item, DisplayField);
     }
 
     protected object? FilterItemOnProperty(object? item, string? field)
@@ -442,11 +444,11 @@ public abstract class ListControl : Control
                 PropertyDescriptor? descriptor;
                 if (DataManager is not null)
                 {
-                    descriptor = DataManager.GetItemProperties().Find(field, true);
+                    descriptor = DataManager.GetItemProperties().Find(field, true) ?? FindItemMember(field);
                 }
                 else
                 {
-                    descriptor = TypeDescriptor.GetProperties(item).Find(field, true);
+                    descriptor = TypeDescriptor.GetProperties(item).Find(field, true) ?? FindItemMember(item, field);
                 }
 
                 if (descriptor is not null)
@@ -467,7 +469,7 @@ public abstract class ListControl : Control
     ///   We use this to prevent getting the selected item when mouse is hovering over the dropdown.
     ///  </para>
     /// </remarks>
-    private protected bool BindingFieldEmpty => _displayMember.BindingField.Length == 0;
+    private protected bool BindingFieldEmpty => DisplayField.Length == 0;
 
     private protected int FindStringInternal(string? str, IList? items, int startIndex, bool exact, bool ignoreCase)
     {
@@ -521,7 +523,7 @@ public abstract class ListControl : Control
                 return string.Empty;
             }
 
-            item = FilterItemOnProperty(item, _displayMember.BindingField);
+            item = FilterItemOnProperty(item, DisplayField);
             if (item is null)
             {
                 return string.Empty;
@@ -530,7 +532,7 @@ public abstract class ListControl : Control
             return Convert.ToString(item, CultureInfo.CurrentCulture);
         }
 
-        object? filteredItem = FilterItemOnProperty(item, _displayMember.BindingField);
+        object? filteredItem = FilterItemOnProperty(item, DisplayField);
 
         // First try the OnFormat event
         ListControlConvertEventArgs e = new(filteredItem, typeof(string), item);
@@ -690,7 +692,9 @@ public abstract class ListControl : Control
                 UnwireDataSource();
 
                 _dataSource = newDataSource;
+                ReleaseListSource(unlessOf: newDataSource);
                 _displayMember = newDisplayMember;
+                ResetFields();
 
                 WireDataSource();
 
@@ -707,7 +711,7 @@ public abstract class ListControl : Control
                             throw new NotSupportedException(SR.BindingNotSupported);
                         }
 
-                        newDataManager = (CurrencyManager)BindingContext[newDataSource, newDisplayMember.BindingPath];
+                        newDataManager = ItemMembers.GetListManager(BindingContext, GetListSource(newDataSource), newDisplayMember, out _displayField);
                     }
 
                     if (_dataManager != newDataManager)
@@ -732,7 +736,9 @@ public abstract class ListControl : Control
                     // "" is a good value for displayMember
                     if (_dataManager is not null && (displayMemberChanged || dataSourceChanged) && !string.IsNullOrEmpty(_displayMember.BindingMember))
                     {
-                        if (!BindingMemberInfoInDataManager(_dataManager, _displayMember))
+                        if (DisplayField == _displayMember.BindingField
+                            && !BindingMemberInfoInDataManager(_dataManager, _displayMember)
+                            && !HasItemMember(DisplayField))
                         {
                             throw new ArgumentException(SR.ListControlWrongDisplayMember, nameof(newDisplayMember));
                         }

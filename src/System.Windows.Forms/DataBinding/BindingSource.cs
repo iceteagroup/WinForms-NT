@@ -652,7 +652,7 @@ public partial class BindingSource : Component,
     /// </summary>
     public int Find(string propertyName, object key)
     {
-        PropertyDescriptor? pd = (_itemShape?.Find(propertyName, true))
+        PropertyDescriptor? pd = _itemShape?.Find(propertyName, true) ?? FindMemberForView(_itemShape, propertyName)
             ?? throw new ArgumentException(string.Format(SR.DataSourceDataMemberPropNotFound, propertyName));
 
         return ((IBindingList)this).Find(pd, key);
@@ -683,10 +683,15 @@ public partial class BindingSource : Component,
     /// <summary>
     ///  Creates a list based on an enumerable object. We rip through the enumerable,
     ///  extract all its items, and stuff these items into a typed BindingList, using
-    ///  the type of the first item to determine the type of the list.
+    ///  the type of the first item to determine the type of the list. See <see cref="SourceList"/>.
     /// </summary>
     private static IList? GetListFromEnumerable(IEnumerable enumerable)
     {
+        if (enumerable is not string)
+        {
+            return SourceList.Create(enumerable, forControl: false);
+        }
+
         IList? list = null;
 
         foreach (object item in enumerable)
@@ -738,7 +743,7 @@ public partial class BindingSource : Component,
         // when our parent updates which then causes our parent to update which
         // then causes us to update which then causes our parent to update which
         // then causes us to update which then causes our parent to update...
-        if (!_state.HasFlag(BindingSourceStates.InnerListChanging))
+        if (!_state.HasFlag(BindingSourceStates.InnerListChanging) && !PostToUIThread(e))
         {
             try
             {
@@ -755,6 +760,10 @@ public partial class BindingSource : Component,
     private void ListItem_PropertyChanged(object? sender, EventArgs e)
     {
         int index;
+        if (PostToUIThread(sender))
+        {
+            return;
+        }
 
         // Performance: If the item that changed is the current item, we can avoid a potentially expensive call to IndexOf()
         if (sender == _currentItemHookedForItemChange)
@@ -912,6 +921,11 @@ public partial class BindingSource : Component,
                 {
                     currentValue = ListBindingHelper.GetList(dmProp.GetValue(cm.Current));
                     currentList = currentValue as IList;
+                    if (currentList is null && SourceList.IsSupported(currentValue))
+                    {
+                        currentList = GetListFromEnumerable((IEnumerable)currentValue);
+                        _state.ChangeFlags(BindingSourceStates.ListExtractedFromEnumerable, !IsWritableSequence(currentList));
+                    }
                 }
             }
 
@@ -1005,7 +1019,7 @@ public partial class BindingSource : Component,
             }
 
             // Find the property
-            PropertyDescriptor? prop = props.Find(current, true)
+            PropertyDescriptor? prop = props.Find(current, true) ?? FindMemberForView(props, current)
                 ?? throw new ArgumentException(SR.BindingSourceSortStringPropertyNotInIBindingList);
 
             // Add the sort description
@@ -1043,6 +1057,8 @@ public partial class BindingSource : Component,
         {
             OnListChanged(new ListChangedEventArgs(ListChangedType.PropertyDescriptorChanged, null));
         }
+
+        (_innerList as ISourceList)?.Reload();
 
         OnListChanged(new ListChangedEventArgs(ListChangedType.Reset, -1));
     }
@@ -1111,7 +1127,7 @@ public partial class BindingSource : Component,
                 // Don't consider it a list of enumerables in this case
                 if (bindingList is not null)
                 {
-                    _state.ChangeFlags(BindingSourceStates.ListExtractedFromEnumerable, true);
+                    _state.ChangeFlags(BindingSourceStates.ListExtractedFromEnumerable, !IsWritableSequence(bindingList));
                 }
             }
 
@@ -1130,7 +1146,7 @@ public partial class BindingSource : Component,
                     // case we simply determine what the list's item type would be, and create empty list with that
                     // same item type. If the item type cannot be determined, we end up with an item type of 'Object'.
                     Type type = ListBindingHelper.GetListItemType(_dataSource, _dataMember);
-                    bindingList = GetListFromType(type);
+                    bindingList = GetListFromType(GetRelatedItemType(type));
                     bindingList ??= CreateBindingList(type);
                 }
             }
@@ -1333,9 +1349,27 @@ public partial class BindingSource : Component,
             list.ListChanged -= InnerList_ListChanged;
         }
 
+        (_innerList as ISourceList)?.Detach();
+
         _collectionChangeTracker?.Dispose();
         _collectionChangeTracker = null;
     }
+
+    // Without an instance, a set or another sequence of a data member still tells the type of its items.
+    private Type GetRelatedItemType(Type type)
+        => !string.IsNullOrEmpty(_dataMember) && SourceList.IsSequence(type) ? SourceList.GetDeclaredItemType(type) ?? type : type;
+
+    // Other lists only know their own properties.
+    private PropertyDescriptor? FindMemberForView(PropertyDescriptorCollection? properties, string name)
+        => properties is not null && ItemMembers.SupportsMembers(List)
+            ? ItemMembers.Find(properties, ItemType, name)
+            : null;
+
+    private static bool IsWritableSequence(IList? list) => list is ISourceList { IsWritable: true };
+
+    private bool IsRelatedSequence(object dataSource)
+        => ListBindingHelper.GetListItemProperties(dataSource).Find(_dataMember, ignoreCase: true) is { } property
+            && SourceList.IsSequence(property.PropertyType);
 
     private void WirePropertyChangedEvents(object? item)
     {
@@ -1562,7 +1596,7 @@ public partial class BindingSource : Component,
     {
         object? ds = ListBindingHelper.GetList(_dataSource);
 
-        if (ds is ITypedList && !string.IsNullOrEmpty(_dataMember))
+        if (ds is ITypedList && !string.IsNullOrEmpty(_dataMember) && !IsRelatedSequence(ds))
         {
             return ListBindingHelper.GetListItemProperties(ds, _dataMember, listAccessors);
         }

@@ -1,5 +1,6 @@
 // Copyright (c) Ice Tea Group LLC. Licensed under the MIT license.
 
+using System.Collections;
 using System.ComponentModel;
 using System.Drawing;
 using System.Windows.Forms.Layout;
@@ -33,6 +34,66 @@ public partial class ComboBox
     private bool _ntButtonPressed;
     private bool _ntMouseEvents;
     private bool _ntDoubleClickFired;
+
+    /// <summary>
+    ///  Adds and removes only the items that have changed in the bound list. The result is that of filling the list again:
+    ///  nothing is selected.
+    /// </summary>
+    private bool NTTryUpdateItems(IList list)
+    {
+        List<ObjectCollection.Entry> items = Items.InnerList;
+        if (_sorted || !TryGetItemsToUpdate(list, items.Count, i => items[i].Item, out int index, out int removed, out int added))
+        {
+            return false;
+        }
+
+        string? text = IsHandleCreated && DropDownStyle != ComboBoxStyle.DropDownList ? WindowText : null;
+        _ntList?.ClearSelection();
+        _ntNotifiedIndex = -1;
+        _selectedIndex = -1;
+        ComboBoxAccessibleObject? accessibleObject = IsAccessibilityObjectCreated ? AccessibilityObject as ComboBoxAccessibleObject : null;
+        for (int i = index + removed - 1; i >= index; i--)
+        {
+            accessibleObject?.ItemAccessibleObjects.Remove(items[i]);
+            items.RemoveAt(i);
+            _ntList?.RemoveAt(i);
+        }
+
+        for (int i = index; i < index + added; i++)
+        {
+            object item = list[i]!;
+            items.Insert(i, new ObjectCollection.Entry(item));
+            if (IsHandleCreated)
+            {
+                NativeInsert(i, item);
+            }
+        }
+
+        if (text is not null)
+        {
+            WindowText = text;
+        }
+
+        if (AutoCompleteSource == AutoCompleteSource.ListItems)
+        {
+            SetAutoComplete(false, false);
+        }
+
+        RefreshTextsLater(NTRefreshTexts);
+        return true;
+    }
+
+    private void NTRefreshTexts()
+    {
+        for (int i = 0; i < Items.Count && i < NTList.Count; i++)
+        {
+            string text = GetItemText(Items[i]) ?? string.Empty;
+            if (text != NTList.GetText(i))
+            {
+                NTList.SetText(i, text);
+            }
+        }
+    }
 
     /// <summary>The managed list (exists while the handle is created).</summary>
     internal NTListBox NTList => _ntList ?? throw new InvalidOperationException("The combo box handle is not created.");

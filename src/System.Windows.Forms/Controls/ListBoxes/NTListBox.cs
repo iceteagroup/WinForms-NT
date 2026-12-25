@@ -348,6 +348,15 @@ internal sealed class NTListBox
     }
 
     /// <summary>LB_GETSEL.</summary>
+    /// <summary>Deselects all the items. The list doesn't scroll.</summary>
+    internal void ClearSelection()
+    {
+        for (int i = 0; i < _items.Count; i++)
+        {
+            SetSelectedCore(i, false);
+        }
+    }
+
     internal bool GetSelected(int index) => index >= 0 && index < _items.Count && _items[index].Selected;
 
     /// <summary>LB_SETSEL (multiple selection lists): -1 changes every item.</summary>

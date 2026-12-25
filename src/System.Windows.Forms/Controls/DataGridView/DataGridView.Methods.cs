@@ -5612,6 +5612,8 @@ public partial class DataGridView
                     keyboardToolTip.Dispose();
                 }
 
+                UnwireDataSources();
+
                 // Remove any Columns contained in this control
                 for (int i = 0; i < Columns.Count; i++)
                 {
@@ -5643,6 +5645,7 @@ public partial class DataGridView
                 Debug.Assert(NoSelectionChangeCount == 0);
 
                 DataConnection?.Dispose();
+                ReleaseListSources();
 
                 // DGV should dispose the tool tip control before disposing itself.
                 _toolTipControl.Dispose();
@@ -13645,7 +13648,7 @@ public partial class DataGridView
                     || (DataSource is not null
                         && (DataConnection!.List is IBindingList)
                         && ((IBindingList)DataConnection.List).SupportsSorting
-                        && dataGridViewColumn.IsDataBound))
+                        && DataConnection.CanSort(dataGridViewColumn)))
                 {
                     Sort(dataGridViewColumn, direction);
                 }
@@ -28143,7 +28146,7 @@ public partial class DataGridView
             throw new InvalidOperationException(SR.DataGridView_CannotSortDataBoundDataGridViewBoundToNonIBindingList);
         }
 
-        if (!ibl.SupportsSorting)
+        if (!ibl.SupportsSorting || (dataGridViewColumn.IsDataBound && !DataConnection.CanSort(dataGridViewColumn)))
         {
             throw new InvalidOperationException(SR.DataGridView_IBindingListNeedsToSupportSorting);
         }

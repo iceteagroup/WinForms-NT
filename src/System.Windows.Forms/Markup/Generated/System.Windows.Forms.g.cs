@@ -589,6 +589,10 @@ public static class BindingSourceMarkup
     public static T Position<T>(this T target, int value) where T : global::System.Windows.Forms.BindingSource
     { target.Position = value; return target; }
 
+    /// <summary>Sets <see cref="global::System.Windows.Forms.BindingSource.RaiseEventsOnUIThread"/> and returns <paramref name="target"/>.</summary>
+    public static T RaiseEventsOnUIThread<T>(this T target, bool value = true) where T : global::System.Windows.Forms.BindingSource
+    { target.RaiseEventsOnUIThread = value; return target; }
+
     /// <summary>Sets <see cref="global::System.Windows.Forms.BindingSource.RaiseListChangedEvents"/> and returns <paramref name="target"/>.</summary>
     public static T RaiseListChangedEvents<T>(this T target, bool value = true) where T : global::System.Windows.Forms.BindingSource
     { target.RaiseListChangedEvents = value; return target; }
@@ -5120,6 +5124,14 @@ public static class DropZoneMarkup
 [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
 public static class EmptyStateMarkup
 {
+    /// <summary>Sets <see cref="global::System.Windows.Forms.EmptyState.ActionCommand"/> and returns <paramref name="target"/>.</summary>
+    public static T ActionCommand<T>(this T target, global::System.Windows.Input.ICommand value) where T : global::System.Windows.Forms.EmptyState
+    { target.ActionCommand = value; return target; }
+
+    /// <summary>Sets <see cref="global::System.Windows.Forms.EmptyState.ActionCommandParameter"/> and returns <paramref name="target"/>.</summary>
+    public static T ActionCommandParameter<T>(this T target, object value) where T : global::System.Windows.Forms.EmptyState
+    { target.ActionCommandParameter = value; return target; }
+
     /// <summary>Sets <see cref="global::System.Windows.Forms.EmptyState.ActionText"/> and returns <paramref name="target"/>.</summary>
     public static T ActionText<T>(this T target, string value) where T : global::System.Windows.Forms.EmptyState
     { target.ActionText = value; return target; }
@@ -5147,6 +5159,14 @@ public static class EmptyStateMarkup
     /// <summary>Sets <see cref="global::System.Windows.Forms.EmptyState.Kind"/> and returns <paramref name="target"/>.</summary>
     public static T Kind<T>(this T target, global::System.Windows.Forms.EmptyStateKind value) where T : global::System.Windows.Forms.EmptyState
     { target.Kind = value; return target; }
+
+    /// <summary>Sets <see cref="global::System.Windows.Forms.EmptyState.SecondaryActionCommand"/> and returns <paramref name="target"/>.</summary>
+    public static T SecondaryActionCommand<T>(this T target, global::System.Windows.Input.ICommand value) where T : global::System.Windows.Forms.EmptyState
+    { target.SecondaryActionCommand = value; return target; }
+
+    /// <summary>Sets <see cref="global::System.Windows.Forms.EmptyState.SecondaryActionCommandParameter"/> and returns <paramref name="target"/>.</summary>
+    public static T SecondaryActionCommandParameter<T>(this T target, object value) where T : global::System.Windows.Forms.EmptyState
+    { target.SecondaryActionCommandParameter = value; return target; }
 
     /// <summary>Sets <see cref="global::System.Windows.Forms.EmptyState.SecondaryActionText"/> and returns <paramref name="target"/>.</summary>
     public static T SecondaryActionText<T>(this T target, string value) where T : global::System.Windows.Forms.EmptyState
@@ -6430,6 +6450,14 @@ public static class LinkLabelMarkup
     /// <summary>Sets <see cref="global::System.Windows.Forms.LinkLabel.ActiveLinkColor"/> and returns <paramref name="target"/>.</summary>
     public static T ActiveLinkColor<T>(this T target, global::System.Drawing.Color value) where T : global::System.Windows.Forms.LinkLabel
     { target.ActiveLinkColor = value; return target; }
+
+    /// <summary>Sets <see cref="global::System.Windows.Forms.LinkLabel.Command"/> and returns <paramref name="target"/>.</summary>
+    public static T Command<T>(this T target, global::System.Windows.Input.ICommand value) where T : global::System.Windows.Forms.LinkLabel
+    { target.Command = value; return target; }
+
+    /// <summary>Sets <see cref="global::System.Windows.Forms.LinkLabel.CommandParameter"/> and returns <paramref name="target"/>.</summary>
+    public static T CommandParameter<T>(this T target, object value) where T : global::System.Windows.Forms.LinkLabel
+    { target.CommandParameter = value; return target; }
 
     /// <summary>Sets <see cref="global::System.Windows.Forms.LinkLabel.DisabledLinkColor"/> and returns <paramref name="target"/>.</summary>
     public static T DisabledLinkColor<T>(this T target, global::System.Drawing.Color value) where T : global::System.Windows.Forms.LinkLabel
@@ -8294,6 +8322,14 @@ public static class PaletteCommandMarkup
     /// <summary>Sets <see cref="global::System.Windows.Forms.PaletteCommand.Category"/> and returns <paramref name="target"/>.</summary>
     public static T Category<T>(this T target, string value) where T : global::System.Windows.Forms.PaletteCommand
     { target.Category = value; return target; }
+
+    /// <summary>Sets <see cref="global::System.Windows.Forms.PaletteCommand.Command"/> and returns <paramref name="target"/>.</summary>
+    public static T Command<T>(this T target, global::System.Windows.Input.ICommand value) where T : global::System.Windows.Forms.PaletteCommand
+    { target.Command = value; return target; }
+
+    /// <summary>Sets <see cref="global::System.Windows.Forms.PaletteCommand.CommandParameter"/> and returns <paramref name="target"/>.</summary>
+    public static T CommandParameter<T>(this T target, object value) where T : global::System.Windows.Forms.PaletteCommand
+    { target.CommandParameter = value; return target; }
 
     /// <summary>Sets <see cref="global::System.Windows.Forms.PaletteCommand.Description"/> and returns <paramref name="target"/>.</summary>
     public static T Description<T>(this T target, string value) where T : global::System.Windows.Forms.PaletteCommand

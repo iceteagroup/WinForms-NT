@@ -112,6 +112,8 @@ public class DataGridViewComboBoxColumn : DataGridViewColumn
                 return;
             }
 
+            DataGridView.ResetListSource(value);
+
             DataGridViewRowCollection dataGridViewRows = DataGridView.Rows;
             int rowCount = dataGridViewRows.Count;
             for (int rowIndex = 0; rowIndex < rowCount; rowIndex++)

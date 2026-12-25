@@ -271,8 +271,7 @@ public partial class DataGridView
 
         public TypeConverter BoundColumnConverter(int boundColumnIndex)
         {
-            Debug.Assert(_props is not null);
-            return _props[boundColumnIndex].Converter;
+            return GetProperty(boundColumnIndex).Converter;
         }
 
         // given a data field name we get the bound index
@@ -294,7 +293,7 @@ public partial class DataGridView
                 }
             }
 
-            return ret;
+            return ret >= 0 ? ret : FindItemMember(dataPropertyName);
         }
 
         public SortOrder BoundColumnSortOrder(int boundColumnIndex)
@@ -312,7 +311,7 @@ public partial class DataGridView
                 return SortOrder.None;
             }
 
-            if (string.Compare(_props![boundColumnIndex].Name, sortProperty!.Name, ignoreCase: true, CultureInfo.InvariantCulture) == 0)
+            if (string.Compare(GetProperty(boundColumnIndex).Name, sortProperty!.Name, ignoreCase: true, CultureInfo.InvariantCulture) == 0)
             {
                 return sortOrder;
             }
@@ -324,8 +323,7 @@ public partial class DataGridView
 
         public Type BoundColumnValueType(int boundColumnIndex)
         {
-            Debug.Assert(_props is not null);
-            return _props[boundColumnIndex].PropertyType;
+            return GetProperty(boundColumnIndex).PropertyType;
         }
 
 #if DEBUG
@@ -893,7 +891,7 @@ public partial class DataGridView
                 return false;
             }
 
-            return _props[boundColumnIndex].IsReadOnly;
+            return GetProperty(boundColumnIndex).IsReadOnly;
         }
 
         // All we do in dispose is to unwire the data source.
@@ -906,6 +904,7 @@ public partial class DataGridView
             // (NOTE: resurrecting a disposed data grid view data connection is not allowed.)
             //
             CurrencyManager = null;
+            ReleaseListSource(unlessOf: null);
         }
 
         private static DataGridViewColumn GetDataGridViewColumnFromType(Type type)
@@ -1062,6 +1061,7 @@ public partial class DataGridView
             {
                 // unwire the events
                 UnWireEvents();
+                ReleaseListSource(unlessOf: DataSource);
 
                 if (DataSource is not null && _owner.BindingContext is not null && DataSource != Convert.DBNull)
                 {
@@ -1078,7 +1078,7 @@ public partial class DataGridView
                     }
                     else
                     {
-                        CurrencyManager = _owner.BindingContext[DataSource, DataMember] as CurrencyManager;
+                        CurrencyManager = _owner.BindingContext[GetListSource(DataSource), DataMember] as CurrencyManager;
                     }
                 }
                 else
@@ -1163,7 +1163,7 @@ public partial class DataGridView
                 }
             }
 
-            return DataErrors.IsSupported(errInfo) ? DataErrors.Get(errInfo, _props![boundColumnIndex].Name) : string.Empty;
+            return DataErrors.IsSupported(errInfo) ? DataErrors.Get(errInfo, GetProperty(boundColumnIndex).Name) : string.Empty;
         }
 
         public object? GetValue(int boundColumnIndex, int columnIndex, int rowIndex)
@@ -1172,7 +1172,7 @@ public partial class DataGridView
             object? value = null;
             try
             {
-                value = _props![boundColumnIndex].GetValue(CurrencyManager![rowIndex]);
+                value = GetProperty(boundColumnIndex).GetValue(CurrencyManager![rowIndex]);
             }
             catch (Exception exception) when (!exception.IsCriticalException() || exception is IndexOutOfRangeException)
             {
@@ -1484,7 +1484,9 @@ public partial class DataGridView
                     }
                 }
 
-                _props![boundColumnIndex].SetValue(CurrencyManager![rowIndex], value);
+                object? item = CurrencyManager![rowIndex];
+                GetProperty(boundColumnIndex).SetValue(item, value);
+                CurrencyManager.StoreValueItem(rowIndex, item);
             }
             catch (Exception exception) when (!exception.IsCriticalException())
             {
@@ -1517,7 +1519,7 @@ public partial class DataGridView
                 return true;
             }
 
-            if (_owner.BindingContext[newDataSource] is not CurrencyManager cm)
+            if (SourceList.IsSupported(newDataSource) || _owner.BindingContext[newDataSource] is not CurrencyManager cm)
             {
                 // if we don't have a currency manager then the data member can be valid
                 return false;
@@ -1537,7 +1539,7 @@ public partial class DataGridView
         {
             Debug.Assert(dataGridViewColumn.IsDataBound && dataGridViewColumn.BoundColumnIndex != -1, "we need a bound column index to perform the sort");
             Debug.Assert(List is IBindingList, "you should have checked by now that we are bound to an IBindingList");
-            ((IBindingList)List).ApplySort(_props![dataGridViewColumn.BoundColumnIndex], direction);
+            ((IBindingList)List).ApplySort(GetProperty(dataGridViewColumn.BoundColumnIndex), direction);
         }
 
         private void UnWireEvents()

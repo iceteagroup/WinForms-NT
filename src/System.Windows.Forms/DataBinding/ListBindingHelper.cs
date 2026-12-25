@@ -573,7 +573,11 @@ public static class ListBindingHelper
         PropertyDescriptorCollection? pdc = null;
         Type targetType = enumerable.GetType();
 
-        if (typeof(Array).IsAssignableFrom(targetType))
+        if (targetType.IsArray && ItemMembers.HasKeys(targetType.GetElementType()!))
+        {
+            pdc = ItemMembers.GetKeyProperties(enumerable);
+        }
+        else if (typeof(Array).IsAssignableFrom(targetType))
         {
             pdc = TypeDescriptor.GetProperties(targetType.GetElementType()!, BrowsableAttributeList);
         }
@@ -590,7 +594,9 @@ public static class ListBindingHelper
                 if (indexer is not null && !typeof(ICustomTypeDescriptor).IsAssignableFrom(indexer.PropertyType))
                 {
                     Type type = indexer.PropertyType;
-                    pdc = TypeDescriptor.GetProperties(type, BrowsableAttributeList);
+                    pdc = ItemMembers.HasKeys(type)
+                        ? ItemMembers.GetKeyProperties(enumerable)
+                        : TypeDescriptor.GetProperties(type, BrowsableAttributeList);
 
                     // Reflection, and consequently TypeDescriptor would not return properties defined on the "base" interface,
                     // for example
@@ -633,6 +639,10 @@ public static class ListBindingHelper
             else if (instance is null)
             {
                 pdc = new PropertyDescriptorCollection(null);
+            }
+            else if (enumerable is IList && ItemMembers.HasKeys(instance.GetType()))
+            {
+                pdc = ItemMembers.GetKeyProperties(enumerable);
             }
             else
             {

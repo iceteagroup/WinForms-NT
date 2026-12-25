@@ -1,5 +1,6 @@
 // Copyright (c) Ice Tea Group LLC. Licensed under the MIT license.
 
+using System.Collections;
 using System.Drawing;
 
 namespace System.Windows.Forms;
@@ -11,6 +12,68 @@ namespace System.Windows.Forms;
 public partial class ListBox
 {
     private NTListBox? _ntList;
+
+    /// <summary>
+    ///  Adds and removes only the items that have changed in the bound list. The result is that of filling the list
+    ///  again: nothing is selected or checked.
+    /// </summary>
+    private bool NTTryUpdateItems(IList list)
+    {
+        ItemArray items = Items.InnerArray;
+        if (_sorted || !TryGetItemsToUpdate(list, items.Count, i => items.GetItem(i), out int index, out int removed, out int added))
+        {
+            return false;
+        }
+
+        foreach (ItemArray.Entry? entry in items.Entries)
+        {
+            entry!.State = 0;
+        }
+
+        _ntList?.ClearSelection();
+        for (int i = index + removed - 1; i >= index; i--)
+        {
+            UpdateMaxItemWidth(items.GetItem(i), true);
+            RemoveListItemAccessibleObjectAt(i);
+            items.RemoveAt(i);
+            _ntList?.RemoveAt(i);
+        }
+
+        for (int i = index; i < index + added; i++)
+        {
+            object item = list[i]!;
+            items.Insert(i, item);
+            if (IsHandleCreated)
+            {
+                NativeInsert(i, item);
+                UpdateMaxItemWidth(item, false);
+            }
+        }
+
+        UpdateHorizontalExtent();
+        RefreshTextsLater(NTRefreshTexts);
+        return true;
+    }
+
+    private void NTRefreshTexts()
+    {
+        bool isChanged = false;
+        for (int i = 0; i < Items.Count && i < NTList.Count; i++)
+        {
+            string text = GetItemText(Items[i]) ?? string.Empty;
+            if (text != NTList.GetText(i))
+            {
+                NTList.SetText(i, text);
+                isChanged = true;
+            }
+        }
+
+        if (isChanged)
+        {
+            _maxWidth = -1;
+            UpdateHorizontalExtent();
+        }
+    }
 
     /// <summary>The managed LISTBOX; it exists while the handle is created.</summary>
     internal NTListBox NTList => _ntList ?? throw new InvalidOperationException("The list box handle is not created.");

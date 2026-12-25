@@ -13,6 +13,7 @@ public partial class Binding
         private readonly Binding _owner;
         private bool _dataSourceInitialized;
         private bool _waitingOnDataSource;
+        private object? _listenedItem;
 
         private void PropValueChanged(object? sender, EventArgs e)
         {
@@ -89,7 +90,7 @@ public partial class Binding
                 && _bindingManager.IsBinding
                 && _bindingManager is not CurrencyManager)
             {
-                FieldInfo.RemoveValueChanged(_bindingManager.Current!, PropValueChanged);
+                ListenToValue(null);
                 FieldInfo = null;
             }
 
@@ -124,9 +125,30 @@ public partial class Binding
             return DataErrors.Get(value, FieldInfo.Name);
         }
 
+        /// <summary>
+        ///  Follows the bound property of <paramref name="item"/>, which is null when an object on the way of a path is.
+        /// </summary>
+        private void ListenToValue(object? item)
+        {
+            if (_listenedItem is not null)
+            {
+                FieldInfo?.RemoveValueChanged(_listenedItem, PropValueChanged);
+            }
+
+            _listenedItem = item;
+            if (item is not null)
+            {
+                FieldInfo?.AddValueChanged(item, PropValueChanged);
+            }
+        }
+
         internal object? GetValue()
         {
             object? obj = _bindingManager?.Current;
+            if (_listenedItem != obj && FieldInfo is not null && _bindingManager is RelatedPropertyManager { IsBinding: true })
+            {
+                ListenToValue(obj);
+            }
 
             // Update IDataErrorInfo text: it's ok to get this now because we're going to need
             // this as part of the BindingCompleteEventArgs anyway.
@@ -176,6 +198,7 @@ public partial class Binding
                 if (!FieldInfo.IsReadOnly)
                 {
                     FieldInfo.SetValue(obj, value);
+                    (_bindingManager as CurrencyManager)?.StoreValueItem(_bindingManager.Position, obj);
                 }
             }
             else
@@ -207,7 +230,7 @@ public partial class Binding
                 && _bindingManager.IsBinding
                 && _bindingManager is not CurrencyManager)
             {
-                FieldInfo.RemoveValueChanged(_bindingManager.Current!, PropValueChanged);
+                ListenToValue(null);
             }
 
             if (_bindingManager is not null
@@ -217,7 +240,13 @@ public partial class Binding
             {
                 string dataField = _owner.BindingMemberInfo.BindingField;
 
-                FieldInfo = _bindingManager.GetItemProperties().Find(dataField, true);
+                PropertyDescriptorCollection properties = _bindingManager.GetItemProperties();
+                FieldInfo = properties.Find(dataField, true);
+                if (FieldInfo is null && dataField.Length > 0 && _bindingManager is CurrencyManager manager)
+                {
+                    FieldInfo = ItemMembers.Find(properties, ItemMembers.GetItemType(manager.List), dataField);
+                }
+
                 if (_bindingManager.DataSource is not null && FieldInfo is null && dataField.Length > 0)
                 {
                     throw new ArgumentException(string.Format(SR.ListBindingBindField, dataField), "dataMember");
@@ -233,7 +262,7 @@ public partial class Binding
                     && _bindingManager.IsBinding
                     && _bindingManager is not CurrencyManager)
                 {
-                    FieldInfo.AddValueChanged(_bindingManager.Current!, PropValueChanged);
+                    ListenToValue(_bindingManager.Current);
                 }
             }
             else

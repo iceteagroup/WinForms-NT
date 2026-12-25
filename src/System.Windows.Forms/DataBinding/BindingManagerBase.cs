@@ -22,6 +22,17 @@ public abstract class BindingManagerBase
     // same deal about the new currentItemChanged event
     private protected EventHandler? _onCurrentItemChangedHandler;
 
+    /// <summary>
+    ///  Whether a binding or an event handler, of a control or of the application, needs this manager.
+    /// </summary>
+    internal virtual bool IsUsed
+        => onCurrentChangedHandler is not null
+            || onPositionChangedHandler is not null
+            || _onCurrentItemChangedHandler is not null
+            || _onBindingCompleteHandler is not null
+            || _onDataErrorHandler is not null
+            || Bindings.Count > 0;
+
     // Event handler for the DataError event
     private BindingManagerDataErrorEventHandler? _onDataErrorHandler;
 

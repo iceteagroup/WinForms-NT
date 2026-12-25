@@ -16,6 +16,9 @@ public partial class ContainerControl : ScrollableControl, IContainerControl
 {
     private Control? _activeControl;
 
+    // The binding context that this container created itself.
+    private BindingContext? _ownBindingContext;
+
     /// <summary>
     ///  The current focused control. Do not directly edit this value.
     /// </summary>
@@ -259,6 +262,7 @@ public partial class ContainerControl : ScrollableControl, IContainerControl
             {
                 bm = [];
                 BindingContext = bm;
+                _ownBindingContext = bm;
             }
 
             return bm;
@@ -561,6 +565,13 @@ public partial class ContainerControl : ScrollableControl, IContainerControl
         }
 
         base.Dispose(disposing);
+
+        if (disposing)
+        {
+            // The controls are gone: lists that live longer must not keep what was bound to them here.
+            _ownBindingContext?.ReleaseUnusedManagers();
+            _ownBindingContext = null;
+        }
 
         _focusedControl = null;
         _unvalidatedControl = null;

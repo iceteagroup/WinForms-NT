@@ -1897,8 +1897,11 @@ public partial class ListBox : ListControl
         BeginUpdate();
         try
         {
-            Items.ClearInternal();
-            Items.AddRangeInternal(value);
+            if (!NTTryUpdateItems(value))
+            {
+                Items.ClearInternal();
+                Items.AddRangeInternal(value);
+            }
 
             SelectedItems.Dirty();
 

@@ -736,6 +736,8 @@ public partial class CurrencyManager : BindingManagerBase
             CurrencyManagerStates.KeepUnsavedValues,
             dbe.ListChangedType is ListChangedType.ItemAdded or ListChangedType.ItemDeleted or ListChangedType.ItemMoved
                 || ReferenceEquals(dbe, CollectionChangeTracker.Reset));
+        bool wasMovingItems = IsMovingItems;
+        IsMovingItems = dbe.ListChangedType is ListChangedType.ItemAdded or ListChangedType.ItemDeleted or ListChangedType.ItemMoved;
         try
         {
             switch (dbe.ListChangedType)
@@ -868,6 +870,7 @@ public partial class CurrencyManager : BindingManagerBase
         {
             _state.ChangeFlags(CurrencyManagerStates.SuspendPushDataInCurrentChanged, false);
             _state.ChangeFlags(CurrencyManagerStates.KeepUnsavedValues, keptUnsavedValues);
+            IsMovingItems = wasMovingItems;
         }
 
         Debug.Assert(_lastGoodKnownRow == -1 || listposition == _lastGoodKnownRow, "how did they get out of sync?");

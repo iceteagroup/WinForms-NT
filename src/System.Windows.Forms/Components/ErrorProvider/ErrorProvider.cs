@@ -259,6 +259,7 @@ public partial class ErrorProvider : Component, IExtenderProvider, ISupportIniti
             {
                 // Unwire the errorManager:
                 UnwireEvents(_errorManager);
+                _errorListener?.Release();
 
                 // Get the new errorManager
                 if (_parentControl is not null && _dataSource is not null && _parentControl.BindingContext is not null)
@@ -446,7 +447,8 @@ public partial class ErrorProvider : Component, IExtenderProvider, ISupportIniti
         }
 
         object? value = _errorManager.Current;
-        if (value is not IDataErrorInfo dataErrorInfo)
+        ListenToErrors(value);
+        if (!DataErrors.IsSupported(value))
         {
             return;
         }
@@ -473,9 +475,7 @@ public partial class ErrorProvider : Component, IExtenderProvider, ISupportIniti
             }
 
             Binding dataBinding = errBindings[j];
-            string error = dataErrorInfo[dataBinding.BindingMemberInfo.BindingField];
-
-            error ??= string.Empty;
+            string error = DataErrors.Get(value, dataBinding.BindingMemberInfo.BindingField);
 
             if (!controlError.TryGetValue(control, out string? outputError))
             {
@@ -682,6 +682,7 @@ public partial class ErrorProvider : Component, IExtenderProvider, ISupportIniti
             Clear();
             DisposeRegion();
             UnwireEvents(_errorManager);
+            _errorListener?.Release();
         }
 
         base.Dispose(disposing);

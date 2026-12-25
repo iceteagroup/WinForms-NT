@@ -11,7 +11,7 @@ namespace System.Windows.Forms;
 
 public partial class DataGridView
 {
-    internal class DataGridViewDataConnection
+    internal partial class DataGridViewDataConnection
     {
         private readonly DataGridView _owner;
         private PropertyDescriptorCollection? _props;
@@ -1116,10 +1116,11 @@ public partial class DataGridView
 
         public string GetError(int rowIndex)
         {
-            IDataErrorInfo? errInfo = null;
+            object? errInfo = null;
             try
             {
-                errInfo = CurrencyManager![rowIndex] as IDataErrorInfo;
+                errInfo = CurrencyManager![rowIndex];
+                ListenToErrors(errInfo);
             }
             catch (Exception exception) when (!exception.IsCriticalException() || exception is IndexOutOfRangeException)
             {
@@ -1135,17 +1136,18 @@ public partial class DataGridView
                 }
             }
 
-            return errInfo is not null ? errInfo.Error : string.Empty;
+            return DataErrors.Get(errInfo, property: null);
         }
 
         public string GetError(int boundColumnIndex, int columnIndex, int rowIndex)
         {
             Debug.Assert(rowIndex >= 0);
 
-            IDataErrorInfo? errInfo = null;
+            object? errInfo = null;
             try
             {
-                errInfo = CurrencyManager![rowIndex] as IDataErrorInfo;
+                errInfo = CurrencyManager![rowIndex];
+                ListenToErrors(errInfo);
             }
             catch (Exception exception) when (!exception.IsCriticalException() || exception is IndexOutOfRangeException)
             {
@@ -1161,14 +1163,7 @@ public partial class DataGridView
                 }
             }
 
-            if (errInfo is not null)
-            {
-                return errInfo[_props![boundColumnIndex].Name];
-            }
-            else
-            {
-                return string.Empty;
-            }
+            return DataErrors.IsSupported(errInfo) ? DataErrors.Get(errInfo, _props![boundColumnIndex].Name) : string.Empty;
         }
 
         public object? GetValue(int boundColumnIndex, int columnIndex, int rowIndex)
@@ -1547,6 +1542,7 @@ public partial class DataGridView
 
         private void UnWireEvents()
         {
+            _errorListener?.Release();
             if (CurrencyManager is not null)
             {
                 CurrencyManager.PositionChanged -= currencyManager_PositionChanged;

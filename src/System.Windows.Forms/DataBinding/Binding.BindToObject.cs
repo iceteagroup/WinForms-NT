@@ -105,7 +105,7 @@ public partial class Binding
         /// </summary>
         private string GetErrorText(object? value)
         {
-            if (value is not IDataErrorInfo errorInfo)
+            if (!DataErrors.IsSupported(value))
             {
                 return string.Empty;
             }
@@ -113,7 +113,7 @@ public partial class Binding
             // Get the row error if there is no DataMember
             if (FieldInfo is null)
             {
-                return errorInfo.Error ?? string.Empty;
+                return DataErrors.Get(value, property: null);
             }
 
             // Get the column error if there is a DataMember.
@@ -121,7 +121,7 @@ public partial class Binding
             // So passing the DataMember from the BindingField could cause problems.
             // Pass the name from the PropertyDescriptor that the DataTable gave us.
             // (If there is no fieldInfo, data binding would have failed already )
-            return errorInfo[FieldInfo.Name] ?? string.Empty;
+            return DataErrors.Get(value, FieldInfo.Name);
         }
 
         internal object? GetValue()

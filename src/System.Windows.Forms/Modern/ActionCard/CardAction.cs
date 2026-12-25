@@ -99,17 +99,17 @@ namespace System.Windows.Forms
         }
 
         /// <summary>
-        /// Gets or sets the command that the action runs in a <see cref="DataGridViewActionsColumn"/>, after
-        /// <see cref="DataGridViewActionsColumn.ActionClick"/>. Its parameter is the object of the row, unless
-        /// <see cref="CommandParameterMember"/> is set.
+        /// Gets or sets the command that the action runs, after the ActionClick event. Its parameter is the item of the
+        /// action, unless <see cref="CommandParameterMember"/> is set.
         /// </summary>
         /// <remarks>
-        /// The action is disabled in the rows for which <see cref="ICommand.CanExecute(object)"/> returns false.
-        /// The command properties and <see cref="EnabledMember"/> and <see cref="VisibleMember"/> need a row: an
-        /// <see cref="ActionCard"/> does not use them.
+        /// The item is the object of the row in a <see cref="DataGridViewActionsColumn"/>, the record in an
+        /// <see cref="ActionCardList"/>, and in an <see cref="ActionCard"/> its <see cref="Control.DataContext"/>, or the
+        /// card itself without one. The member properties name properties of the item. The action is disabled when
+        /// <see cref="ICommand.CanExecute(object)"/> returns false.
         /// </remarks>
         [Bindable(true), Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-        [Category("Data"), Description("The command that the action runs in a grid.")]
+        [Category("Data"), Description("The command that the action runs.")]
         public ICommand Command
         {
             get => Commands?.Command;
@@ -117,10 +117,10 @@ namespace System.Windows.Forms
         }
 
         /// <summary>
-        /// Gets or sets the property of the row's object that returns the command of the row; used instead of <see cref="Command"/>.
+        /// Gets or sets the property of the item that returns the command to run; used instead of <see cref="Command"/>.
         /// </summary>
         [Category("Data"), DefaultValue(""), NotifyParentProperty(true)]
-        [Description("The property of the row's object that returns the command of the row.")]
+        [Description("The property of the item that returns the command of the item.")]
         public string CommandMember
         {
             get => Commands?.CommandMember ?? "";
@@ -128,10 +128,10 @@ namespace System.Windows.Forms
         }
 
         /// <summary>
-        /// Gets or sets the property of the row's object that is the parameter of the command; empty passes the row's object.
+        /// Gets or sets the property of the item that is the parameter of the command; empty passes the item.
         /// </summary>
         [Category("Data"), DefaultValue(""), NotifyParentProperty(true)]
-        [Description("The property of the row's object that is the parameter of the command; empty: the row's object.")]
+        [Description("The property of the item that is the parameter of the command; empty: the item.")]
         public string CommandParameterMember
         {
             get => Commands?.CommandParameterMember ?? "";
@@ -139,10 +139,10 @@ namespace System.Windows.Forms
         }
 
         /// <summary>
-        /// Gets or sets the property of the row's object that disables the action of the row when it is false.
+        /// Gets or sets the property of the item that disables the action of the item when it is false.
         /// </summary>
         [Category("Data"), DefaultValue(""), NotifyParentProperty(true)]
-        [Description("The property of the row's object that disables the action when it is false.")]
+        [Description("The property of the item that disables the action when it is false.")]
         public string EnabledMember
         {
             get => Commands?.EnabledMember ?? "";
@@ -150,10 +150,10 @@ namespace System.Windows.Forms
         }
 
         /// <summary>
-        /// Gets or sets the property of the row's object that hides the action of the row when it is false.
+        /// Gets or sets the property of the item that hides the action of the item when it is false.
         /// </summary>
         [Category("Data"), DefaultValue(""), NotifyParentProperty(true)]
-        [Description("The property of the row's object that hides the action when it is false.")]
+        [Description("The property of the item that hides the action when it is false.")]
         public string VisibleMember
         {
             get => Commands?.VisibleMember ?? "";

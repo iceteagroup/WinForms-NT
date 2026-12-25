@@ -66,7 +66,7 @@ public partial class CommandPalette : IAutomationActions, IAutomationData
     AutomationDataPage IAutomationData.GetData(int offset, int limit, AutomationDataOptions options)
     {
         HashSet<PaletteCommand> listed = isOpen ? [.. GroupItems(query).SelectMany(g => g.Items)] : [];
-        List<object?[]> rows = [.. commands.Select(c => new object?[] { c.Text, c.Category, c.Shortcut, c.Enabled, c.Description, isOpen && listed.Contains(c) })];
+        List<object?[]> rows = [.. commands.Select(c => new object?[] { c.Text, c.Category, c.Shortcut, c.CanRun, c.Description, isOpen && listed.Contains(c) })];
         var details = NTAutomationState();
         details["filter_mode"] = filterMode.ToString();
         details["shortcut"] = ShortcutText(shortcut);
@@ -102,7 +102,7 @@ public partial class CommandPalette : IAutomationActions, IAutomationData
     {
         NTAutomationEnabled();
         PaletteCommand command = NTAutomationCommand(filterMode == CommandFilterMode.Client ? [.. commands] : [.. commands.Concat(results).Distinct()], wanted);
-        if (!command.Enabled)
+        if (!command.CanRun)
         {
             throw new NTAutomationException($"the command '{command.Text}' is disabled");
         }

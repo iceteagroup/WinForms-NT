@@ -498,4 +498,169 @@ public class CommandTests : HeadlessTest
 
         Assert.Equal(0, view.HandlerCount);
     }
+
+    // ---------------------------------------------------------------------------------------------------------
+    // LinkLabel and the modern controls
+    // ---------------------------------------------------------------------------------------------------------
+
+    private static Form Show(Control control, Size size)
+    {
+        Form form = new() { FormBorderStyle = FormBorderStyle.None, StartPosition = FormStartPosition.Manual, ClientSize = size };
+        control.Bounds = new Rectangle(Point.Empty, size);
+        form.Controls.Add(control);
+        form.Show();
+        DoEvents();
+        return form;
+    }
+
+    private static void ClickAt(Form form, Rectangle bounds)
+    {
+        WindowOf(form).Click(bounds.X + bounds.Width / 2, bounds.Y + bounds.Height / 2);
+        DoEvents();
+    }
+
+    [Fact]
+    public void LinkLabel_Command_GetsTheLinkData()
+    {
+        TestCommand command = new(p => p is not "b");
+        LinkLabel label = new() { Text = "First Second", Command = command };
+        label.Links.Clear();
+        label.Links.Add(0, 5, "a");
+        label.Links.Add(6, 6, "b");
+        List<object?> clicked = [];
+        label.LinkClicked += (s, e) => clicked.Add(e.Link!.LinkData);
+        using (Form form = Show(label, new Size(200, 30)))
+        {
+            void ClickLink(int index)
+            {
+                RectangleF bounds = label.Links[index].VisualRegion!.GetBounds(label.CreateGraphics());
+                WindowOf(form).Click((int)bounds.X + 5, (int)(bounds.Y + bounds.Height / 2));
+                DoEvents();
+            }
+
+            ClickLink(0);
+            ClickLink(1); // disabled by its command
+            Assert.Equal(["a"], clicked);
+            Assert.Equal(["a"], command.Executed);
+
+            label.CommandParameter = "c";
+            DoEvents();
+            ClickLink(1);
+            Assert.Equal(["a", "c"], command.Executed);
+        }
+
+        Assert.Equal(0, command.HandlerCount);
+    }
+
+    [Fact]
+    public void EmptyState_Commands()
+    {
+        bool allowed = false;
+        TestCommand command = new(_ => allowed), secondary = new();
+        EmptyState empty = new() { ActionText = "Create", ActionCommand = command, ActionCommandParameter = 1, SecondaryActionText = "Help", SecondaryActionCommand = secondary };
+        int clicks = 0;
+        empty.ActionClick += (s, e) => clicks += command.Executed.Count + 1;
+        using (Form form = Show(empty, new Size(420, 220)))
+        {
+            Assert.False(empty.ActionButton.Enabled);
+            allowed = true;
+            command.RaiseCanExecuteChanged();
+            ClickAt(form, empty.ActionButton.Bounds);
+            ClickAt(form, empty.SecondaryActionButton.Bounds);
+            Assert.Equal(1, clicks);
+            Assert.Equal([1], command.Executed);
+            Assert.Equal([null], secondary.Executed);
+        }
+
+        Assert.Equal(0, command.HandlerCount);
+    }
+
+    [Fact]
+    public void ActionCard_Commands_UseTheDataContext()
+    {
+        Order order = new() { Id = 7, Cancel = new() };
+        TestCommand view = new();
+        ActionCard card = new() { Title = "Order", DataContext = order };
+        card.Actions.Add(new CardAction { Text = "Cancel", CommandMember = "Cancel", CommandParameterMember = "Id", EnabledMember = "IsOpen" });
+        card.Actions.Add(new CardAction { Text = "View", Command = view });
+        using (Form form = Show(card, new Size(480, 108)))
+        {
+            ClickAt(form, card.GetActionBounds(0));
+            ClickAt(form, card.GetActionBounds(1));
+            Assert.Equal([7], order.Cancel!.Executed);
+            Assert.Equal([order], view.Executed);
+
+            order.IsOpen = false;
+            DoEvents();
+            ClickAt(form, card.GetActionBounds(0));
+            Assert.Single(order.Cancel!.Executed);
+
+            card.Actions[0].EnabledMember = "";
+            card.Actions[0].VisibleMember = "IsOpen";
+            DoEvents();
+            Assert.True(card.GetActionBounds(0).IsEmpty);
+            card.DataContext = null;
+            DoEvents();
+            ClickAt(form, card.GetActionBounds(1));
+            Assert.Equal([order, card], view.Executed);
+        }
+
+        Assert.Equal(0, view.HandlerCount + order.Cancel!.HandlerCount);
+    }
+
+    [Fact]
+    public void ActionCardList_Commands_GetTheRecord()
+    {
+        TestCommand command = new(p => ((Order)p!).Id != 1);
+        BindingList<Order> orders = [new() { Id = 1 }, new() { Id = 2 }];
+        ActionCardList list = new() { DataSource = orders };
+        list.CardCreated += (s, e) => e.Card.Actions.Add(new CardAction { Text = "Run", Command = command });
+        list.RefreshData();
+        using (Form form = Show(list, new Size(500, 300)))
+        {
+            foreach (ActionCard card in list.Controls.OfType<ActionCard>().OrderBy(c => c.Top).ToList())
+            {
+                Rectangle button = card.GetActionBounds(0);
+                ClickAt(form, new Rectangle(form.PointToClient(card.PointToScreen(button.Location)), button.Size));
+            }
+
+            Assert.Equal([orders[1]], command.Executed);
+        }
+
+        Assert.Equal(0, command.HandlerCount);
+    }
+
+    [Fact]
+    public void CommandPalette_Commands()
+    {
+        bool allowed = false;
+        TestCommand first = new(_ => allowed), second = new();
+        using Form form = new() { ClientSize = new Size(700, 500), StartPosition = FormStartPosition.Manual };
+        form.Show();
+        form.Activate();
+        using CommandPalette palette = new() { ShowRecent = false };
+        palette.Commands.Add(new PaletteCommand { Text = "First", Command = first, CommandParameter = "p" });
+        palette.Commands.Add(new PaletteCommand { Text = "Second", Command = second, Tag = "tag" });
+        int raised = 0;
+        palette.CommandExecuted += (s, e) => raised = first.Executed.Count + second.Executed.Count + 1;
+
+        palette.Show();
+        DoEvents();
+        Assert.True(palette.VisibleRows[1].Selected); // the first one is disabled
+        WindowOf(form).KeyPress(Keys.Enter);
+        DoEvents();
+        Assert.Equal(1, raised);
+        Assert.Equal(["tag"], second.Executed);
+        Assert.Equal(0, first.HandlerCount + second.HandlerCount);
+
+        palette.Show();
+        DoEvents();
+        allowed = true;
+        first.RaiseCanExecuteChanged();
+        DoEvents();
+        WindowOf(form).KeyPress(Keys.Up);
+        WindowOf(form).KeyPress(Keys.Enter);
+        DoEvents();
+        Assert.Equal(["p"], first.Executed);
+    }
 }

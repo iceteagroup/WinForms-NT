@@ -5,6 +5,7 @@
 using System;
 using System.ComponentModel;
 using System.Drawing;
+using System.Windows.Input;
 
 namespace System.Windows.Forms
 {
@@ -124,6 +125,32 @@ namespace System.Windows.Forms
             set { if (Equals(enabled, value)) return; enabled = value; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Enabled))); }
         }
 
+        /// <summary>
+        /// Gets or sets the command that the palette runs, after <see cref="CommandPalette.CommandExecuted"/>. The entry is
+        /// disabled while <see cref="ICommand.CanExecute(object)"/> returns false.
+        /// </summary>
+        [Bindable(true), Browsable(false), DefaultValue(null), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        [Category("Data"), Description("The command that the entry runs.")]
+        public ICommand Command
+        {
+            get => command;
+            set { if (ReferenceEquals(command, value)) return; command = value; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Command))); }
+        }
+
+        /// <summary>
+        /// Gets or sets the parameter of <see cref="Command"/>; null passes <see cref="Tag"/>.
+        /// </summary>
+        [DefaultValue(null), Category("Data"), Description("The parameter of the command; null passes Tag.")]
+        [TypeConverter(typeof(StringConverter))]
+        public object CommandParameter
+        {
+            get => commandParameter;
+            set { if (Equals(commandParameter, value)) return; commandParameter = value; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(CommandParameter))); }
+        }
+
+        /// <summary>Whether the user can run the entry: it is enabled, and so is its command.</summary>
+        internal bool CanRun => Enabled && (Command is null || Command.CanExecute(CommandParameter ?? Tag));
+
         internal string Key { get; } = Guid.NewGuid().ToString("N");
         internal CommandCollection Owner { get; set; }
 
@@ -139,6 +166,8 @@ namespace System.Windows.Forms
         private string keywords = "";
         private object tag = null;
         private bool enabled = true;
+        private ICommand command;
+        private object commandParameter;
 
         #endregion
 

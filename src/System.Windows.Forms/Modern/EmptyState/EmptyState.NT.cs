@@ -29,10 +29,16 @@ public partial class EmptyState
 
     private Button CreateActionButton(bool secondary)
     {
-        Button button = new() { Visible = false, TabStop = true, UseVisualStyleBackColor = true, Font = DescriptionFont };
+        Button button = new ActionCommandButton() { Visible = false, TabStop = true, UseVisualStyleBackColor = true, Font = DescriptionFont };
         button.Click += (_, _) => ActivateAction(secondary);
         Controls.Add(button);
         return button;
+    }
+
+    // Its click raises the event of the control first (the handler above), then runs the command if it still can.
+    private sealed class ActionCommandButton : Button
+    {
+        protected override void OnRequestCommandExecute(EventArgs e) => CommandListener.Execute(Command, CommandParameter);
     }
 
     /// <summary>The primary and secondary action buttons, for tests.</summary>

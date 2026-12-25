@@ -1,5 +1,6 @@
 // Copyright (c) Ice Tea Group LLC. Licensed under the MIT license.
 
+using System.ComponentModel;
 using System.Drawing;
 
 namespace System.Windows.Forms;
@@ -111,7 +112,7 @@ public partial class ActionCard
         List<(CardAction Action, Size Size)> buttons = [];
         int actionsWidth = 0;
         int actionsHeight = 0;
-        foreach (CardAction action in Actions)
+        foreach (CardAction action in VisibleActions())
         {
             Size text = WorkflowDraw.Measure(action.Text, font);
             int w = text.Width + 20 + (WorkflowDraw.Icon(action.Icon) is not null ? 20 : 0);
@@ -194,7 +195,7 @@ public partial class ActionCard
         foreach (ActionView view in _actionViews)
         {
             CardAction action = view.Action;
-            _parts.Add(action, view.Bounds, () => ProcessActionClick(action), enabled: action.Enabled, radius: 4);
+            _parts.Add(action, view.Bounds, () => ProcessActionClick(action), enabled: IsActionEnabled(action), radius: 4);
         }
 
         _parts.Validate();
@@ -322,7 +323,7 @@ public partial class ActionCard
     private void PaintAction(Graphics g, ActionView view, Font font, bool enabled)
     {
         CardAction action = view.Action;
-        bool actionEnabled = enabled && action.Enabled;
+        bool actionEnabled = enabled && IsActionEnabled(action);
         Color back = action.Primary ? ToneColor(ActionCardTone.Primary) : ActionColor;
         Color fore = action.Primary ? Color.White : TextColor;
         if (_parts.IsHot(action))
@@ -470,6 +471,101 @@ public partial class ActionCard
     internal Rectangle GetActionBounds(int index)
     {
         EnsureLayout();
-        return _actionViews[index].Bounds;
+        CardAction action = Actions[index];
+        return _actionViews.FirstOrDefault(v => ReferenceEquals(v.Action, action)).Bounds;
+    }
+
+    // ---------------------------------------------------------------------------------------------------------
+    // Commands of the actions
+    // ---------------------------------------------------------------------------------------------------------
+
+    private CommandListener? _commands;
+    private INotifyPropertyChanged? _observedItem;
+
+    /// <summary>The record of the card in an <see cref="ActionCardList"/>.</summary>
+    internal object? Record { get; set; }
+
+    /// <summary>What the member names of the actions refer to, and the parameter of their commands.</summary>
+    private object CommandItem => Record ?? DataContext ?? this;
+
+    /// <summary>The actions that their <see cref="CardAction.VisibleMember"/> does not hide.</summary>
+    private IEnumerable<CardAction> VisibleActions()
+    {
+        // The layout asks for the actions first: this is where the card starts to listen to what they depend on.
+        _commands?.Release();
+        ObserveItem(Record is null && Actions.Any(a => a.Commands is not null) ? CommandItem as INotifyPropertyChanged : null);
+        return Actions.Where(IsActionVisible);
+    }
+
+    internal bool IsActionVisible(CardAction action)
+        => action.Commands is not { VisibleMember.Length: > 0 } settings || DataGridViewColumnCommands.IsTrue(null, CommandItem, settings.VisibleMember);
+
+    /// <summary>Whether the user can run an action: it is enabled, and so is its command.</summary>
+    internal bool IsActionEnabled(CardAction action)
+    {
+        if (!action.Enabled || action.Commands is not { IsSet: true } settings)
+        {
+            return action.Enabled;
+        }
+
+        object item = CommandItem;
+        if (!DataGridViewColumnCommands.IsTrue(null, item, settings.EnabledMember))
+        {
+            return false;
+        }
+
+        if (settings.GetCommand(null, item) is not { } command)
+        {
+            return true;
+        }
+
+        if (!IsDisposed)
+        {
+            (_commands ??= new CommandListener(UpdateView)).Listen(command);
+        }
+
+        return command.CanExecute(settings.GetParameter(null, item));
+    }
+
+    private void ExecuteCommand(CardAction action, object item)
+    {
+        if (action.Commands is { } settings && DataGridViewColumnCommands.IsTrue(null, item, settings.EnabledMember))
+        {
+            CommandListener.Execute(settings.GetCommand(null, item), settings.GetParameter(null, item));
+        }
+    }
+
+    private void ObserveItem(INotifyPropertyChanged? item)
+    {
+        if (!ReferenceEquals(_observedItem, item))
+        {
+            _observedItem?.PropertyChanged -= OnItemPropertyChanged;
+            _observedItem = item;
+            _observedItem?.PropertyChanged += OnItemPropertyChanged;
+        }
+    }
+
+    private void OnItemPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (NTDispatcher.IsUIThread)
+        {
+            UpdateView();
+        }
+        else
+        {
+            NTDispatcher.Post(UpdateView);
+        }
+    }
+
+    protected override void OnDataContextChanged(EventArgs e)
+    {
+        UpdateView();
+        base.OnDataContextChanged(e);
+    }
+
+    private void ReleaseCommands()
+    {
+        _commands?.Release();
+        ObserveItem(null);
     }
 }

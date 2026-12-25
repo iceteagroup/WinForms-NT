@@ -42,7 +42,7 @@ public partial class ActionCard : IAutomationActions, IAutomationData
 
     /// <summary>The card's commands: name, text, whether enabled and primary.</summary>
     internal Dictionary<string, object?>[] NTAutomationActionList()
-        => [.. Actions.Select((a, i) => new Dictionary<string, object?> { ["index"] = i, ["name"] = a.Name, ["text"] = a.Text, ["enabled"] = a.Enabled, ["primary"] = a.Primary })];
+        => [.. Actions.Select((a, i) => new Dictionary<string, object?> { ["index"] = i, ["name"] = a.Name, ["text"] = a.Text, ["enabled"] = IsActionEnabled(a) && IsActionVisible(a), ["primary"] = a.Primary })];
 
     internal void NTAutomationSelect(bool value)
     {
@@ -70,7 +70,7 @@ public partial class ActionCard : IAutomationActions, IAutomationData
             ? named.i
             : NTAutomation.ListItem(Actions.Count, i => Actions[i].Text, action, "command");
         CardAction command = Actions[index];
-        if (!command.Enabled || !Enabled)
+        if (!IsActionEnabled(command) || !IsActionVisible(command) || !Enabled)
         {
             throw new NTAutomationException($"the action '{command.Text}' of the card '{Title}' is disabled");
         }

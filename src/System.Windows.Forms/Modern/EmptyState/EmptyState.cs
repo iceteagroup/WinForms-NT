@@ -129,6 +129,34 @@ public partial class EmptyState : Control
     public string SecondaryActionText { get => secondaryActionText; set { if (secondaryActionText == value) return; secondaryActionText = value; StateChanged(); } }
 
     /// <summary>
+    /// Gets or sets the command that the primary action runs, after <see cref="ActionClick" />. The action is disabled
+    /// while the command cannot be executed.
+    /// </summary>
+    [Bindable(true), Browsable(false), DefaultValue(null), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    [Category("Data"), Description("The command that the primary action runs.")]
+    public Input.ICommand ActionCommand { get => _action.Command; set => _action.Command = value; }
+
+    /// <summary>
+    /// Gets or sets the parameter of <see cref="ActionCommand" />.
+    /// </summary>
+    [Bindable(true), DefaultValue(null), TypeConverter(typeof(StringConverter)), Category("Data"), Description("The parameter of ActionCommand.")]
+    public object ActionCommandParameter { get => _action.CommandParameter; set => _action.CommandParameter = value; }
+
+    /// <summary>
+    /// Gets or sets the command that the secondary action runs, after <see cref="SecondaryActionClick" />. The action is disabled
+    /// while the command cannot be executed.
+    /// </summary>
+    [Bindable(true), Browsable(false), DefaultValue(null), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    [Category("Data"), Description("The command that the secondary action runs.")]
+    public Input.ICommand SecondaryActionCommand { get => _secondary.Command; set => _secondary.Command = value; }
+
+    /// <summary>
+    /// Gets or sets the parameter of <see cref="SecondaryActionCommand" />.
+    /// </summary>
+    [Bindable(true), DefaultValue(null), TypeConverter(typeof(StringConverter)), Category("Data"), Description("The parameter of SecondaryActionCommand.")]
+    public object SecondaryActionCommandParameter { get => _secondary.CommandParameter; set => _secondary.CommandParameter = value; }
+
+    /// <summary>
     /// Gets or sets the image displayed in preference to Icon and the default art.
     /// </summary>
     /// <remarks>

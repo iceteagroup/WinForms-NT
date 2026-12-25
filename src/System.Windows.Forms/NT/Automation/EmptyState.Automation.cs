@@ -31,6 +31,11 @@ public partial class EmptyState : IAutomationActions, IAutomationData
                 throw new NTAutomationException($"the action '{button.Text}' is not shown (the empty state is hidden or disabled)");
             }
 
+            if (!button.Enabled)
+            {
+                throw new NTAutomationException($"the action '{button.Text}' is disabled (its command cannot be executed)");
+            }
+
             return new Dictionary<string, object?>(NTAutomation.Click(button, button.ClientRectangle, twice: false)) { ["action"] = button.Text };
         }));
 

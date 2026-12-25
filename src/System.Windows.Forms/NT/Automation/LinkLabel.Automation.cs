@@ -23,7 +23,7 @@ public partial class LinkLabel : IAutomationActions, IAutomationData
                 ? NTAutomation.ItemIndex(l._links.Count, i => l.NTAutomationLinkText(l._links[i]), given is string text ? l.NTAutomationLinkByText(text) : given)
                 : 0;
             Link link = l._links[index];
-            if (!link.Enabled || !l.Enabled)
+            if (!l.NTIsLinkEnabled(link) || !l.Enabled)
             {
                 throw new NTAutomationException($"the link '{l.NTAutomationLinkText(link)}' is disabled");
             }
@@ -45,7 +45,7 @@ public partial class LinkLabel : IAutomationActions, IAutomationData
     {
         List<object?[]> rows = [.. _links.Select(link => new object?[]
         {
-            NTAutomationLinkText(link), link.Name, link.Enabled, link.Visited,
+            NTAutomationLinkText(link), link.Name, NTIsLinkEnabled(link), link.Visited,
             link.LinkData is null ? null : Convert.ToString(link.LinkData, CultureInfo.InvariantCulture), link.Start, link.Length,
         })];
         return NTAutomation.RowsPage(["Text", "Name", "Enabled", "Visited", "LinkData", "Start", "Length"], rows, offset, limit,

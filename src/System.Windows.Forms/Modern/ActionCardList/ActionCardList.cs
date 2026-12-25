@@ -335,7 +335,7 @@ namespace System.Windows.Forms
                 for (int i = start; i < Math.Min(count, start + WindowSize); i++)
                 {
                     object record = source[i] ?? throw new ArgumentException("DataSource cannot contain null records.");
-                    var card = new ActionCard { Height = ItemHeight, TabIndex = i - start + 1 };
+                    var card = new ActionCard { Height = ItemHeight, TabIndex = i - start + 1, Record = record };
                     result.Add(i, card);
                     MapCard(card, record);
                     var args = new ActionCardListItemEventArgs(card, i, record);
@@ -427,7 +427,7 @@ namespace System.Windows.Forms
                     if (!cards.TryGetValue(i, out var card))
                     {
                         object record = boundList[i] ?? throw new ArgumentException("DataSource cannot contain null records.");
-                        card = new ActionCard { Height = ItemHeight };
+                        card = new ActionCard { Height = ItemHeight, Record = record };
                         created.Add(card);
                         MapCard(card, record);
                         var eventArgs = new ActionCardListItemEventArgs(card, i, record);

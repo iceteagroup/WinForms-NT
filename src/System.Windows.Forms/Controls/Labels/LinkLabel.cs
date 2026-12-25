@@ -771,7 +771,7 @@ public partial class LinkLabel : Label, IButtonControl
 
         if (e.KeyCode == Keys.Enter)
         {
-            if (FocusLink is not null && FocusLink.Enabled)
+            if (FocusLink is not null && NTIsLinkEnabled(FocusLink))
             {
                 OnLinkClicked(new LinkLabelLinkClickedEventArgs(FocusLink));
             }
@@ -821,7 +821,7 @@ public partial class LinkLabel : Label, IButtonControl
                 _links[i].State |= LinkState.Active;
 
                 Focus();
-                if (_links[i].Enabled)
+                if (NTIsLinkEnabled(_links[i]))
                 {
                     FocusLink = _links[i];
                     InvalidateLink(FocusLink);
@@ -858,7 +858,7 @@ public partial class LinkLabel : Label, IButtonControl
 
                 Link? clicked = PointInLink(e.X, e.Y);
 
-                if (clicked is not null && clicked == FocusLink && clicked.Enabled)
+                if (clicked is not null && clicked == FocusLink && NTIsLinkEnabled(clicked))
                 {
                     OnLinkClicked(new LinkLabelLinkClickedEventArgs(clicked, e.Button));
                 }
@@ -897,7 +897,7 @@ public partial class LinkLabel : Label, IButtonControl
         if (pointIn is not null)
         {
             pointIn.State |= LinkState.Hover;
-            if (pointIn.Enabled)
+            if (NTIsLinkEnabled(pointIn))
             {
                 OverrideCursor = Cursors.Hand;
             }
@@ -927,6 +927,7 @@ public partial class LinkLabel : Label, IButtonControl
     protected virtual void OnLinkClicked(LinkLabelLinkClickedEventArgs e)
     {
         ((LinkLabelLinkClickedEventHandler?)Events[s_eventLinkClicked])?.Invoke(this, e);
+        NTExecuteCommand(e);
     }
 
     protected override void OnPaddingChanged(EventArgs e)
@@ -1232,7 +1233,7 @@ public partial class LinkLabel : Label, IButtonControl
 
             Font font = (linkState & LinkState.Hover) == LinkState.Hover ? hoverLinkFont : linkFont;
 
-            if (link.Enabled)
+            if (NTIsLinkEnabled(link))
             {
                 // Not to be confused with Control.Enabled.
                 if ((linkState & LinkState.Active) == LinkState.Active)
@@ -1353,7 +1354,7 @@ public partial class LinkLabel : Label, IButtonControl
             {
                 int charStart = ConvertToCharIndex(link.Start, text);
                 int charEnd = ConvertToCharIndex(link.Start + link.Length, text);
-                if (link.Enabled && LinkInText(charStart, charEnd - charStart))
+                if (NTIsLinkEnabled(link) && LinkInText(charStart, charEnd - charStart))
                 {
                     FocusLink = link;
                     break;
@@ -1461,7 +1462,7 @@ public partial class LinkLabel : Label, IButtonControl
                 }
             }
             while (test is not null
-                && !test.Enabled
+                && !NTIsLinkEnabled(test)
                 && LinkInText(charStart, charEnd - charStart));
         }
         else
@@ -1481,7 +1482,7 @@ public partial class LinkLabel : Label, IButtonControl
                 }
             }
             while (test is not null
-                && !test.Enabled
+                && !NTIsLinkEnabled(test)
                 && LinkInText(charStart, charEnd - charStart));
         }
 
@@ -1705,6 +1706,7 @@ public partial class LinkLabel : Label, IButtonControl
     {
         if (disposing)
         {
+            _commands?.Release();
             InvalidateTextLayout();
             InvalidateLinkFonts();
         }

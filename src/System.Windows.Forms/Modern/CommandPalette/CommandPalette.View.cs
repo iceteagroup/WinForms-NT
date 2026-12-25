@@ -14,6 +14,7 @@ public partial class CommandPalette
     private ShortcutFilter? _filter;
     private bool _disposed;
     private Control? _previousFocus;
+    private CommandListener? _commands;
 
     private bool IsDisposed => _disposed;
 
@@ -26,6 +27,7 @@ public partial class CommandPalette
     private void ReleaseView()
     {
         _disposed = true;
+        _commands?.Release();
         if (_filter is not null)
         {
             Application.RemoveMessageFilter(_filter);
@@ -85,8 +87,23 @@ public partial class CommandPalette
         _popup.Open(owner, query);
     }
 
+    // The commands of the listed entries, only while the palette is open: they can live longer than the palette.
+    private void ListenToCommands(IEnumerable<PaletteCommand> items)
+    {
+        _commands ??= new CommandListener(UpdateView);
+        _commands.Release();
+        foreach (PaletteCommand item in items)
+        {
+            if (item.Command is not null)
+            {
+                _commands.Listen(item.Command);
+            }
+        }
+    }
+
     private void HidePopup()
     {
+        _commands?.Release();
         if (_popup is { IsDisposed: false } popup && popup.NTIsPopupOpen)
         {
             popup.NTHidePopup();
@@ -115,12 +132,12 @@ public partial class CommandPalette
     private List<(string Name, List<PaletteCommand> Items)> GroupItems(string text)
     {
         var source = filterMode == CommandFilterMode.Client ? commands.ToList() : results.ToList();
-        var recentItems = recent.Where(item => item.Enabled && (filterMode == CommandFilterMode.Server || commands.Contains(item))).Take(maxRecent).ToList();
+        var recentItems = recent.Where(item => item.CanRun && (filterMode == CommandFilterMode.Server || commands.Contains(item))).Take(maxRecent).ToList();
         if (showRecent && query.Length == 0 && minQueryLength == 0) source = recentItems.Concat(source).Distinct().ToList();
         var groups = new List<(string Name, List<PaletteCommand> Items)>();
         if (text.Trim().Length < minQueryLength) return groups;
         var items = source.Where(item => item != null && (filterMode == CommandFilterMode.Server || Matches(item, text))).ToList();
-        var history = text.Length == 0 && showRecent ? recentItems.Where(item => items.Contains(item) && item.Enabled).ToList() : [];
+        var history = text.Length == 0 && showRecent ? recentItems.Where(item => items.Contains(item) && item.CanRun).ToList() : [];
         string recentName = ControlText.Get("CommandPaletteDefaultRecentText", RecentText);
         string commandsName = ControlText.Get("CommandPaletteDefaultCommandsText", CommandsText);
         if (history.Count > 0) groups.Add((recentName, history));
@@ -319,6 +336,7 @@ public partial class CommandPalette
             _rows.Clear();
             _headings.Clear();
             List<(string Name, List<PaletteCommand> Items)> groups = _owner.GroupItems(Search.Text);
+            _owner.ListenToCommands(groups.SelectMany(g => g.Items));
             for (int g = 0; g < groups.Count; g++)
             {
                 _headings.Add((groups[g].Name.ToUpper(CultureInfo.CurrentCulture), Rectangle.Empty));
@@ -329,8 +347,8 @@ public partial class CommandPalette
             }
 
             _empty = _rows.Count == 0 ? _owner.EmptyText(Search.Text) : null;
-            int index = previous is null ? -1 : _rows.FindIndex(r => ReferenceEquals(r.Command, previous) && r.Command.Enabled);
-            _selected = index >= 0 ? index : _rows.FindIndex(r => r.Command.Enabled);
+            int index = previous is null ? -1 : _rows.FindIndex(r => ReferenceEquals(r.Command, previous) && r.Command.CanRun);
+            _selected = index >= 0 ? index : _rows.FindIndex(r => r.Command.CanRun);
             _selectedCommand = _selected >= 0 ? _rows[_selected].Command : null;
         }
 
@@ -433,7 +451,7 @@ public partial class CommandPalette
 
         private void Execute(int index)
         {
-            if (index < 0 || index >= _rows.Count || !_rows[index].Command.Enabled)
+            if (index < 0 || index >= _rows.Count || !_rows[index].Command.CanRun)
             {
                 return;
             }
@@ -455,7 +473,7 @@ public partial class CommandPalette
             {
                 int index = ((Math.Max(_selected, 0) + direction * n) % count + count) % count;
                 RowView row = _rows[index];
-                if (row.Command.Enabled && (key != Keys.Tab || current is null || row.Group != current.Group))
+                if (row.Command.CanRun && (key != Keys.Tab || current is null || row.Group != current.Group))
                 {
                     Select(index);
                     break;
@@ -575,7 +593,7 @@ public partial class CommandPalette
         private void PaintRow(Graphics g, RowView row, int index)
         {
             PaletteCommand command = row.Command;
-            bool enabled = command.Enabled;
+            bool enabled = command.CanRun;
             Rectangle r = row.Bounds;
             if (index == _selected)
             {
@@ -640,7 +658,7 @@ public partial class CommandPalette
             {
                 _hotRow = row;
                 _closeHot = closeHot;
-                if (row >= 0 && _rows[row].Command.Enabled)
+                if (row >= 0 && _rows[row].Command.CanRun)
                 {
                     _selected = row; // pointerover selects
                     _selectedCommand = _rows[row].Command;
@@ -649,7 +667,7 @@ public partial class CommandPalette
                 Invalidate();
             }
 
-            Cursor = (row >= 0 && _rows[row].Command.Enabled) || closeHot ? Cursors.Hand : Cursors.Default;
+            Cursor = (row >= 0 && _rows[row].Command.CanRun) || closeHot ? Cursors.Hand : Cursors.Default;
         }
 
         protected override void OnMouseLeave(EventArgs e)

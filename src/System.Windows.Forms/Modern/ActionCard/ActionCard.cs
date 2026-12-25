@@ -255,6 +255,7 @@ namespace System.Windows.Forms
             {
                 Actions.Changed -= ActionsChanged;
                 Actions.Release();
+                ReleaseCommands();
                 if (content != null) content.Disposed -= ContentDisposed;
             }
             base.Dispose(disposing);
@@ -294,9 +295,11 @@ namespace System.Windows.Forms
         {
             if (!Enabled || IsDisposed) return;
             for (int i = 0; i < Actions.Count; i++)
-                if (ReferenceEquals(Actions[i], action) && Actions[i].Enabled)
+                if (ReferenceEquals(Actions[i], action) && IsActionEnabled(action))
                 {
-                    OnActionClick(new CardActionEventArgs(Actions[i], i));
+                    object item = CommandItem;
+                    OnActionClick(new CardActionEventArgs(action, i));
+                    ExecuteCommand(action, item);
                     return;
                 }
         }

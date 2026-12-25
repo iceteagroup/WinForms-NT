@@ -583,7 +583,7 @@ namespace System.Windows.Forms
             if (FilterMode == CommandFilterMode.Server && text != query) return;
             var available = FilterMode == CommandFilterMode.Client ? commands.AsEnumerable() : results.AsEnumerable();
             if (ShowRecent && text.Length == 0) available = available.Concat(recent.Where(item => FilterMode == CommandFilterMode.Server || commands.Contains(item)));
-            var command = available.FirstOrDefault(candidate => ReferenceEquals(candidate, item) && candidate.Enabled && (FilterMode == CommandFilterMode.Server || Matches(candidate, text)));
+            var command = available.FirstOrDefault(candidate => ReferenceEquals(candidate, item) && candidate.CanRun && (FilterMode == CommandFilterMode.Server || Matches(candidate, text)));
             if (command == null) return;
             recent.Remove(command);
             recent.Insert(0, command);
@@ -591,6 +591,7 @@ namespace System.Windows.Forms
             TrimRecent();
             Hide();
             if (!IsDisposed) OnCommandExecuted(new CommandEventArgs(command, text));
+            CommandListener.Execute(command.Command, command.CommandParameter ?? command.Tag);
         }
 
         #endregion

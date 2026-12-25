@@ -33,11 +33,11 @@ internal sealed class DataGridViewCommandSettings
     public DataGridViewCommandSettings Clone() => (DataGridViewCommandSettings)MemberwiseClone();
 
     /// <summary>The command of a row: its own (<see cref="CommandMember"/>) or the column's.</summary>
-    public ICommand? GetCommand(DataGridView grid, object? item)
+    public ICommand? GetCommand(DataGridView? grid, object? item)
         => CommandMember.Length > 0 ? DataGridViewColumnCommands.GetMember(grid, item, CommandMember) as ICommand : Command;
 
     /// <summary>The parameter of the command: a value of the row, or the row's object.</summary>
-    public object? GetParameter(DataGridView grid, object? item)
+    public object? GetParameter(DataGridView? grid, object? item)
         => CommandParameterMember.Length > 0 ? DataGridViewColumnCommands.GetMember(grid, item, CommandParameterMember) : item;
 }
 
@@ -48,17 +48,13 @@ internal sealed class DataGridViewColumnCommands
     private const int MinimumCapacity = 128;
 
     private readonly DataGridViewColumn _column;
-    private readonly HashSet<ICommand> _commands = new(ReferenceEqualityComparer.Instance);
-
-    // One delegate for all the subscriptions, kept here: some commands hold their handlers weakly.
-    private readonly EventHandler _canExecuteChanged;
+    private readonly CommandListener _commands;
     private int _capacity = MinimumCapacity;
-    private int _refreshPosted;
 
     public DataGridViewColumnCommands(DataGridViewColumn column)
     {
         _column = column;
-        _canExecuteChanged = OnCanExecuteChanged;
+        _commands = new CommandListener(Refresh);
     }
 
     /// <summary>The command properties of the column itself (the button and link columns).</summary>
@@ -87,9 +83,9 @@ internal sealed class DataGridViewColumnCommands
     }
 
     /// <summary>A value of the row: a property path of its object, or the value of the column with that name.</summary>
-    public static object? GetMember(DataGridView grid, object? item, string path)
+    public static object? GetMember(DataGridView? grid, object? item, string path)
     {
-        if (item is DataGridViewRow row)
+        if (item is DataGridViewRow row && grid is not null)
         {
             foreach (DataGridViewColumn column in grid.Columns)
             {
@@ -121,7 +117,7 @@ internal sealed class DataGridViewColumnCommands
     private static object? NullIfDBNull(object? value) => value == DBNull.Value ? null : value;
 
     /// <summary>Whether a value of the row is anything but false (false, 0 or "false").</summary>
-    private static bool IsTrue(DataGridView grid, object? item, string path)
+    internal static bool IsTrue(DataGridView? grid, object? item, string path)
     {
         if (path.Length == 0)
         {
@@ -189,11 +185,7 @@ internal sealed class DataGridViewColumnCommands
         {
             if (settings.GetCommand(grid, item) is { } command && IsTrue(grid, item, settings.EnabledMember))
             {
-                object? parameter = settings.GetParameter(grid, item);
-                if (command.CanExecute(parameter))
-                {
-                    command.Execute(parameter);
-                }
+                CommandListener.Execute(command, settings.GetParameter(grid, item));
             }
         };
     }
@@ -208,12 +200,7 @@ internal sealed class DataGridViewColumnCommands
     /// <summary>Stops listening to the commands (the column left its grid or was disposed).</summary>
     public void Release()
     {
-        foreach (ICommand command in _commands)
-        {
-            command.CanExecuteChanged -= _canExecuteChanged;
-        }
-
-        _commands.Clear();
+        _commands.Release();
         _capacity = MinimumCapacity;
     }
 
@@ -234,24 +221,7 @@ internal sealed class DataGridViewColumnCommands
             Refresh();
         }
 
-        _commands.Add(command);
-        command.CanExecuteChanged += _canExecuteChanged;
-    }
-
-    private void OnCanExecuteChanged(object? sender, EventArgs e)
-    {
-        if (NTDispatcher.IsUIThread)
-        {
-            Refresh();
-        }
-        else if (Interlocked.Exchange(ref _refreshPosted, 1) == 0)
-        {
-            NTDispatcher.Post(() =>
-            {
-                Volatile.Write(ref _refreshPosted, 0);
-                Refresh();
-            });
-        }
+        _commands.Listen(command);
     }
 
     private void Refresh()

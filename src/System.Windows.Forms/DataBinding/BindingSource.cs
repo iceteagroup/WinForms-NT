@@ -54,6 +54,9 @@ public partial class BindingSource : Component,
     // Cached list of 'related' binding sources returned to callers of ICurrencyManagerProvider.GetRelatedCurrencyManager()
     private Dictionary<string, BindingSource>? _relatedBindingSources;
 
+    // Reports the changes of an inner list that has CollectionChanged events and is not an IBindingList.
+    private CollectionChangeTracker? _collectionChangeTracker;
+
     // Support for property change event hooking on list items
     private object? _currentItemHookedForItemChange;
     private object? _lastCurrentItem;
@@ -779,12 +782,12 @@ public partial class BindingSource : Component,
     /// <remarks>
     ///  <para>
     ///   This method is used to fire ListChanged events when the inner list is not an <see cref="IBindingList"/>
-    ///   (and therefore cannot fire them itself).
+    ///   (and therefore cannot fire them itself), nor reports its changes with CollectionChanged events.
     ///  </para>
     /// </remarks>
     private void OnSimpleListChanged(ListChangedType listChangedType, int newIndex)
     {
-        if (!_state.HasFlag(BindingSourceStates.IsBindingList))
+        if (!_state.HasFlag(BindingSourceStates.IsBindingList) && _collectionChangeTracker is null)
         {
             OnListChanged(new ListChangedEventArgs(listChangedType, newIndex));
         }
@@ -1245,6 +1248,8 @@ public partial class BindingSource : Component,
             {
                 _currentItemHookedForItemChange = null;
             }
+
+            _collectionChangeTracker?.IgnoredItem = _currentItemHookedForItemChange;
         }
     }
 
@@ -1257,6 +1262,7 @@ public partial class BindingSource : Component,
         {
             UnwirePropertyChangedEvents(_currentItemHookedForItemChange);
             _currentItemHookedForItemChange = null;
+            _collectionChangeTracker?.IgnoredItem = null;
         }
     }
 
@@ -1314,6 +1320,10 @@ public partial class BindingSource : Component,
         {
             list.ListChanged += InnerList_ListChanged;
         }
+        else
+        {
+            _collectionChangeTracker = CollectionChangeTracker.Create(_innerList, InnerList_ListChanged);
+        }
     }
 
     private void UnwireInnerList()
@@ -1322,6 +1332,9 @@ public partial class BindingSource : Component,
         {
             list.ListChanged -= InnerList_ListChanged;
         }
+
+        _collectionChangeTracker?.Dispose();
+        _collectionChangeTracker = null;
     }
 
     private void WirePropertyChangedEvents(object? item)

@@ -25,6 +25,7 @@ public partial class CurrencyManager : BindingManagerBase
     private ListChangedEventHandler? _onListChanged;
     private readonly ItemChangedEventArgs _resetEvent = new(-1);
     private EventHandler? _onMetaDataChangedHandler;
+    private CollectionChangeTracker? _collectionChangeTracker;
 
     /// <summary>
     ///  Gets the type of the list.
@@ -384,6 +385,52 @@ public partial class CurrencyManager : BindingManagerBase
     }
 
     /// <summary>
+    ///  Follows the current item to the index that a change of the list gave it, and ends its edit.
+    /// </summary>
+    private void ShiftPosition(int newPosition, bool firePositionChange)
+    {
+        // The position changes before the edit ends: at the old position there is another item now, which would get
+        // the values of the controls that are not in the data source yet.
+        int oldPosition = listposition;
+        listposition = newPosition;
+        ChangeRecordState(newPosition, validating: true, endCurrentEdit: true, firePositionChange: false, pullData: false);
+
+        // The list may know the item being added by its old position.
+        if (_list is ICancelAddNew listWithCancelAddNew)
+        {
+            listWithCancelAddNew.EndNew(oldPosition);
+        }
+
+        if (firePositionChange)
+        {
+            OnPositionChanged(EventArgs.Empty);
+        }
+    }
+
+    /// <summary>
+    ///  Gets the index of the item that was at <paramref name="index"/> before an item moved.
+    /// </summary>
+    private static int GetIndexAfterMove(int index, ListChangedEventArgs e)
+    {
+        if (index == -1)
+        {
+            return -1;
+        }
+
+        if (index == e.OldIndex)
+        {
+            return e.NewIndex;
+        }
+
+        if (e.OldIndex < index && e.NewIndex >= index)
+        {
+            return index - 1;
+        }
+
+        return e.OldIndex > index && e.NewIndex <= index ? index + 1 : index;
+    }
+
+    /// <summary>
     ///  Throws an exception if there is no list.
     /// </summary>
     protected void CheckEmpty()
@@ -698,7 +745,7 @@ public partial class CurrencyManager : BindingManagerBase
                     {
                         // this means the current row just moved down by one.
                         // the position changes, so end the current edit
-                        ChangeRecordState(listposition + 1, true, true, listposition != _list.Count - 2, false);
+                        ShiftPosition(listposition + 1, firePositionChange: listposition != _list.Count - 2);
                         UpdateIsBinding();
                         // refresh the list after we got the item added event
                         OnItemChanged(_resetEvent);
@@ -769,17 +816,10 @@ public partial class CurrencyManager : BindingManagerBase
                     OnItemChanged(new ItemChangedEventArgs(dbe.NewIndex));
                     break;
                 case ListChangedType.ItemMoved:
-                    if (dbe.OldIndex == listposition)
+                    int movedPosition = GetIndexAfterMove(listposition, dbe);
+                    if (movedPosition != listposition && movedPosition < _list.Count)
                     {
-                        // current got moved.
-                        // the position changes, so end the current edit. Make sure there is something that we can end edit...
-                        ChangeRecordState(dbe.NewIndex, true, Position > -1 && Position < _list.Count, true, false);
-                    }
-                    else if (dbe.NewIndex == listposition)
-                    {
-                        // current was moved
-                        // the position changes, so end the current edit. Make sure there is something that we can end edit
-                        ChangeRecordState(dbe.OldIndex, true, Position > -1 && Position < _list.Count, true, false);
+                        ShiftPosition(movedPosition, firePositionChange: true);
                     }
 
                     OnItemChanged(_resetEvent);
@@ -1000,6 +1040,9 @@ public partial class CurrencyManager : BindingManagerBase
         {
             bindingList.ListChanged -= List_ListChanged;
         }
+
+        _collectionChangeTracker?.Dispose();
+        _collectionChangeTracker = null;
     }
 
     protected override void UpdateIsBinding()
@@ -1056,10 +1099,7 @@ public partial class CurrencyManager : BindingManagerBase
 
                 break;
             case ListChangedType.ItemMoved:
-                if (e.OldIndex == _lastGoodKnownRow)
-                {
-                    _lastGoodKnownRow = e.NewIndex;
-                }
+                _lastGoodKnownRow = GetIndexAfterMove(_lastGoodKnownRow, e);
 
                 break;
             case ListChangedType.ItemChanged:
@@ -1077,6 +1117,10 @@ public partial class CurrencyManager : BindingManagerBase
         if (list is IBindingList bindingList && bindingList.SupportsChangeNotification)
         {
             bindingList.ListChanged += List_ListChanged;
+        }
+        else
+        {
+            _collectionChangeTracker = CollectionChangeTracker.Create(list, List_ListChanged);
         }
     }
 }

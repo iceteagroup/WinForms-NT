@@ -460,7 +460,11 @@ public partial class DataGridViewButtonCell : DataGridViewCell
 
         if (e.KeyCode == Keys.Space && !e.Alt && !e.Control && !e.Shift)
         {
-            UpdateButtonState(ButtonState | ButtonState.Checked, rowIndex);
+            if (NTIsCommandEnabled(rowIndex))
+            {
+                UpdateButtonState(ButtonState | ButtonState.Checked, rowIndex);
+            }
+
             e.Handled = true;
         }
     }
@@ -511,7 +515,7 @@ public partial class DataGridViewButtonCell : DataGridViewCell
             return;
         }
 
-        if (e.Button == MouseButtons.Left && s_mouseInContentBounds)
+        if (e.Button == MouseButtons.Left && s_mouseInContentBounds && NTIsCommandEnabled(e.RowIndex))
         {
             Debug.Assert(DataGridView.CellMouseDownInContentBounds);
             UpdateButtonState(ButtonState | ButtonState.Pushed, e.RowIndex);
@@ -552,7 +556,7 @@ public partial class DataGridViewButtonCell : DataGridViewCell
         }
 
         bool oldMouseInContentBounds = s_mouseInContentBounds;
-        s_mouseInContentBounds = GetContentBounds(e.RowIndex).Contains(e.X, e.Y);
+        s_mouseInContentBounds = GetContentBounds(e.RowIndex).Contains(e.X, e.Y) && NTIsCommandEnabled(e.RowIndex);
         if (oldMouseInContentBounds != s_mouseInContentBounds)
         {
             if (DataGridView.ApplyVisualStylesToInnerCells || FlatStyle == FlatStyle.Flat || FlatStyle == FlatStyle.Popup)
@@ -661,6 +665,7 @@ public partial class DataGridViewButtonCell : DataGridViewCell
 
         Rectangle resultBounds;
         string? formattedString = formattedValue as string;
+        bool enabled = !paint || NTIsCommandEnabled(rowIndex);
 
         Color backBrushColor = PaintSelectionBackground(paintParts) && cellSelected
             ? cellStyle.SelectionBackColor
@@ -718,7 +723,11 @@ public partial class DataGridViewButtonCell : DataGridViewCell
                         if (paint && PaintContentBackground(paintParts))
                         {
                             PushButtonState pbState = PushButtonState.Normal;
-                            if ((ButtonState & (ButtonState.Pushed | ButtonState.Checked)) != 0)
+                            if (!enabled)
+                            {
+                                pbState = PushButtonState.Disabled;
+                            }
+                            else if ((ButtonState & (ButtonState.Pushed | ButtonState.Checked)) != 0)
                             {
                                 pbState = PushButtonState.Pressed;
                             }
@@ -728,7 +737,7 @@ public partial class DataGridViewButtonCell : DataGridViewCell
                                 pbState = PushButtonState.Hot;
                             }
 
-                            if (PaintFocus(paintParts) && cellCurrent && DataGridView.ShowFocusCues && DataGridView.Focused)
+                            if (enabled && PaintFocus(paintParts) && cellCurrent && DataGridView.ShowFocusCues && DataGridView.Focused)
                             {
                                 pbState |= PushButtonState.Default;
                             }
@@ -771,7 +780,7 @@ public partial class DataGridViewButtonCell : DataGridViewCell
                                     g,
                                     cellStyle.ForeColor,
                                     cellStyle.BackColor,
-                                    DataGridView.Enabled).Calculate();
+                                    enabled && DataGridView.Enabled).Calculate();
 
                                 using DeviceContextHdcScope hdc = new(g);
                                 using CreateBrushScope hbrush = new(
@@ -803,7 +812,7 @@ public partial class DataGridViewButtonCell : DataGridViewCell
                                 g,
                                 cellStyle.ForeColor,
                                 cellStyle.BackColor,
-                                DataGridView.Enabled).Calculate();
+                                enabled && DataGridView.Enabled).Calculate();
                             ButtonBaseAdapter.DrawDefaultBorder(
                                 g,
                                 valBounds,
@@ -824,7 +833,7 @@ public partial class DataGridViewButtonCell : DataGridViewCell
                                 g,
                                 cellStyle.ForeColor,
                                 cellStyle.BackColor,
-                                DataGridView.Enabled).Calculate();
+                                enabled && DataGridView.Enabled).Calculate();
                             ButtonBaseAdapter.DrawDefaultBorder(
                                 g,
                                 valBounds,
@@ -839,7 +848,7 @@ public partial class DataGridViewButtonCell : DataGridViewCell
                                 g,
                                 cellStyle.ForeColor,
                                 cellStyle.BackColor,
-                                DataGridView.Enabled).Calculate();
+                                enabled && DataGridView.Enabled).Calculate();
                             ButtonBaseAdapter.DrawDefaultBorder(
                                 g,
                                 valBounds,
@@ -971,7 +980,12 @@ public partial class DataGridViewButtonCell : DataGridViewCell
             if (valBounds.Width > 0 && valBounds.Height > 0)
             {
                 Color textColor;
-                if (DataGridView.ApplyVisualStylesToInnerCells &&
+                if (!enabled)
+                {
+                    // A themed button hides the background of the selection.
+                    textColor = NTDisabledTextColor(cellStyle, cellSelected && !(DataGridView.ApplyVisualStylesToInnerCells && FlatStyle is (FlatStyle.System or FlatStyle.Standard)));
+                }
+                else if (DataGridView.ApplyVisualStylesToInnerCells &&
                     (FlatStyle == FlatStyle.System || FlatStyle == FlatStyle.Standard))
                 {
                     textColor = DataGridViewButtonCellRenderer.DataGridViewButtonRenderer.GetColor(ColorProperty.TextColor);

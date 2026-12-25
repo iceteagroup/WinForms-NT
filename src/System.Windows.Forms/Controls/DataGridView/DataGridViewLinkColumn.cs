@@ -8,7 +8,7 @@ namespace System.Windows.Forms;
 
 [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)]
 [ToolboxBitmap(typeof(DataGridViewLinkColumn), "DataGridViewLinkColumn")]
-public class DataGridViewLinkColumn : DataGridViewColumn
+public partial class DataGridViewLinkColumn : DataGridViewColumn
 {
     private static readonly Type s_columnType = typeof(DataGridViewLinkColumn);
 
@@ -380,6 +380,7 @@ public class DataGridViewLinkColumn : DataGridViewColumn
 
         CloneInternal(dataGridViewColumn);
         dataGridViewColumn.Text = _text;
+        NTCopyCommandsTo(dataGridViewColumn);
 
         return dataGridViewColumn;
     }

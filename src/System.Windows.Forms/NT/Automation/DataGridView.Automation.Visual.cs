@@ -75,7 +75,7 @@ public partial class DataGridView
                 }
 
                 case DataGridViewActionsColumn actions:
-                    return string.Join(", ", actions.Actions.Where(a => a.Enabled).Select(a => a.Text.Length > 0 ? a.Text : a.Name));
+                    return string.Join(", ", actions.RowActions(row).Where(a => actions.IsActionEnabled(a, row)).Select(a => a.Text.Length > 0 ? a.Text : a.Name));
             }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -109,19 +109,19 @@ public partial class DataGridView
         string? name = null;
         if (cell.OwningColumn is DataGridViewActionsColumn actions)
         {
-            List<CardAction> all = [.. actions.Actions];
+            List<CardAction> all = actions.RowActions(row);
             if (all.Count == 0)
             {
-                throw new NTAutomationException($"the column '{actions.Name}' has no actions");
+                throw new NTAutomationException($"the column '{actions.Name}' has no actions" + (actions.Actions.Count > 0 ? $" in row {row}" : ""));
             }
 
             CardAction chosen = action is null or "default"
-                ? all.FirstOrDefault(c => c.Enabled) ?? throw new NTAutomationException($"no action of the column '{actions.Name}' is enabled")
+                ? all.FirstOrDefault(c => actions.IsActionEnabled(c, row)) ?? throw new NTAutomationException($"no action of the column '{actions.Name}' is enabled")
                 : all.FirstOrDefault(c => c.Name.Length > 0 && c.Name.Equals(action, StringComparison.OrdinalIgnoreCase))
                     ?? all.FirstOrDefault(c => c.Text.Length > 0 && NTAutomation.Plain(c.Text).Equals(NTAutomation.Plain(action), StringComparison.OrdinalIgnoreCase))
                     ?? (int.TryParse(action, NumberStyles.Integer, CultureInfo.InvariantCulture, out int index) && index >= 0 && index < all.Count ? all[index] : null)
                     ?? throw new NTAutomationException($"the column '{actions.Name}' has no action '{action}' ({string.Join(", ", all.Select(c => c.Name.Length > 0 ? c.Name : c.Text))})");
-            if (!chosen.Enabled)
+            if (!actions.IsActionEnabled(chosen, row))
             {
                 throw new NTAutomationException($"the action '{(chosen.Name.Length > 0 ? chosen.Name : chosen.Text)}' is disabled");
             }

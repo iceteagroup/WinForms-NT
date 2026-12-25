@@ -11608,7 +11608,7 @@ public partial class DataGridView
 
     internal void OnCellContentClickInternal(DataGridViewCellEventArgs e)
     {
-        OnCellContentClick(e);
+        NTContentClick(e);
     }
 
     protected virtual void OnCellContentClick(DataGridViewCellEventArgs e)
@@ -13129,6 +13129,7 @@ public partial class DataGridView
     {
         CheckEventArgsIndexesUpperBounds(e);
         OnCellCommonChange(e.ColumnIndex, e.RowIndex);
+        NTInvalidateCommands(e.RowIndex);
         GetEvent<DataGridViewCellEventHandler>(s_cellValueChangedEvent)?.Invoke(this, e);
     }
 
@@ -14544,7 +14545,7 @@ public partial class DataGridView
             }
             else
             {
-                OnCellContentClick(dgvce);
+                OnCellContentClickInternal(dgvce);
             }
         }
     }

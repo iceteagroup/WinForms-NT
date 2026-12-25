@@ -748,9 +748,25 @@ public static class ButtonBaseMarkup
 [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
 public static class CardActionMarkup
 {
+    /// <summary>Sets <see cref="global::System.Windows.Forms.CardAction.Command"/> and returns <paramref name="target"/>.</summary>
+    public static T Command<T>(this T target, global::System.Windows.Input.ICommand value) where T : global::System.Windows.Forms.CardAction
+    { target.Command = value; return target; }
+
+    /// <summary>Sets <see cref="global::System.Windows.Forms.CardAction.CommandMember"/> and returns <paramref name="target"/>.</summary>
+    public static T CommandMember<T>(this T target, string value) where T : global::System.Windows.Forms.CardAction
+    { target.CommandMember = value; return target; }
+
+    /// <summary>Sets <see cref="global::System.Windows.Forms.CardAction.CommandParameterMember"/> and returns <paramref name="target"/>.</summary>
+    public static T CommandParameterMember<T>(this T target, string value) where T : global::System.Windows.Forms.CardAction
+    { target.CommandParameterMember = value; return target; }
+
     /// <summary>Sets <see cref="global::System.Windows.Forms.CardAction.Enabled"/> and returns <paramref name="target"/>.</summary>
     public static T Enabled<T>(this T target, bool value = true) where T : global::System.Windows.Forms.CardAction
     { target.Enabled = value; return target; }
+
+    /// <summary>Sets <see cref="global::System.Windows.Forms.CardAction.EnabledMember"/> and returns <paramref name="target"/>.</summary>
+    public static T EnabledMember<T>(this T target, string value) where T : global::System.Windows.Forms.CardAction
+    { target.EnabledMember = value; return target; }
 
     /// <summary>Sets <see cref="global::System.Windows.Forms.CardAction.Icon"/> and returns <paramref name="target"/>.</summary>
     public static T Icon<T>(this T target, string value) where T : global::System.Windows.Forms.CardAction
@@ -767,6 +783,10 @@ public static class CardActionMarkup
     /// <summary>Sets <see cref="global::System.Windows.Forms.CardAction.Text"/> and returns <paramref name="target"/>.</summary>
     public static T Text<T>(this T target, string value) where T : global::System.Windows.Forms.CardAction
     { target.Text = value; return target; }
+
+    /// <summary>Sets <see cref="global::System.Windows.Forms.CardAction.VisibleMember"/> and returns <paramref name="target"/>.</summary>
+    public static T VisibleMember<T>(this T target, string value) where T : global::System.Windows.Forms.CardAction
+    { target.VisibleMember = value; return target; }
 
     /// <summary>Handles <see cref="global::System.Windows.Forms.CardAction.PropertyChanged"/> and returns <paramref name="target"/>.</summary>
     public static T OnPropertyChanged<T>(this T target, global::System.Action<T> handler) where T : global::System.Windows.Forms.CardAction
@@ -3752,6 +3772,22 @@ public static class DataGridViewButtonCellMarkup
 [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
 public static class DataGridViewButtonColumnMarkup
 {
+    /// <summary>Sets <see cref="global::System.Windows.Forms.DataGridViewButtonColumn.Command"/> and returns <paramref name="target"/>.</summary>
+    public static T Command<T>(this T target, global::System.Windows.Input.ICommand value) where T : global::System.Windows.Forms.DataGridViewButtonColumn
+    { target.Command = value; return target; }
+
+    /// <summary>Sets <see cref="global::System.Windows.Forms.DataGridViewButtonColumn.CommandMember"/> and returns <paramref name="target"/>.</summary>
+    public static T CommandMember<T>(this T target, string value) where T : global::System.Windows.Forms.DataGridViewButtonColumn
+    { target.CommandMember = value; return target; }
+
+    /// <summary>Sets <see cref="global::System.Windows.Forms.DataGridViewButtonColumn.CommandParameterMember"/> and returns <paramref name="target"/>.</summary>
+    public static T CommandParameterMember<T>(this T target, string value) where T : global::System.Windows.Forms.DataGridViewButtonColumn
+    { target.CommandParameterMember = value; return target; }
+
+    /// <summary>Sets <see cref="global::System.Windows.Forms.DataGridViewButtonColumn.EnabledMember"/> and returns <paramref name="target"/>.</summary>
+    public static T EnabledMember<T>(this T target, string value) where T : global::System.Windows.Forms.DataGridViewButtonColumn
+    { target.EnabledMember = value; return target; }
+
     /// <summary>Sets <see cref="global::System.Windows.Forms.DataGridViewButtonColumn.FlatStyle"/> and returns <paramref name="target"/>.</summary>
     public static T FlatStyle<T>(this T target, global::System.Windows.Forms.FlatStyle value) where T : global::System.Windows.Forms.DataGridViewButtonColumn
     { target.FlatStyle = value; return target; }
@@ -4253,6 +4289,22 @@ public static class DataGridViewLinkColumnMarkup
     /// <summary>Sets <see cref="global::System.Windows.Forms.DataGridViewLinkColumn.ActiveLinkColor"/> and returns <paramref name="target"/>.</summary>
     public static T ActiveLinkColor<T>(this T target, global::System.Drawing.Color value) where T : global::System.Windows.Forms.DataGridViewLinkColumn
     { target.ActiveLinkColor = value; return target; }
+
+    /// <summary>Sets <see cref="global::System.Windows.Forms.DataGridViewLinkColumn.Command"/> and returns <paramref name="target"/>.</summary>
+    public static T Command<T>(this T target, global::System.Windows.Input.ICommand value) where T : global::System.Windows.Forms.DataGridViewLinkColumn
+    { target.Command = value; return target; }
+
+    /// <summary>Sets <see cref="global::System.Windows.Forms.DataGridViewLinkColumn.CommandMember"/> and returns <paramref name="target"/>.</summary>
+    public static T CommandMember<T>(this T target, string value) where T : global::System.Windows.Forms.DataGridViewLinkColumn
+    { target.CommandMember = value; return target; }
+
+    /// <summary>Sets <see cref="global::System.Windows.Forms.DataGridViewLinkColumn.CommandParameterMember"/> and returns <paramref name="target"/>.</summary>
+    public static T CommandParameterMember<T>(this T target, string value) where T : global::System.Windows.Forms.DataGridViewLinkColumn
+    { target.CommandParameterMember = value; return target; }
+
+    /// <summary>Sets <see cref="global::System.Windows.Forms.DataGridViewLinkColumn.EnabledMember"/> and returns <paramref name="target"/>.</summary>
+    public static T EnabledMember<T>(this T target, string value) where T : global::System.Windows.Forms.DataGridViewLinkColumn
+    { target.EnabledMember = value; return target; }
 
     /// <summary>Sets <see cref="global::System.Windows.Forms.DataGridViewLinkColumn.LinkBehavior"/> and returns <paramref name="target"/>.</summary>
     public static T LinkBehavior<T>(this T target, global::System.Windows.Forms.LinkBehavior value) where T : global::System.Windows.Forms.DataGridViewLinkColumn

@@ -19,6 +19,11 @@ namespace System.Windows.Forms;
 /// actions.ActionClick += (s, e) => Open(e.DataBoundItem, e.Action.Name);
 /// </code>
 /// </example>
+/// <remarks>
+/// An action can run a command instead of, or after, <see cref="ActionClick"/>: <see cref="CardAction.Command"/>, or
+/// <see cref="CardAction.CommandMember"/> for a command of the row. <see cref="CardAction.EnabledMember"/> and
+/// <see cref="CardAction.VisibleMember"/> disable and hide the action in some rows.
+/// </remarks>
 [ToolboxItem(true), DesignTimeVisible(false)]
 public class DataGridViewActionsColumn : DataGridViewColumn, IGridVisualColumn
 {
@@ -34,6 +39,7 @@ public class DataGridViewActionsColumn : DataGridViewColumn, IGridVisualColumn
     public DataGridViewActionsColumn() : base(new DataGridViewActionsCell())
     {
         ReadOnly = true;
+        NTCommands = new DataGridViewColumnCommands(this);
         Actions.Changed += SettingsChanged;
     }
 
@@ -133,7 +139,7 @@ public class DataGridViewActionsColumn : DataGridViewColumn, IGridVisualColumn
         clone.ShowOnHover = ShowOnHover;
         clone.IconOnly = IconOnly;
         foreach (var item in Actions)
-            clone.Actions.Add(new CardAction { Name = item.Name, Text = item.Text, Icon = item.Icon, Enabled = item.Enabled, Primary = item.Primary });
+            clone.Actions.Add(new CardAction { Name = item.Name, Text = item.Text, Icon = item.Icon, Enabled = item.Enabled, Primary = item.Primary, Commands = item.Commands?.Clone() });
 
         clone.MoreActionsText = MoreActionsText;
         return clone;
@@ -152,14 +158,29 @@ public class DataGridViewActionsColumn : DataGridViewColumn, IGridVisualColumn
         base.Dispose(disposing);
     }
 
-    private void SettingsChanged(object sender, EventArgs e) => GridVisualData.Changed(this);
+    private void SettingsChanged(object sender, EventArgs e) => NTCommands.OnSettingsChanged();
+
+    /// <summary>The actions of a row: without those its <see cref="CardAction.VisibleMember"/> hides.</summary>
+    internal List<CardAction> RowActions(int rowIndex) => [.. Actions.Where(a => NTCommands.IsVisible(a.Commands, rowIndex))];
+
+    /// <summary>Whether the user can run an action of a row.</summary>
+    internal bool IsActionEnabled(CardAction action, int rowIndex) => action.Enabled && NTCommands.IsEnabled(action.Commands, rowIndex);
+
+    // The event, then the command of the action.
+    private void Click(DataGridViewVisualCell cell, int rowIndex, CardAction action)
+    {
+        Action execute = NTCommands.Prepare(action.Commands, rowIndex);
+        OnActionClick(new DataGridViewVisualCellEventArgs(cell, rowIndex, action));
+        execute?.Invoke();
+    }
 
     // The buttons of a cell: (role, action or null for the overflow button, bounds).
     private List<(string Role, CardAction Action, Rectangle Bounds)> Layout(GridVisualContext c)
     {
         List<(string, CardAction, Rectangle)> result = [];
-        List<CardAction> visible = Overflow > 0 ? Actions.Take(Overflow).ToList() : Actions.ToList();
-        bool more = visible.Count < Actions.Count;
+        List<CardAction> actions = RowActions(c.RowIndex);
+        List<CardAction> visible = Overflow > 0 ? actions.Take(Overflow).ToList() : actions;
+        bool more = visible.Count < actions.Count;
         Font font = c.Font;
         int x = c.Bounds.X;
         int y = c.Bounds.Y + (c.Bounds.Height - ButtonHeight) / 2;
@@ -195,7 +216,7 @@ public class DataGridViewActionsColumn : DataGridViewColumn, IGridVisualColumn
         Color primary = GridVisualPaint.Primary;
         foreach ((string role, CardAction action, Rectangle bounds) in Layout(c))
         {
-            bool enabled = c.Enabled && (action?.Enabled ?? true);
+            bool enabled = c.Enabled && (action is null || IsActionEnabled(action, c.RowIndex));
             bool isPrimary = action?.Primary == true;
             Color back = isPrimary ? primary : GridVisualPaint.ActionBack;
             Color fore = isPrimary ? Color.White : primary;
@@ -237,7 +258,7 @@ public class DataGridViewActionsColumn : DataGridViewColumn, IGridVisualColumn
         foreach ((string role, CardAction action, Rectangle bounds) in Layout(c))
         {
             if (bounds.Contains(point))
-                return action is null || action.Enabled ? role : null;
+                return action is null || IsActionEnabled(action, c.RowIndex) ? role : null;
         }
 
         return null;
@@ -245,9 +266,10 @@ public class DataGridViewActionsColumn : DataGridViewColumn, IGridVisualColumn
 
     bool IGridVisualColumn.Activate(DataGridViewVisualCell cell, int rowIndex, string role)
     {
+        List<CardAction> actions = RowActions(rowIndex);
         if (role == "overflow")
         {
-            if (Overflow > 0 && Actions.Count > Overflow)
+            if (Overflow > 0 && actions.Count > Overflow)
             {
                 ShowOverflow(cell, rowIndex);
                 return true;
@@ -256,10 +278,10 @@ public class DataGridViewActionsColumn : DataGridViewColumn, IGridVisualColumn
             return false;
         }
 
-        CardAction command = role == "default" ? Actions.FirstOrDefault(a => a.Enabled) : Actions.FirstOrDefault(a => a.Key == role);
-        if (command is not null && command.Enabled)
+        CardAction command = role == "default" ? actions.FirstOrDefault(a => IsActionEnabled(a, rowIndex)) : actions.FirstOrDefault(a => a.Key == role);
+        if (command is not null && IsActionEnabled(command, rowIndex))
         {
-            OnActionClick(new DataGridViewVisualCellEventArgs(cell, rowIndex, command));
+            Click(cell, rowIndex, command);
             return true;
         }
 
@@ -272,9 +294,9 @@ public class DataGridViewActionsColumn : DataGridViewColumn, IGridVisualColumn
         DataGridView grid = cell.DataGridView;
         ContextMenuStrip popup = menu = new ContextMenuStrip();
         object item = GridVisualData.Item(cell, rowIndex);
-        foreach (CardAction action in Actions.Skip(Overflow == 0 ? Actions.Count : Overflow))
+        foreach (CardAction action in RowActions(rowIndex).Skip(Overflow == 0 ? int.MaxValue : Overflow))
         {
-            ToolStripMenuItem entry = new(action.Text) { Enabled = action.Enabled, Image = VisualPaint.ResolveImage(action.Icon) };
+            ToolStripMenuItem entry = new(action.Text) { Enabled = IsActionEnabled(action, rowIndex), Image = VisualPaint.ResolveImage(action.Icon) };
             entry.Click += (s, e) =>
             {
                 // The row may have moved since the menu opened: find it again by its bound item.
@@ -291,8 +313,8 @@ public class DataGridViewActionsColumn : DataGridViewColumn, IGridVisualColumn
                     }
                 }
 
-                if (DataGridView == grid && grid.Enabled && row < grid.RowCount && Actions.Contains(action) && action.Enabled)
-                    OnActionClick(new DataGridViewVisualCellEventArgs(cell, row, action));
+                if (DataGridView == grid && grid.Enabled && row < grid.RowCount && Actions.Contains(action) && IsActionEnabled(action, row))
+                    Click(cell, row, action);
             };
             popup.Items.Add(entry);
         }

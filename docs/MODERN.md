@@ -124,3 +124,33 @@ Alt+Down (overflow). Colors are `DataGridViewVisualCell.*` palette names (`Neutr
 are the theme fonts `DataGridViewVisualCell.Detail` (default: 11 px monospace) and `DataGridViewVisualCell.Chip`
 (12 px), e.g. `"fonts": { "DataGridViewVisualCell.Detail": "Inter, 12px" }`.
 
+### Commands
+
+An action of `DataGridViewActionsColumn`, and the `DataGridViewButtonColumn` and `DataGridViewLinkColumn` of Windows
+Forms, can run an `ICommand`:
+
+```csharp
+grid.Columns.Add(new DataGridViewButtonColumn
+{
+    Text = "Ship", UseColumnTextForButtonValue = true,
+    Command = viewModel.ShipCommand        // gets the row's object as its parameter
+});
+actions.Actions.Add(new CardAction
+{
+    Text = "Cancel",
+    CommandMember = "CancelCommand",       // an ICommand property of the row's object
+    VisibleMember = "IsOpen"
+});
+```
+
+- `Command` is one command for all the rows. `CommandMember` names the property of the row that returns its own command,
+  and is used instead of `Command`.
+- The parameter is the property that `CommandParameterMember` names, or the row's object: the data-bound item, or the
+  `DataGridViewRow` in a grid without a data source (where the members are column names).
+- The button is disabled when the property that `EnabledMember` names is false, or when `CanExecute` returns false for
+  the row. A disabled button or link raises no `CellContentClick`. `VisibleMember` (actions only) hides the action.
+- `CellContentClick` or `ActionClick` is raised first, then the command runs if `CanExecute` still allows it.
+- `CanExecute` is asked for the rows on screen, not for the whole list; `CanExecuteChanged`, from any thread, repaints
+  the column.
+- `ActionCard` does not use the command properties of `CardAction`: they need a row.
+

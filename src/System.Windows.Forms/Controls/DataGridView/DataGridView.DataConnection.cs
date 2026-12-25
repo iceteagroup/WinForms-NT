@@ -646,6 +646,8 @@ public partial class DataGridView
                             }
                         }
 
+                        _owner.NTInvalidateCommands(e.NewIndex);
+
                         // Repaint the row header cell to show potential error icon
                         _owner.InvalidateCell(-1, e.NewIndex);
                         // update the editing control value if the data changed in the row the user was editing

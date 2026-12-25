@@ -14,7 +14,7 @@ namespace System.Windows.Forms;
 [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)]
 [ToolboxItem(false)]
 [TypeConverter(typeof(DataGridViewColumnConverter))]
-public class DataGridViewColumn : DataGridViewBand, IComponent
+public partial class DataGridViewColumn : DataGridViewBand, IComponent
 {
     private const float DefaultFillWeight = 100F;
     private const int DefaultWidth = 100;
@@ -846,6 +846,7 @@ public class DataGridViewColumn : DataGridViewBand, IComponent
         {
             if (disposing)
             {
+                NTCommands?.Release();
                 lock (this)
                 {
                     Site?.Container?.Remove(this);

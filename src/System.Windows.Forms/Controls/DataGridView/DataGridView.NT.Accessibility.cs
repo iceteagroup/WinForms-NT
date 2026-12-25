@@ -944,6 +944,9 @@ public partial class DataGridViewButtonCell
         {
         }
 
+        public override AccessibleStates State
+            => OwnerOrThrow.NTIsCommandEnabled(OwnerOrThrow.RowIndex) ? base.State : base.State | AccessibleStates.Unavailable;
+
         public override string DefaultAction => SR.DataGridView_AccButtonCellDefaultAction;
 
         public override void DoDefaultAction()
@@ -1073,6 +1076,9 @@ public partial class DataGridViewLinkCell
         public DataGridViewLinkCellAccessibleObject(DataGridViewCell? owner) : base(owner)
         {
         }
+
+        public override AccessibleStates State
+            => OwnerOrThrow.NTIsCommandEnabled(OwnerOrThrow.RowIndex) ? base.State : base.State | AccessibleStates.Unavailable;
 
         public override string DefaultAction => SR.DataGridView_AccLinkCellDefaultAction;
 

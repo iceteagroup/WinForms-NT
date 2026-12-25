@@ -443,7 +443,8 @@ public partial class DataGridViewLinkCell : DataGridViewCell
         return dataGridViewCell;
     }
 
-    private bool LinkBoundsContainPoint(int x, int y, int rowIndex) => GetContentBounds(rowIndex).Contains(x, y);
+    private bool LinkBoundsContainPoint(int x, int y, int rowIndex) =>
+        GetContentBounds(rowIndex).Contains(x, y) && NTIsCommandEnabled(rowIndex);
 
     protected override AccessibleObject CreateAccessibilityInstance() => new DataGridViewLinkCellAccessibleObject(this);
 
@@ -762,8 +763,9 @@ public partial class DataGridViewLinkCell : DataGridViewCell
                 ColumnIndex < DataGridView.Columns.Count &&
                 rowIndex < DataGridView.Rows.Count)
             {
+                bool enabled = NTIsCommandEnabled(rowIndex);
                 RaiseCellContentClick(new DataGridViewCellEventArgs(ColumnIndex, rowIndex));
-                if (TrackVisitedState)
+                if (TrackVisitedState && enabled)
                 {
                     LinkVisited = true;
                 }
@@ -1051,6 +1053,11 @@ public partial class DataGridViewLinkCell : DataGridViewCell
                         && DataGridView.NTDarkModeTheming)
                     {
                         linkColor = cellStyle.SelectionForeColor;
+                    }
+
+                    if (!NTIsCommandEnabled(rowIndex))
+                    {
+                        linkColor = NTDisabledTextColor(cellStyle, cellSelected);
                     }
 
                     if (PaintContentForeground(paintParts))

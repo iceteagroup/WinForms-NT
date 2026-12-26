@@ -32,7 +32,7 @@ internal static unsafe class AVFoundationAudioTap
     }
 
     /// <summary><c>MTAudioProcessingTapCallbacks</c>.</summary>
-    [StructLayout(LayoutKind.Sequential)]
+    [StructLayout(LayoutKind.Sequential, Pack = 4)]
     private struct Callbacks
     {
         public int Version;

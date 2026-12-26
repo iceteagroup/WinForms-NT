@@ -27,7 +27,7 @@ internal static class NTTheme
 
     /// <summary>The names of the built-in themes.</summary>
     internal static readonly string[] BuiltInThemeNames =
-        [LightThemeName, DarkThemeName, ClassicThemeName, "react-light", "react-dark", "bootstrap-light", "bootstrap-dark", "macos-light", "macos-dark", "gnome-light", "gnome-dark", "android-light", "android-dark", "ios-light", "ios-dark"];
+        [LightThemeName, DarkThemeName, ClassicThemeName, "react-light", "react-dark", "bootstrap-light", "bootstrap-dark", "macos-light", "macos-dark", "gnome-light", "gnome-dark", "android-light", "android-dark", "ios-light", "ios-dark", "neumorphic-light", "neumorphic-dark"];
 
     private static readonly Dictionary<string, NTThemeDefinition> s_builtIn = new(StringComparer.OrdinalIgnoreCase);
     private static NTThemeDefinition? s_light;

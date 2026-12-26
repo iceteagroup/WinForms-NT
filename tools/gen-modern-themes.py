@@ -1151,3 +1151,231 @@ doc("ios-dark", "ios-light", True,
     {"ColorScheme": "Dark", "DisplayName": "iOS (dark)", "Description": "WinForms-NT built-in theme: the iOS 26 (UIKit) look, dark."},
     idk, header="""The built-in "ios-dark" theme: ios-light with the UIKit dark system colors (systemBlue #0A84FF, black grouped
 background with #1C1C1E cells, #38383A separators).""")
+
+# ================================================================== Neumorphic (soft UI)
+# One matte surface, lit from the top left: raised parts can be pressed, inset parts (wells) hold content or state. The
+# depth is soft shadows (the "shadows" of the part styles), a light one toward the light and a dark one away from it.
+# Text never relies on the shadows: ink, muted and accent text have a contrast of at least 4.5:1 on their surfaces
+# (ThemeTests.NeumorphicThemes_TextContrast). The accent as it is, orange, fills switches, sliders and progress bars.
+NEUMORPHIC = {
+    "light": dict(base="#E3E6ED", face="#ECEFF4", hot="#F4F6F9", pressed="#DDE1E9", disabled="#E6E9EF", line="#D3D8E2",
+                  lineStrong="#B9C1CE", ink="#13161B", muted="#555C69", faint="#8D95A3", gray="#5F6674", accent="#FF6B2B",
+                  accentHot="#FF7E45", accentText="#A83A08", accentSoft="#F9D5C5", switchOn="#E3E6ED", light="#FFFFFF", dark="#8593AB",
+                  lightRaised=90, darkRaised=62, lightInset=85, darkInset=60, filled="#BF450D",
+                  red="#C22F2F", redText="#A32020", redSoft="#F3D3D3", green="#238551", greenText="#17663B", greenSoft="#CFE8DA",
+                  yellow="#D9920A", yellowText="#7A4D00", yellowSoft="#F6E3BC", blue="#2F6FD0"),
+    "dark": dict(base="#24272E", face="#2C3038", hot="#343943", pressed="#202329", disabled="#282B32", line="#363B45",
+                 lineStrong="#4C5360", ink="#ECEFF4", muted="#A6AEBC", faint="#6F7786", gray="#8F97A6", accent="#FF6B2B",
+                 accentHot="#FF7E45", accentText="#FF9A6C", accentSoft="#5A3322", switchOn="#4A3028", light="#5A6373", dark="#07080A",
+                 lightRaised=45, darkRaised=75, lightInset=35, darkInset=75, filled="#BF450D",
+                 red="#E5534B", redText="#FF9B94", redSoft="#4D2A2C", green="#3FA56B", greenText="#7FD6A3", greenSoft="#234234",
+                 yellow="#E0A030", yellowText="#F2C46B", yellowSoft="#48391F", blue="#5B96EE"),
+}
+
+def neumorphic_palette(mode):
+    c = NEUMORPHIC[mode]
+    base, face, ink = c["base"], c["face"], c["ink"]
+    clear = "#00000000"
+    pal = system(control=base, window=base, text=ink, gray=c["gray"], border=c["line"], borderStrong=c["lineStrong"],
+                 borderStronger=c["faint"], highlight=c["accentSoft"], highlightText=ink, info=face, infoText=ink,
+                 caption=base, captionText=ink, captionInactiveText=c["muted"], desktop=base, workspace=c["pressed"])
+    pal["HotTrack"] = c["accentText"]
+    pal.update({
+        "__name": f"neumorphic-{mode}",
+        # The light and the shade of raised and inset parts.
+        "Shadow.Light": f"{c['light']}/{c['lightRaised']}%", "Shadow.Dark": f"{c['dark']}/{c['darkRaised']}%",
+        "Shadow.InnerLight": f"{c['light']}/{c['lightInset']}%", "Shadow.InnerDark": f"{c['dark']}/{c['darkInset']}%",
+
+        "Accent": c["accent"], "AccentDark": c["accentText"], "AccentLight": c["accentSoft"],
+        "AccentHover": mix(c["accent"], face, 0.12), "Muted": c["pressed"], "MutedText": c["muted"],
+        "Ring": mix(c["accent"], base, 0.6),
+
+        "Button.Face": face, "Button.Border": clear, "Button.HotFace": c["hot"], "Button.HotBorder": clear,
+        "Button.PressedFace": c["pressed"], "Button.PressedBorder": clear, "Button.DisabledFace": c["disabled"],
+        "Button.DisabledBorder": c["line"], "Button.Text": ink, "Button.DisabledText": c["faint"],
+        "Button.DefaultFace": face, "Button.DefaultBorder": clear, "Button.DefaultText": c["accentText"],
+        "Button.DefaultHotFace": c["hot"],
+        "ModernButton.Border": c["line"], "ModernButton.HotBorder": c["line"], "ModernButton.PressedBorder": c["lineStrong"],
+
+        "Check.Fill": base, "Check.Border": c["lineStrong"], "Check.Glyph": c["accentText"], "Check.HotBorder": c["faint"],
+        "Check.HotGlyph": c["accentText"], "Check.PressedFill": c["pressed"], "Check.PressedBorder": c["faint"],
+        "Check.PressedGlyph": c["accentText"], "Check.DisabledFill": base, "Check.DisabledBorder": c["line"],
+        "Check.DisabledGlyph": c["faint"], "Check.CheckedFill": base, "Check.CheckedBorder": c["lineStrong"],
+        "Check.CheckedHotFill": base, "Check.CheckedDisabledFill": base,
+        "Radio.CheckedFill": base, "Radio.CheckedBorder": c["lineStrong"], "Radio.Dot": c["accent"],
+        "Radio.DisabledDot": c["faint"],
+
+        # Switches: a well with a raised knob, orange when on.
+        "Switch.Fill": base, "Switch.Border": c["line"], "Switch.Thumb": face, "Switch.HotFill": base,
+        "Switch.HotBorder": c["lineStrong"], "Switch.HotThumb": c["hot"], "Switch.PressedFill": c["pressed"],
+        "Switch.DisabledFill": base, "Switch.DisabledBorder": c["line"], "Switch.DisabledThumb": c["disabled"],
+        "Switch.OnFill": c["switchOn"], "Switch.OnHotFill": c["switchOn"], "Switch.OnPressedFill": c["switchOn"],
+        "Switch.OnThumb": c["accent"], "Switch.OnHotThumb": c["accentHot"], "Switch.OnDisabledFill": base,
+        "Switch.OnDisabledThumb": mix(c["accent"], base, 0.45),
+
+        "GroupBox.Border": c["line"], "GroupBox.Text": ink,
+
+        "Edit.Fill": "@Window", "Edit.ReadOnlyFill": c["disabled"], "Edit.Border": c["line"], "Edit.BorderHot": c["lineStrong"],
+        "Edit.BorderFocused": c["accent"], "Edit.BorderDisabled": c["line"],
+        "ComboBox.Glyph": c["muted"], "ComboBox.GlyphDisabled": c["faint"],
+
+        "ScrollBar.Track": base, "ScrollBar.Thumb": face, "ScrollBar.ThumbHot": c["hot"], "ScrollBar.ThumbPressed": c["pressed"],
+        "ScrollBar.Arrow": c["muted"], "ScrollBar.ArrowDisabled": c["lineStrong"], "ScrollBar.ArrowHotBack": base,
+        "ScrollBar.ArrowPressedBack": base, "ScrollBar.ArrowPressed": ink,
+
+        "Progress.Track": base, "Progress.Border": c["line"], "Progress.Fill": c["accent"],
+        "Progress.Error": c["red"], "Progress.Paused": c["yellow"],
+        "TrackBar.Track": base, "TrackBar.TrackBorder": c["line"], "TrackBar.Fill": c["accent"], "TrackBar.Active": c["accent"],
+        "TrackBar.ThumbFill": face, "TrackBar.ThumbBorder": c["line"], "TrackBar.ThumbHotFill": c["hot"],
+        "TrackBar.ThumbPressedFill": c["pressed"], "TrackBar.ThumbDisabledFill": c["disabled"],
+        "TrackBar.ThumbDisabledBorder": c["line"], "TrackBar.Tick": c["lineStrong"],
+        "TrackBar.Thumb": face, "TrackBar.ThumbHot": c["hot"], "TrackBar.ThumbPressed": c["pressed"],
+        "TrackBar.ThumbDisabled": c["disabled"],
+
+        "Tab.Face": clear, "Tab.Border": clear, "Tab.HotFace": c["pressed"], "Tab.HotBorder": clear,
+        "Tab.SelectedFace": face, "Tab.Pane": base, "Tab.Text": c["muted"], "Tab.SelectedText": ink,
+
+        "Header.Face": "@Window", "Header.Separator": c["line"], "Header.HotFace": face, "Header.HotBorder": c["line"],
+        "Header.PressedFace": c["pressed"], "Header.SortArrow": c["muted"], "Header.Text": c["muted"],
+
+        "Item.HotFace": c["pressed"], "Item.SelectedFace": face, "Item.SelectedBorder": clear,
+        "Item.SelectedNoFocusFace": c["pressed"], "Item.SelectedText": c["accentText"],
+        "TreeView.Glyph": c["muted"], "TreeView.GlyphOpened": ink, "TreeView.GlyphHot": c["accentText"],
+
+        "Status.Face": "@Control", "Status.Gripper": c["lineStrong"],
+
+        "ToolTip.Fill": face, "ToolTip.Border": c["lineStrong"], "ToolTip.Text": ink, "ToolTip.CloseHot": c["pressed"],
+        "ToolTip.ClosePressed": c["line"], "ToolTip.InfoIcon": c["blue"], "ToolTip.WarningIcon": c["yellow"],
+        "ToolTip.WarningIconGlyph": "#000000", "ToolTip.ErrorIcon": c["red"], "ToolTip.IconGlyph": "#FFFFFF",
+
+        "Menu.Fill": face, "Menu.Border": c["line"], "Menu.HotFace": c["pressed"], "Menu.HotText": ink,
+        "Menu.Separator": c["line"], "Menu.Glyph": ink,
+        "Toolbar.HotFace": face, "Toolbar.HotBorder": c["line"], "Toolbar.PressedFace": c["pressed"],
+        "Toolbar.PressedBorder": c["line"],
+
+        # Window chrome (metric Window.Gnome): the title on the surface, raised round buttons on the right.
+        "Window.Border.Active": c["lineStrong"], "Window.Border.Inactive": c["line"],
+        "Window.Caption.Back": base, "Window.Caption.BackInactive": base,
+        "Window.Caption.Text": ink, "Window.Caption.TextInactive": c["muted"],
+        "Window.Button.Glyph": c["muted"], "Window.Button.GlyphInactive": c["faint"], "Window.Button.GlyphDisabled": c["lineStrong"],
+        "Window.Button.HotFace": c["hot"], "Window.Button.PressedFace": c["pressed"],
+        "Window.CloseButton.HotFace": c["hot"], "Window.CloseButton.PressedFace": c["pressed"],
+        "Window.CloseButton.HotGlyph": c["accentText"],
+        "Window.Gnome.ButtonFace": face, "Window.Gnome.ButtonHot": c["hot"], "Window.Gnome.ButtonPressed": c["pressed"],
+        "Window.Gnome.ButtonFaceInactive": face,
+
+        # The modern controls: the same surface, and the accent as their primary color.
+        "Modern.FocusRing": c["accent"],
+        "ChipLabel.Primary": c["accentText"], "ChipLabel.PrimarySoft": c["accentSoft"], "ChipLabel.PrimaryFilled": c["filled"],
+        "ChipLabel.Success": c["greenText"], "ChipLabel.SuccessSoft": c["greenSoft"],
+        "ChipLabel.Warning": c["yellowText"], "ChipLabel.WarningSoft": c["yellowSoft"],
+        "ChipLabel.Danger": c["redText"], "ChipLabel.DangerSoft": c["redSoft"],
+        "ChipLabel.Neutral": c["muted"], "ChipLabel.NeutralSoft": face,
+        "SegmentedButton.Track": c["pressed"], "SegmentedButton.Border": c["line"], "SegmentedButton.Selected": face,
+        "SegmentedButton.Text": c["muted"], "SegmentedButton.Primary": c["filled"],
+        "MeterBar.Track": c["pressed"], "RadialGauge.Track": c["pressed"], "KpiPanel.Track": c["pressed"],
+        "KanbanBoard.ProgressTrack": c["pressed"], "DataGridViewVisualCell.Track": c["pressed"],
+        "KpiPanel.Background": face, "KpiPanel.Border": c["line"], "KanbanBoard.Card": face, "KanbanBoard.Border": c["line"],
+        "GanttView.Background": base, "GanttView.Border": c["line"], "GanttView.Bar.Primary": c["accent"],
+        "SchedulerView.Background": base, "SchedulerView.Border": c["line"], "ChartView.Background": base,
+        "OrgChart.Background": base, "OrgChart.Border": c["line"], "MapView.Background": base, "MapView.Border": c["line"],
+        "Stepper.Track": c["lineStrong"], "Stepper.Muted": c["muted"], "Stepper.Text": ink, "Stepper.Success": c["green"],
+        "ActionCard.Primary": c["accentText"], "DiffViewer.Primary": c["accentText"], "ChatBox.Accent": c["filled"],
+        "Markdown.Accent": c["accentText"],
+        **{f"{n}.Primary": c["filled"] for n in ["DropZone", "QueryBuilder", "Stepper", "Timeline"]},
+        **{f"{n}.Primary": c["accent"] for n in ["ChartView", "DataGridViewVisualCell", "HeatmapCalendar", "KanbanBoard",
+                                                "KpiPanel", "MapView", "MeterBar", "OrgChart", "RadialGauge", "SchedulerView", "Sparkline"]},
+        "MediaPlayerView.Accent": c["accent"],
+        **toolstrip_colors(),
+    })
+    return pal
+
+def raised(x=1, y=1.5, blur=3):
+    return [{"x": -x, "y": -x, "blur": blur - 0.5, "color": "@Shadow.Light"}, {"x": x, "y": y, "blur": blur, "color": "@Shadow.Dark"}]
+
+def inset(distance=1.5, blur=3):
+    return [{"inner": True, "x": -distance, "y": -distance, "blur": blur, "color": "@Shadow.InnerLight"},
+            {"inner": True, "x": distance, "y": distance, "blur": blur, "color": "@Shadow.InnerDark"}]
+
+# The room the shadows of a raised part take inside its bounds.
+RAISED_INSET = [2, 2, 3, 4]
+WELL = {"shadows": inset()}
+
+neumorphic_thumb = lambda fill: {"shape": "none", "glyph": None, "layers": [
+    {"shape": "ellipse", "size": [15, 15], "fixedSize": True, "fill": fill, "border": "@TrackBar.ThumbBorder", "shadows": raised(1, 1, 2)}]}
+
+neumorphic_parts = {
+    # Push buttons: raised pills; pressed (and checked) they sink into the surface.
+    "BUTTON/1": {"radius": 9, "inset": RAISED_INSET, "shadows": raised()},
+    "BUTTON/1/3": {"shadows": inset()},
+    "BUTTON/1/4": {"shadows": []},
+    "BUTTON/5": {"radius": 9, "inset": RAISED_INSET, "shadows": raised()},
+    # Check boxes and radio buttons: small wells with an orange mark.
+    "BUTTON/3": {"radius": 4, "glyphThickness": 2, "shadows": inset(1, 1.5)},
+    "BUTTON/2": {"shadows": inset(1, 1.5)},
+    keys("BUTTON", 2, [5, 6, 7]): {"glyphSize": 7},
+    "BUTTON/2/8": {"glyphSize": 7},
+    "TOGGLESWITCH/1": {"shadows": inset(1, 2)},
+    "TOGGLESWITCH/2": {"shadows": raised(0.5, 1, 1.5)},
+    # Group boxes: a raised outline.
+    "BUTTON/4": {"radius": 12, "inset": [2, 0, 3, 4], "shadows": raised()},
+
+    "EDIT/1, EDIT/3, EDIT/4, EDIT/5, EDIT/6": {"radius": 7, **WELL},
+    "COMBOBOX/4": {"radius": 7, **WELL},
+    "COMBOBOX/5": {"radius": 9, "inset": RAISED_INSET, "shadows": raised()},
+    "COMBOBOX/5/3": {"shadows": inset()},
+    "COMBOBOX/5/4": {"shadows": []},
+    "COMBOBOX/1, COMBOBOX/6, COMBOBOX/7": {"glyphThickness": 1.6, "glyphSize": 8},
+
+    # Scroll bars: a raised pill in a groove.
+    ", ".join(f"SCROLLBAR/1/{s}" for s in range(1, 21)): {"glyph": None, "fill": "@ScrollBar.Track", "border": None, "radius": 0, "inset": [0, 0, 0, 0]},
+    "SCROLLBAR/2": {"inset": [2, 3, 3, 4], "radius": 8, "shadows": raised(0.5, 1, 2)},
+    "SCROLLBAR/3": {"inset": [3, 2, 4, 3], "radius": 8, "shadows": raised(0.5, 1, 2)},
+    "SCROLLBAR/2/2, SCROLLBAR/2/3": {"inset": [2, 3, 3, 4]},
+    "SCROLLBAR/3/2, SCROLLBAR/3/3": {"inset": [3, 2, 4, 3]},
+
+    "PROGRESS": {"radius": 99, "border": "@Progress.Border", "shadows": inset(), "contentMargins": [3, 3, 3, 3]},
+    "PROGRESS/3, PROGRESS/4, PROGRESS/5, PROGRESS/6": {"radius": 99, "shadows": []},
+    "TRACKBAR/1, TRACKBAR/2": {"border": "@TrackBar.TrackBorder", "radius": 3, "inset": [-2, -2, -2, -2], "shadows": inset(1, 1.5)},
+    ", ".join(f"TRACKBAR/{t}" for t in trackbar_thumbs): neumorphic_thumb("@TrackBar.ThumbFill"),
+    ", ".join(f"TRACKBAR/{t}/2" for t in trackbar_thumbs): neumorphic_thumb("@TrackBar.ThumbHotFill"),
+    ", ".join(f"TRACKBAR/{t}/3" for t in trackbar_thumbs): neumorphic_thumb("@TrackBar.ThumbPressedFill"),
+    ", ".join(f"TRACKBAR/{t}/5" for t in trackbar_thumbs): neumorphic_thumb("@TrackBar.ThumbDisabledFill"),
+
+    # Tabs: the selected one is a raised pill above a raised pane.
+    "TAB": {"radius": 8, "borderSides": "left,top,right,bottom", "border": None},
+    "TAB/0/3": {"inset": [2, 2, 3, 4], "shadows": raised()},
+    "TAB/9": {"radius": 10, "inset": [1, 1, 2, 3], "border": "@GroupBox.Border", "shadows": raised(1, 1, 2)},
+
+    # Rows: the selected one is raised, as a key.
+    "LISTVIEW/1, TREEVIEW/1": {"radius": 6},
+    "LISTVIEW/1/3, TREEVIEW/1/3, LISTVIEW/1/6, TREEVIEW/1/6": {"inset": [1, 1, 2, 2], "shadows": raised(0.5, 1, 1.5)},
+
+    "TOOLTIP": {"radius": 7},
+    "TOOLTIP/3": {"radius": 12},
+    "MENU/14": {"radius": 6, "inset": [4, 0, 4, 0], "shadows": inset(1, 1.5)},
+    "MENU/14/1, MENU/14/3, MENU/14/4": {"shadows": []},
+    "TOOLBAR, MENUBAND/1": {"radius": 7},
+    "WINDOW/18": {"shadows": raised(1, 1, 2)},
+    "WINDOW/18/3": {"shadows": inset(1, 2)},
+    "WINDOW/18/4": {"shadows": []},
+}
+neumorphic_metrics = {"Window.Gnome": 1, "Window.CornerRadius": 14, "ToolTip.Radius": 7, "Balloon.Radius": 12,
+                      "Menu.CornerRadius": 10, "Dialog.CornerRadius": 18}
+
+nl = neumorphic_palette("light")
+check_keys(nl)
+doc("neumorphic-light", "react-light", False,
+    {"ColorScheme": "Light", "DisplayName": "Neumorphic (light)", "Description": "WinForms-NT built-in theme: neumorphism (soft UI), raised and inset parts of one matte surface, light."},
+    nl, neumorphic_parts, neumorphic_metrics,
+    header="""The built-in "neumorphic-light" theme: neumorphism (soft UI). Everything is one matte surface lit from the top
+left: raised parts (buttons, thumbs, the selected tab and row) can be pressed, inset parts (text fields, lists,
+check boxes, tracks) hold content or state. The depth is soft shadows ("shadows" of the part styles, palette names
+Shadow.*), the accent an orange (#FF6B2B). Text does not rely on the shadows: its contrast is at least 4.5:1. Same
+metrics as windows11-light, so layouts do not change.""", animations=gnome_animations)
+
+nd = neumorphic_palette("dark")
+check_keys(nd)
+doc("neumorphic-dark", "neumorphic-light", True,
+    {"ColorScheme": "Dark", "DisplayName": "Neumorphic (dark)", "Description": "WinForms-NT built-in theme: neumorphism (soft UI), raised and inset parts of one matte surface, dark."},
+    nd, header="""The built-in "neumorphic-dark" theme: neumorphic-light on a dark matte surface.""")

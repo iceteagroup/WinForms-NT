@@ -116,6 +116,8 @@ internal enum NTSides
 ///  contentMargins [l, t, r, b] (GetBackgroundContentRectangle, GetMargins(ContentMargins))
 ///  colors / integers / booleans / enums / margins / points / strings
 ///                 { "PropertyName": value }: answers of GetColor/GetInteger... (names of the VisualStyles enums)
+///  shadows        [ { "inner": bool, "x", "y", "blur", "color" }, ... ]: soft shadows outside (raised) or inside
+///                 (inset) the shape; outside ones need an inset to have room in the bounds
 ///  layers         [ style, ... ]: drawn after this one, with the same bounds
 ///  </code>
 /// </remarks>
@@ -151,6 +153,9 @@ internal sealed class NTPartStyle
     internal Padding? ContentMargins { get; init; }
     internal IReadOnlyDictionary<string, string>? Properties { get; init; }
     internal IReadOnlyList<NTPartStyle>? Layers { get; init; }
+
+    /// <summary>Soft shadows of the shape (<see cref="NTSoftShadow"/>); an empty list: explicitly none.</summary>
+    internal IReadOnlyList<NTShadow>? Shadows { get; init; }
 
     /// <summary>Returns a record with the members of <paramref name="other"/> replacing those of this record.</summary>
     internal NTPartStyle MergeWith(NTPartStyle other)
@@ -201,6 +206,7 @@ internal sealed class NTPartStyle
             ContentMargins = other.ContentMargins ?? (other.EdgeStyle is not null ? null : ContentMargins),
             Properties = properties,
             Layers = other.Layers ?? Layers,
+            Shadows = other.Shadows ?? Shadows,
         };
     }
 
@@ -212,6 +218,7 @@ internal sealed class NTPartStyle
     {
         Dictionary<string, string>? properties = null;
         List<NTPartStyle>? layers = null;
+        List<NTShadow>? shadows = null;
         NTShape? shape = null;
         Padding? inset = null, imageMargins = null, contentMargins = null;
         Size? size = null;
@@ -383,6 +390,17 @@ internal sealed class NTPartStyle
                     }
 
                     break;
+                case "shadows":
+                    shadows = [];
+                    if (v.ValueKind == JsonValueKind.Array)
+                    {
+                        foreach (JsonElement shadow in v.EnumerateArray())
+                        {
+                            shadows.Add(NTShadow.Parse(shadow));
+                        }
+                    }
+
+                    break;
                 case "colors":
                 case "integers":
                 case "booleans":
@@ -434,6 +452,7 @@ internal sealed class NTPartStyle
             ContentMargins = contentMargins,
             Properties = properties,
             Layers = layers,
+            Shadows = shadows,
         };
     }
 

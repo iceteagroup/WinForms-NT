@@ -8,7 +8,8 @@ public sealed partial class Application
     /// <summary>
     ///  The names of the built-in themes: "windows11-light" (the default), "windows11-dark", "classic" (Windows 2000),
     ///  "react-light", "react-dark" (modern React component libraries), "bootstrap-light", "bootstrap-dark", "macos-light", "macos-dark", "gnome-light", "gnome-dark",
-    ///  "android-light", "android-dark" (Material Design 3) and "ios-light", "ios-dark" (iOS/UIKit).
+    ///  "android-light", "android-dark" (Material Design 3), "ios-light", "ios-dark" (iOS/UIKit) and
+    ///  "neumorphic-light", "neumorphic-dark" (soft UI: raised and inset parts of one surface).
     /// </summary>
     public static IReadOnlyList<string> BuiltInThemes => NTTheme.BuiltInThemeNames;
 
@@ -29,7 +30,7 @@ public sealed partial class Application
     /// <summary>
     ///  Draws the user interface with a theme: the name of a built-in theme (<see cref="BuiltInThemes"/>; also
     ///  "light" and "dark"), the name of a family of built-in themes ("windows11", "react", "bootstrap", "macos",
-    ///  "gnome", "android", "ios": its light or dark theme, following the color mode) or the path of a theme file
+    ///  "gnome", "android", "ios", "neumorphic": its light or dark theme, following the color mode) or the path of a theme file
     ///  (JSON, see docs/THEMES.md). <see langword="null"/>, an empty string or "system" goes back to the default: the
     ///  light or the dark theme of the platform (windows11; android on Android, ios on iOS, macos on macOS), according to the color mode.
     ///  All windows are laid out and repainted.

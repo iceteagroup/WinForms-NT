@@ -16,6 +16,7 @@ public class ThemeRenderingTests : HeadlessTest
     [
         "windows11-light", "windows11-dark", "classic", "react-light", "react-dark", "bootstrap-light", "bootstrap-dark",
         "macos-light", "macos-dark", "gnome-light", "gnome-dark", "android-light", "android-dark", "ios-light", "ios-dark",
+        "neumorphic-light", "neumorphic-dark",
     ];
 
     private static readonly Rectangle s_button = new(0, 0, 60, 24);

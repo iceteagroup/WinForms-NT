@@ -109,6 +109,12 @@ internal static class NTThemePainter
         int radius = style.Radius ?? 0;
         NTSides sides = style.BorderSides ?? NTSides.All;
 
+        if (style.Shadows is { Count: > 0 } shadows && shape is NTShape.Rectangle or NTShape.Ellipse)
+        {
+            DrawShadowedShape(g, theme, style, r, shadows);
+            return;
+        }
+
         if (shape == NTShape.Rectangle && radius <= 0)
         {
             // Crisp, pixel-aligned rectangles (what uxtheme bitmaps look like).
@@ -214,6 +220,19 @@ internal static class NTThemePainter
         {
             g.SmoothingMode = smoothing;
             g.PixelOffsetMode = pixelOffset;
+        }
+    }
+
+    /// <summary>A shape with soft shadows: the outer ones, the fill, the inner ones over it, then the border.</summary>
+    private static void DrawShadowedShape(Graphics g, NTThemeDefinition theme, NTPartStyle style, Rectangle r, IReadOnlyList<NTShadow> shadows)
+    {
+        float radius = style.Shape == NTShape.Ellipse ? Math.Min(r.Width, r.Height) / 2f : style.Radius ?? 0;
+        NTSoftShadow.Draw(g, theme, shadows, r, radius, inner: false);
+        DrawShape(g, theme, style.MergeWith(new NTPartStyle { Shadows = [], Border = string.Empty }), r);
+        NTSoftShadow.Draw(g, theme, shadows, r, radius, inner: true);
+        if (!string.IsNullOrEmpty(style.Border))
+        {
+            DrawShape(g, theme, style.MergeWith(new NTPartStyle { Shadows = [], Fill = string.Empty }), r);
         }
     }
 

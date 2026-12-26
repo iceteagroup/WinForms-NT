@@ -889,6 +889,16 @@ internal static class NTFormChrome
                 bounds.Y + (bounds.Height - GnomeButtonDiameter) / 2f,
                 GnomeButtonDiameter,
                 GnomeButtonDiameter);
+
+            // Themes with soft shadows raise the buttons (the shadows of the WINDOW close button part, by state).
+            int state = !enabled ? 4 : pressed == part && hot == part ? 3 : hot == part ? 2 : 1;
+            IReadOnlyList<NTShadow>? shadows = NTVisualStyles.GetStyle("WINDOW", 18, state).Shadows;
+            Rectangle shape = Rectangle.Round(circle);
+            if (shadows is { Count: > 0 })
+            {
+                NTSoftShadow.Draw(g, NTTheme.Current, shadows, shape, GnomeButtonDiameter / 2f, inner: false);
+            }
+
             g.SmoothingMode = SmoothingMode.AntiAlias;
             using (SolidBrush brush = new(NTTheme.Get(face)))
             {
@@ -896,6 +906,11 @@ internal static class NTFormChrome
             }
 
             g.SmoothingMode = smoothing;
+            if (shadows is { Count: > 0 })
+            {
+                NTSoftShadow.Draw(g, NTTheme.Current, shadows, shape, GnomeButtonDiameter / 2f, inner: true);
+            }
+
             Color glyph = GlyphColor(enabled, active);
             const int size = 8;
             Rectangle box = new((int)(circle.X + (GnomeButtonDiameter - size) / 2f), (int)(circle.Y + (GnomeButtonDiameter - size) / 2f), size, size);

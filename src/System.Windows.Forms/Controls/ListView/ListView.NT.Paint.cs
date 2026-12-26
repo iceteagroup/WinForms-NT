@@ -21,6 +21,8 @@ public partial class ListView
     private static Color NTPalette(string name, KnownColor fallback)
         => NTTheme.Current.HasColor(name) ? NTTheme.Get(name) : NTTheme.Get(fallback);
 
+    internal override bool NTIsWell => _borderStyle == BorderStyle.Fixed3D && Application.RenderWithVisualStyles;
+
     internal override void NTPaintNonClient(Graphics g)
     {
         NTEnsureLayout();

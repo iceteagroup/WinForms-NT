@@ -29,6 +29,11 @@ public abstract partial class UpDownBase
     private void NTPaintThemedBorder(Graphics g, Rectangle bounds)
         => NTBorders.PaintThemedEditBorder(g, bounds, Enabled, Focused, NTIsHot, BackColor, Parent?.BackColor ?? SystemColors.Control);
 
+    internal override bool NTIsWell => _borderStyle != BorderStyle.None && !UseSideBySideButtons && Application.RenderWithVisualStyles;
+
+    internal override void NTPaintWell(Graphics g)
+        => NTBorders.PaintWell(g, new Rectangle(Point.Empty, Size), Enabled, Focused, NTIsHot, Parent?.BackColor ?? SystemColors.Control);
+
     protected override void OnMouseEnter(EventArgs e)
     {
         Invalidate();

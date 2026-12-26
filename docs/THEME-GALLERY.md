@@ -21,7 +21,7 @@ the window and its menu (the headless platform has no compositor, so the sample 
 WINFORMS_NT_PLATFORM=headless dotnet run --project samples/ThemeGallery -c Release -- --shots docs/images/theme-gallery
 ```
 
-Contents: [Windows 11](#windows-11), [Classic](#classic), [Bootstrap](#bootstrap), [React](#react), [macOS](#macos), [GNOME](#gnome), [Android](#android), [iOS](#ios).
+Contents: [Windows 11](#windows-11), [Classic](#classic), [Bootstrap](#bootstrap), [React](#react), [macOS](#macos), [GNOME](#gnome), [Android](#android), [iOS](#ios), [Neumorphic](#neumorphic).
 
 ## Windows 11
 
@@ -112,3 +112,15 @@ iOS 26 / UIKit: systemBlue, tinted buttons with a filled default button, rounded
 ### ios-dark
 
 ![ios-dark](images/theme-gallery/ios-dark.png)
+
+## Neumorphic
+
+Neumorphism (soft UI): one matte surface lit from the top left. Raised parts can be pressed, inset parts hold content or state; an orange accent. Text does not rely on the shadows: its contrast is at least 4.5:1.
+
+### neumorphic-light
+
+![neumorphic-light](images/theme-gallery/neumorphic-light.png)
+
+### neumorphic-dark
+
+![neumorphic-dark](images/theme-gallery/neumorphic-dark.png)

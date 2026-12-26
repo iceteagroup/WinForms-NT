@@ -35,7 +35,7 @@ public class ThemeTests : HeadlessTest
     [Fact]
     public void BuiltInThemes_AreListedAndSelectable()
     {
-        Assert.Equal(["windows11-light", "windows11-dark", "classic", "react-light", "react-dark", "bootstrap-light", "bootstrap-dark", "macos-light", "macos-dark", "gnome-light", "gnome-dark", "android-light", "android-dark", "ios-light", "ios-dark"], Application.BuiltInThemes);
+        Assert.Equal(["windows11-light", "windows11-dark", "classic", "react-light", "react-dark", "bootstrap-light", "bootstrap-dark", "macos-light", "macos-dark", "gnome-light", "gnome-dark", "android-light", "android-dark", "ios-light", "ios-dark", "neumorphic-light", "neumorphic-dark"], Application.BuiltInThemes);
         Assert.Equal("windows11-light", Application.ThemeName);
 
         int changes = 0;
@@ -180,6 +180,7 @@ public class ThemeTests : HeadlessTest
         SaveRow(shots.Skip(9).Take(2).ToList(), "Theme_gnome");
         SaveRow(shots.Skip(11).Take(2).ToList(), "Theme_android");
         SaveRow(shots.Skip(13).Take(2).ToList(), "Theme_ios");
+        SaveRow(shots.Skip(15).Take(2).ToList(), "Theme_neumorphic");
         shots.ForEach(s => s.Dispose());
     }
 
@@ -206,6 +207,7 @@ public class ThemeTests : HeadlessTest
     [InlineData("gnome-dark")]
     [InlineData("android-light")]
     [InlineData("ios-dark")]
+    [InlineData("neumorphic-light")]
     public void TinyControls_PaintInRoundedThemes(string theme)
     {
         Application.SetTheme(theme);

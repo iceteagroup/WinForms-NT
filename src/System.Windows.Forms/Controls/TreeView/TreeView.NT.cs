@@ -1446,6 +1446,8 @@ public partial class TreeView
     /// <summary>Whether the control draws the Windows 10/11 themed visuals (theme glyphs and item backgrounds).</summary>
     private static bool NTThemed => Application.RenderWithVisualStyles && !NTFormChrome.IsClassic;
 
+    internal override bool NTIsWell => BorderStyle == BorderStyle.Fixed3D && Application.RenderWithVisualStyles;
+
     internal override void NTPaintNonClient(Graphics g)
     {
         NTEnsureLayout();

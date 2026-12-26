@@ -470,6 +470,8 @@ public partial class ListBox
         }
     }
 
+    internal override bool NTIsWell => _borderStyle == BorderStyle.Fixed3D && Application.RenderWithVisualStyles;
+
     internal override void NTPaintNonClient(Graphics g)
     {
         Rectangle bounds = new(Point.Empty, Size);

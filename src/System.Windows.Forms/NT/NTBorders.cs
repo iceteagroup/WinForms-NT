@@ -112,6 +112,57 @@ internal static class NTBorders
     }
 
     /// <summary>
+    ///  Whether the theme draws edit controls (text boxes, lists, trees) as wells: the EDIT part has soft shadows, painted
+    ///  over the content of the control (<see cref="PaintWell"/>).
+    /// </summary>
+    internal static bool HasWells => NTVisualStyles.GetStyle("EDIT", 1, 1).Shadows is { Count: > 0 };
+
+    /// <summary>
+    ///  Paints the edge of a well over a painted control: the corners outside the rounded outline in the color around the
+    ///  control (the radius of the EDIT part, which the client area does not limit here), the inner shadows, and the
+    ///  border of the state.
+    /// </summary>
+    internal static void PaintWell(Graphics g, Rectangle r, bool enabled, bool focused, bool hot, Color outside)
+    {
+        NTPartStyle style = NTVisualStyles.GetStyle("EDIT", 1, !enabled ? 4 : focused ? 5 : hot ? 2 : 1);
+        if (style.Shadows is not { Count: > 0 } shadows || r.Width <= 0 || r.Height <= 0)
+        {
+            return;
+        }
+
+        NTThemeDefinition theme = NTTheme.Current;
+        float radius = Math.Min(style.Radius ?? 0, Math.Min(r.Width, r.Height) / 2f);
+        SmoothingMode smoothing = g.SmoothingMode;
+        PixelOffsetMode pixelOffset = g.PixelOffsetMode;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        g.PixelOffsetMode = PixelOffsetMode.Half;
+        try
+        {
+            if (radius > 0)
+            {
+                using GraphicsPath corners = NTThemePainter.CreateRoundedRectangle(r, radius);
+                corners.FillMode = FillMode.Alternate;
+                corners.AddRectangle(Rectangle.Inflate(r, 1, 1));
+                g.FillPath(NTThemeBrushes.Brush(outside), corners);
+            }
+
+            NTSoftShadow.Draw(g, theme, shadows, r, radius, inner: true);
+            if (theme.ParseColor(style.Border) is { A: > 0 } border)
+            {
+                float width = style.BorderWidth ?? 1;
+                using GraphicsPath outline = NTThemePainter.CreateRoundedRectangle(
+                    new RectangleF(r.X + width / 2, r.Y + width / 2, r.Width - width, r.Height - width), radius - width / 2);
+                g.DrawPath(NTThemeBrushes.Pen(border, width), outline);
+            }
+        }
+        finally
+        {
+            g.SmoothingMode = smoothing;
+            g.PixelOffsetMode = pixelOffset;
+        }
+    }
+
+    /// <summary>
     ///  Fills the non-client band between a 1 pixel border drawn by <see cref="NTPixelGrid.DrawFrame"/> around
     ///  <paramref name="bounds"/> and the client area <paramref name="inset"/> logical pixels inside (the line of the
     ///  background of themed edit and list borders), on whole device pixels: the band meets the border and the client

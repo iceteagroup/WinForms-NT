@@ -104,6 +104,18 @@ internal static partial class NTPainter
         }
     }
 
+    /// <summary>
+    ///  Themes with inset fields: the shadows of the field over its content (not into a scroll layer, which moves).
+    /// </summary>
+    private static void PaintWell(Control control, Graphics g, Point origin, Rectangle visible, Region? region)
+    {
+        if (control.NTIsWell && NTBorders.HasWells && !NTScrollLayer.IsPaintingLayerOf(control))
+        {
+            SetState(g, visible, region, origin);
+            control.NTPaintWell(g);
+        }
+    }
+
     private static void PaintTree(Control control, Graphics g, Point origin, Rectangle clip)
     {
         if (!control.Visible && !control.NTPaintingHidden)
@@ -135,6 +147,7 @@ internal static partial class NTPainter
             PaintMirrored(control, g, origin, visible, clientVisible, region, client, afterChildren: false);
             if (IsVoid(clientVisible))
             {
+                PaintWell(control, g, origin, visible, region);
                 return;
             }
 
@@ -150,6 +163,7 @@ internal static partial class NTPainter
 
             if (IsVoid(clientVisible))
             {
+                PaintWell(control, g, origin, visible, region);
                 return;
             }
 
@@ -159,6 +173,8 @@ internal static partial class NTPainter
                 PaintClientAndChildren(control, g, origin, client, clientDevice, clientVisible, region);
             }
         }
+
+        PaintWell(control, g, origin, visible, region);
 
         bool overlay = control.NTOverlayScrollBars is { Count: > 0 } && Application.NTUsesOverlayScrollBars
             && !NTScrollLayer.IsPaintingLayerOf(control);

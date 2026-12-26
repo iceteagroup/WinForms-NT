@@ -1065,7 +1065,8 @@ public partial class Control
     private bool NTCanScrollPixels(out Rectangle area)
     {
         area = Rectangle.Empty;
-        if (!IsHandleCreated || !NTIsVisibleOnScreen || BackgroundImage is not null || BackColor.A < 255 || NTPaintsAfterChildren)
+        if (!IsHandleCreated || !NTIsVisibleOnScreen || BackgroundImage is not null || BackColor.A < 255 || NTPaintsAfterChildren
+            || (NTIsWell && NTBorders.HasWells))
         {
             return false;
         }
@@ -1439,6 +1440,16 @@ public partial class Control
 
         OnPaint(e);
     }
+
+    /// <summary>
+    ///  Whether the control has the themed border of edit controls, which themes with inset fields draw as a well
+    ///  (<see cref="NTBorders.PaintWell"/>).
+    /// </summary>
+    internal virtual bool NTIsWell => false;
+
+    /// <summary>Paints the edge of the well over the painted control, in window coordinates.</summary>
+    internal virtual void NTPaintWell(Graphics g)
+        => NTBorders.PaintWell(g, new Rectangle(Point.Empty, Size), Enabled, focused: false, hot: false, ParentInternal?.BackColor ?? SystemColors.Control);
 
     /// <summary>Whether <see cref="NTPaintAfterChildren"/> must be called after the children are painted.</summary>
     internal virtual bool NTPaintsAfterChildren => false;

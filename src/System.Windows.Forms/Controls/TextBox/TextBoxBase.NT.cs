@@ -350,6 +350,11 @@ public abstract partial class TextBoxBase
         }
     }
 
+    internal override bool NTIsWell => BorderStyle == BorderStyle.Fixed3D && !NTModernChrome && Application.RenderWithVisualStyles;
+
+    internal override void NTPaintWell(Graphics g)
+        => NTBorders.PaintWell(g, new Rectangle(Point.Empty, Size), Enabled, Focused, _ntHovered, Parent?.BackColor ?? SystemColors.Control);
+
     internal override void NTPaintNonClient(Graphics g)
     {
         Rectangle bounds = new(Point.Empty, Size);

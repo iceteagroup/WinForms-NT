@@ -209,7 +209,129 @@ ios_animations = {"Form.Show": "slide-in-up 350ms cubic-bezier(0.32, 0.72, 0, 1)
                   "Dropdown.Open": "fade-in 200ms ease-out", "ToolTip.Show": "fade-in 200ms ease-out",
                   "Form.Close": "slide-out-down 300ms cubic-bezier(0.32, 0.72, 0, 1)", "Menu.Close": "zoom-out 200ms ease-in", "Dropdown.Close": "fade-out 150ms ease-in", "ToolTip.Hide": "fade-out 150ms ease-in"}
 
+# ------------------------------------------------------------------ toggle switches (ToggleSwitch)
+# The Switch.* colors of every theme; doc() puts them after the check box colors.
+switch_palettes = {
+    "react-light": {
+        "Switch.Fill": "#E4E4E7", "Switch.Border": "#E4E4E7", "Switch.Thumb": "#FFFFFF", "Switch.HotFill": "#E4E4E7",
+        "Switch.HotThumb": "#FFFFFF", "Switch.PressedFill": "#D4D4D8", "Switch.DisabledFill": "#F2F2F3",
+        "Switch.DisabledBorder": "#F2F2F3", "Switch.DisabledThumb": "#FFFFFF", "Switch.OnFill": "#18181B",
+        "Switch.OnHotFill": "#27272A", "Switch.OnPressedFill": "#3F3F46", "Switch.OnThumb": "#FFFFFF",
+        "Switch.OnDisabledFill": "#8C8C8D", "Switch.OnDisabledThumb": "#FFFFFF"},
+    "react-dark": {
+        "Switch.Fill": "#27272A", "Switch.Border": "#27272A", "Switch.Thumb": "#FAFAFA", "Switch.HotFill": "#3F3F46",
+        "Switch.HotThumb": "#FAFAFA", "Switch.PressedFill": "#3F3F46", "Switch.DisabledFill": "#18181A",
+        "Switch.DisabledBorder": "#18181A", "Switch.DisabledThumb": "#828283", "Switch.OnFill": "#FAFAFA",
+        "Switch.OnHotFill": "#E4E4E7", "Switch.OnPressedFill": "#D4D4D8", "Switch.OnThumb": "#18181B",
+        "Switch.OnDisabledFill": "#828283", "Switch.OnDisabledThumb": "#111113"},
+    "bootstrap-light": {
+        "Switch.Fill": "#FFFFFF", "Switch.Border": "#BFBFBF", "Switch.Thumb": "#BFBFBF", "Switch.HotFill": "#FFFFFF",
+        "Switch.HotBorder": "#86B7FE", "Switch.HotThumb": "#86B7FE", "Switch.PressedFill": "#E6E6E6",
+        "Switch.DisabledFill": "#FFFFFF", "Switch.DisabledBorder": "#DFDFDF", "Switch.DisabledThumb": "#DFDFDF",
+        "Switch.OnFill": "#0D6EFD", "Switch.OnHotFill": "#0D6EFD", "Switch.OnPressedFill": "#0B5ED7",
+        "Switch.OnThumb": "#FFFFFF", "Switch.OnDisabledFill": "#86B7FE", "Switch.OnDisabledThumb": "#FFFFFF"},
+    "bootstrap-dark": {
+        "Switch.Fill": "#212529", "Switch.Border": "#424649", "Switch.Thumb": "#585B5E", "Switch.HotFill": "#212529",
+        "Switch.HotBorder": "#86B7FE", "Switch.HotThumb": "#86B7FE", "Switch.PressedFill": "#2B3035",
+        "Switch.DisabledFill": "#212529", "Switch.DisabledBorder": "#323639", "Switch.DisabledThumb": "#3C4043",
+        "Switch.OnFill": "#0D6EFD", "Switch.OnHotFill": "#0D6EFD", "Switch.OnPressedFill": "#0B5ED7",
+        "Switch.OnThumb": "#FFFFFF", "Switch.OnDisabledFill": "#174A93", "Switch.OnDisabledThumb": "#ADB5BD"},
+    "macos-light": {
+        "Switch.Fill": "#E1E1E3", "Switch.Border": "#D3D3D5", "Switch.Thumb": "#FFFFFF",
+        "Switch.ThumbBorder": "#00000026", "Switch.HotFill": "#E1E1E3", "Switch.HotThumb": "#FFFFFF",
+        "Switch.PressedFill": "#D6D6D8", "Switch.DisabledFill": "#F0F0F2", "Switch.DisabledBorder": "#E6E6E8",
+        "Switch.DisabledThumb": "#FFFFFF", "Switch.OnFill": "#007AFF", "Switch.OnHotFill": "#007AFF",
+        "Switch.OnPressedFill": "#0A63E0", "Switch.OnThumb": "#FFFFFF", "Switch.OnDisabledFill": "#B3D7FF",
+        "Switch.OnDisabledThumb": "#FFFFFF"},
+    "macos-dark": {
+        "Switch.Fill": "#4A4A4C", "Switch.Border": "#58585A", "Switch.Thumb": "#E4E4E4",
+        "Switch.ThumbBorder": "#00000040", "Switch.HotFill": "#4A4A4C", "Switch.HotThumb": "#E4E4E4",
+        "Switch.PressedFill": "#58585A", "Switch.DisabledFill": "#323234", "Switch.DisabledBorder": "#3A3A3C",
+        "Switch.DisabledThumb": "#5C5C5E", "Switch.OnFill": "#0A84FF", "Switch.OnHotFill": "#0A84FF",
+        "Switch.OnPressedFill": "#409CFF", "Switch.OnThumb": "#FFFFFF", "Switch.OnDisabledFill": "#0A3D73",
+        "Switch.OnDisabledThumb": "#8A8A8A"},
+    "gnome-light": {
+        "Switch.Fill": "#DCDCDD", "Switch.Border": "#DCDCDD", "Switch.Thumb": "#FFFFFF",
+        "Switch.ThumbBorder": "#0000001F", "Switch.HotFill": "#D1D1D2", "Switch.HotThumb": "#FFFFFF",
+        "Switch.PressedFill": "#BCBCBE", "Switch.DisabledFill": "#EBEBEC", "Switch.DisabledBorder": "#EBEBEC",
+        "Switch.DisabledThumb": "#FFFFFF", "Switch.OnFill": "#3584E4", "Switch.OnHotFill": "#4A90E7",
+        "Switch.OnPressedFill": "#2A6CC0", "Switch.OnThumb": "#FFFFFF", "Switch.OnDisabledFill": "#9AC2F2",
+        "Switch.OnDisabledThumb": "#FFFFFF"},
+    "gnome-dark": {
+        "Switch.Fill": "#454545", "Switch.Border": "#454545", "Switch.Thumb": "#FFFFFF",
+        "Switch.ThumbBorder": "#00000040", "Switch.HotFill": "#505050", "Switch.HotThumb": "#FFFFFF",
+        "Switch.PressedFill": "#606060", "Switch.DisabledFill": "#343434", "Switch.DisabledBorder": "#343434",
+        "Switch.DisabledThumb": "#919191", "Switch.OnFill": "#3584E4", "Switch.OnHotFill": "#4A90E7",
+        "Switch.OnPressedFill": "#2A6CC0", "Switch.OnThumb": "#FFFFFF", "Switch.OnDisabledFill": "#2A4466",
+        "Switch.OnDisabledThumb": "#919191"},
+    "android-light": {
+        "Switch.Fill": "#E6E0E9", "Switch.Border": "#79747E", "Switch.Thumb": "#79747E", "Switch.HotFill": "#E6E0E9",
+        "Switch.HotThumb": "#49454F", "Switch.PressedFill": "#E6E0E9", "Switch.DisabledFill": "#F8F1F9",
+        "Switch.DisabledBorder": "#E3DDE4", "Switch.DisabledThumb": "#A8A3AA", "Switch.OnFill": "#6750A4",
+        "Switch.OnHotFill": "#6750A4", "Switch.OnPressedFill": "#6750A4", "Switch.OnThumb": "#FFFFFF",
+        "Switch.OnHotThumb": "#EADDFF", "Switch.OnDisabledFill": "#E3DDE4", "Switch.OnDisabledThumb": "#FEF7FF"},
+    "android-dark": {
+        "Switch.Fill": "#36343B", "Switch.Border": "#938F99", "Switch.Thumb": "#938F99", "Switch.HotFill": "#36343B",
+        "Switch.HotThumb": "#CAC4D0", "Switch.PressedFill": "#36343B", "Switch.DisabledFill": "#211F24",
+        "Switch.DisabledBorder": "#3A383D", "Switch.DisabledThumb": "#5B585E", "Switch.OnFill": "#D0BCFF",
+        "Switch.OnHotFill": "#D0BCFF", "Switch.OnPressedFill": "#D0BCFF", "Switch.OnThumb": "#381E72",
+        "Switch.OnHotThumb": "#4F378B", "Switch.OnDisabledFill": "#3A383D", "Switch.OnDisabledThumb": "#141218"},
+    "ios-light": {
+        "Switch.Fill": "#E9E9EA", "Switch.Border": "#E9E9EA", "Switch.Thumb": "#FFFFFF",
+        "Switch.ThumbBorder": "#0000001A", "Switch.HotFill": "#E9E9EA", "Switch.HotThumb": "#FFFFFF",
+        "Switch.PressedFill": "#DCDCDE", "Switch.DisabledFill": "#E4E4E7", "Switch.DisabledBorder": "#E4E4E7",
+        "Switch.DisabledThumb": "#FFFFFF", "Switch.OnFill": "#34C759", "Switch.OnHotFill": "#34C759",
+        "Switch.OnPressedFill": "#2DB04E", "Switch.OnThumb": "#FFFFFF", "Switch.OnDisabledFill": "#9AE3AC",
+        "Switch.OnDisabledThumb": "#FFFFFF"},
+    "ios-dark": {
+        "Switch.Fill": "#39393D", "Switch.Border": "#39393D", "Switch.Thumb": "#FFFFFF",
+        "Switch.ThumbBorder": "#00000033", "Switch.HotFill": "#39393D", "Switch.HotThumb": "#FFFFFF",
+        "Switch.PressedFill": "#48484C", "Switch.DisabledFill": "#1D1D1F", "Switch.DisabledBorder": "#1D1D1F",
+        "Switch.DisabledThumb": "#808080", "Switch.OnFill": "#30D158", "Switch.OnHotFill": "#30D158",
+        "Switch.OnPressedFill": "#2AB94D", "Switch.OnThumb": "#FFFFFF", "Switch.OnDisabledFill": "#19682C",
+        "Switch.OnDisabledThumb": "#808080"},
+}
+
+def switch_parts(track, margin, thumb, thumb_on=None, thumb_pressed=None, thumb_on_pressed=None, border_width=None, thumb_border=False):
+    """The shape of the switch: the track's size, the thumb's inset in it and the thumb's size (off, on, pressed)."""
+    thumb_on = thumb_on or thumb
+    square = lambda size: {"size": [size, size]}
+    rail = {"size": list(track), "contentMargins": [margin] * 4}
+    if border_width:
+        rail["borderWidth"] = border_width
+    return {
+        **({"TOGGLESWITCH/2": {"border": "@Switch.ThumbBorder"}} if thumb_border else {}),
+        "TOGGLESWITCH/1": rail,
+        "TOGGLESWITCH/2, TOGGLESWITCH/2/1, TOGGLESWITCH/2/4": square(thumb),
+        "TOGGLESWITCH/2/2": square(thumb),
+        "TOGGLESWITCH/2/3": square(thumb_pressed or thumb),
+        "TOGGLESWITCH/2/5, TOGGLESWITCH/2/8": square(thumb_on),
+        "TOGGLESWITCH/2/6": square(thumb_on),
+        "TOGGLESWITCH/2/7": square(thumb_on_pressed or thumb_on),
+    }
+
+# The dark themes derive from the light ones and only replace the colors.
+switch_shapes = {
+    "react-light": switch_parts((28, 16), 2, 12),
+    "bootstrap-light": switch_parts((28, 14), 2, 10),
+    "macos-light": switch_parts((32, 18), 1, 16, thumb_border=True),
+    "gnome-light": switch_parts((36, 20), 3, 14, thumb_border=True),
+    "android-light": switch_parts((36, 22), 3, 10, thumb_on=16, thumb_pressed=16, thumb_on_pressed=18, border_width=2),
+    "ios-light": switch_parts((40, 24), 2, 20, thumb_border=True),
+}
+switch_metrics = {name: {"ToggleSwitch.TextGap": 6, "ToggleSwitch.Duration": duration}
+                  for name, duration in [("macos-light", 200), ("gnome-light", 200), ("android-light", 200), ("ios-light", 250)]}
+
 def doc(name, base, dark, info, palette, parts=None, metrics=None, header="", animations=None):
+    if name in switch_palettes:
+        palette = dict(palette)
+        after = list(palette).index("Check.DisabledGlyph") + 1
+        entries = list(palette.items())
+        palette = dict(entries[:after] + list(switch_palettes[name].items()) + entries[after:])
+    if name in switch_shapes:
+        parts = {**switch_shapes[name], **(parts or {})}
+    if name in switch_metrics:
+        metrics = {**switch_metrics[name], **(metrics or {})}
     d = {"name": name, "base": base, "dark": dark, "info": info, "palette": palette}
     if animations:
         d["animations"] = animations
@@ -217,7 +339,12 @@ def doc(name, base, dark, info, palette, parts=None, metrics=None, header="", an
         d["metrics"] = metrics
     if parts:
         d["parts"] = parts
-    text = "// Copyright (c) Ice Tea Group LLC. Licensed under the MIT license.\n//\n" + "".join(f"// {l}\n" for l in header.strip().splitlines()) + json.dumps(d, indent=2, ensure_ascii=False) + "\n"
+    body = json.dumps(d, indent=2, ensure_ascii=False)
+    for part, style in switch_shapes.get(name, {}).items():
+        # One line each.
+        entry = json.dumps({part: style}, indent=2)[4:-2].replace("\n", "\n  ")
+        body = body.replace(entry, json.dumps({part: style})[1:-1])
+    text = "// Copyright (c) Ice Tea Group LLC. Licensed under the MIT license.\n//\n" + "".join(f"// {l}\n" for l in header.strip().splitlines()) + body + "\n"
     with open(os.path.join(out, name + ".json"), "w") as f:
         f.write(text)
 
@@ -228,7 +355,7 @@ doc("react-light", "windows11-light", False,
         # scroll bars (docs/THEMES.md, Window chrome metrics).
         "Window.CaptionHeight": 30, "Window.ToolCaptionHeight": 30, "Window.ToolCaptionButtonWidth": 30,
         "Window.CaptionButtonGlyphRadius": 0, "Window.CaptionTitleGap": 6, "Window.CornerRadius": 0,
-        "ScrollBar.Fluent": 0, "Menu.Fluent": 0, "Menu.CornerRadius": 0, "Text.ClearType": 0,
+        "ScrollBar.Fluent": 0, "Menu.Fluent": 0, "Menu.CornerRadius": 0, "Text.ClearType": 0, "Text.EnhancedContrast": 0,
         "ToolTip.Radius": 6, "Balloon.Radius": 8},
     header="""The built-in "react-light" theme: the look of modern React component libraries (shadcn/ui style: a zinc
 palette, 1 px borders, rounded corners, a monochrome primary color). Same metrics as windows11-light, so

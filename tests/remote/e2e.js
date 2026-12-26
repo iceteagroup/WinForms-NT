@@ -147,7 +147,7 @@ async function differingPixels(page, png) {
   await page.screenshot({ path: `${results}/typed.png` });
 
   // 4. A blocking modal dialog: MessageBox.Show waits on the server, the page shows it and answers it.
-  await page.mouse.click(184, 61);
+  await page.mouse.click(284, 61);
   await page.waitForTimeout(800);
   await page.mouse.click(686, 171);
   check(await waitFor(() => page.evaluate(() => [...document.querySelectorAll('[data-wfnt-window]')].some((e) => e.dataset.kind === 'owned' && e.style.display !== 'none'))), 'MessageBox.Show opens a dialog in the page');

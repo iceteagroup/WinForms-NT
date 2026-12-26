@@ -41,6 +41,25 @@ internal static class NTVisualStyles
         }
     }
 
+    /// <summary>
+    ///  Whether the theme gives an optional part a look of its own (a <c>fill</c>): the rows of list boxes and data grids,
+    ///  the month calendar and the tool strip, which are plain rectangles in the system colors otherwise.
+    /// </summary>
+    internal static bool IsStyled(string className, int part, int state = 0)
+        => Application.RenderWithVisualStyles && Theme.IsPartDefined(className, part) && GetStyle(className, part, state).Fill is not null;
+
+    /// <summary>
+    ///  Draws one cell of a part that spans several cells of a row: the shape has no end at the sides where the next cell
+    ///  belongs to it.
+    /// </summary>
+    internal static void DrawCellOfRow(Graphics g, string className, int part, int state, Rectangle cell, bool joinsLeft, bool joinsRight)
+    {
+        const int Beyond = 32;   // (more than the radius and the reach of the shadows)
+        int left = joinsLeft ? Beyond : 0;
+        int right = joinsRight ? Beyond : 0;
+        DrawBackground(g, className, part, state, new Rectangle(cell.X - left, cell.Y, cell.Width + left + right, cell.Height), cell);
+    }
+
     private static Padding ContentMargins(NTPartStyle style)
     {
         if (style.ContentMargins is { } margins)

@@ -3673,6 +3673,9 @@ public abstract partial class DataGridViewCell : DataGridViewElement, ICloneable
             formattedValue = value;
         }
 
+        // NT: the theme may have a part for the selected cells of a row.
+        dataGridView.NTPaintSelectedCell(this, graphics, cellBounds, rowIndex, cellState, ref cellStyle, ref paintParts);
+
         DataGridViewCellPaintingEventArgs dgvcpe = dataGridView.CellPaintingEventArgs;
         dgvcpe.SetProperties(
             graphics,

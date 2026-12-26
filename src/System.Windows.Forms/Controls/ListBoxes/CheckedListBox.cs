@@ -603,8 +603,12 @@ public partial class CheckedListBox : ListBox
             // Due to some sort of unpredictable painting optimization in the Windows ListBox control,
             // we need to always paint the background rectangle for the current line.
 
-            using (var brush = backColor.GetCachedSolidBrushScope())
+            // NT: the theme may have a part for the selected item.
+            bool selectedPart = Enabled && SelectionMode != SelectionMode.None && (e.State & DrawItemState.Selected) != 0
+                && NTPaintSelectedRow(e.GraphicsInternal, textBounds, ref foreColor);
+            if (!selectedPart)
             {
+                using var brush = backColor.GetCachedSolidBrushScope();
                 e.GraphicsInternal.FillRectangle(brush, textBounds);
             }
 

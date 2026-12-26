@@ -34,6 +34,7 @@ internal sealed class NTThemeDefinition
     private readonly Dictionary<string, string> _images = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, Color> _resolvedColors = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<(string, int, int), NTPartStyle> _resolvedParts = [];
+    private readonly Dictionary<(string, int), bool> _definedParts = [];
     private readonly Lock _lock = new();
     private int _systemPaletteVersion;
 
@@ -289,11 +290,31 @@ internal sealed class NTThemeDefinition
         {
             _parts[key] = _parts.TryGetValue(key, out NTPartStyle? existing) ? existing.MergeWith(style) : style;
             _resolvedParts.Clear();
+            _definedParts.Clear();
         }
     }
 
     /// <summary>Whether the theme (or a base theme) defines anything for <paramref name="className"/>/<paramref name="part"/>.</summary>
     internal bool IsPartDefined(string className, int part)
+    {
+        lock (_lock)
+        {
+            if (_definedParts.TryGetValue((className, part), out bool defined))
+            {
+                return defined;
+            }
+        }
+
+        bool found = FindPart(className, part);
+        lock (_lock)
+        {
+            _definedParts[(className, part)] = found;
+        }
+
+        return found;
+    }
+
+    private bool FindPart(string className, int part)
     {
         for (NTThemeDefinition? theme = this; theme is not null; theme = theme.BasedOn)
         {

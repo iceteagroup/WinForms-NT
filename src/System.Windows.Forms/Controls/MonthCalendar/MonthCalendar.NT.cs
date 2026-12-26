@@ -721,7 +721,20 @@ public partial class MonthCalendar
         Graphics g = e.Graphics;
         Rectangle client = ClientRectangle;
         Color back = NTBackColor;
-        g.FillRectangle(NTThemeBrushes.Brush(back), client);
+
+        // The theme may draw the calendar as a part of its own (a card); not over a color of the application, and not in
+        // the dropdown of a DateTimePicker, which is a window.
+        bool styled = !ShouldSerializeBackColor() && ParentInternal is not null && NTVisualStyles.IsStyled(NTThemeClass, NTPartBackground);
+        if (styled)
+        {
+            g.FillRectangle(NTThemeBrushes.Brush(ParentInternal!.BackColor), client);
+            NTVisualStyles.DrawBackground(g, NTThemeClass, NTPartBackground, 0, client);
+            NTSetPaintedHalo(NTThemeClass, NTPartBackground, 0, client);
+        }
+        else
+        {
+            g.FillRectangle(NTThemeBrushes.Brush(back), client);
+        }
 
         int count = NTCalendarCount;
         for (int calendar = 0; calendar < count; calendar++)
@@ -755,12 +768,49 @@ public partial class MonthCalendar
         }
 
         // The window border (the comctl32 v6 calendar draws a thin frame).
-        using (Pen pen = new(NTTheme.Get("Calendar.Border")))
+        if (!styled)
         {
+            using Pen pen = new(NTTheme.Get("Calendar.Border"));
             g.DrawRectangle(pen, client.X, client.Y, client.Width - 1, client.Height - 1);
         }
 
         return true;
+    }
+
+    // The visual style of the native calendar (vssym32.h).
+    private const string NTThemeClass = "MONTHCAL";
+    private const int NTPartBackground = 1;   // MC_BACKGROUND
+    private const int NTPartCell = 5;         // MC_GRIDCELLBACKGROUND and its states MCGCB_*
+    private const int NTCellSelected = 1;
+    private const int NTCellHot = 2;
+    private const int NTCellToday = 5;
+
+    /// <summary>
+    ///  Fills a selected or hot day, month or year: with the part of the theme when it has one, else with
+    ///  <paramref name="color"/>. Selected days next to each other are one shape.
+    /// </summary>
+    private static void NTFillCell(Graphics g, int state, string color, Rectangle r, bool joinsLeft = false, bool joinsRight = false)
+    {
+        if (NTVisualStyles.IsStyled(NTThemeClass, NTPartCell, state))
+        {
+            NTVisualStyles.DrawCellOfRow(g, NTThemeClass, NTPartCell, state, r, joinsLeft, joinsRight);
+        }
+        else
+        {
+            g.FillRectangle(NTThemeBrushes.Brush(NTTheme.Get(color)), r);
+        }
+    }
+
+    private static void NTPaintTodayBox(Graphics g, Rectangle r)
+    {
+        if (NTVisualStyles.IsStyled(NTThemeClass, NTPartCell, NTCellToday))
+        {
+            NTVisualStyles.DrawBackground(g, NTThemeClass, NTPartCell, NTCellToday, r);
+            return;
+        }
+
+        using Pen pen = new(NTTheme.Get("Calendar.TodayBorder"));
+        g.DrawRectangle(pen, r.X, r.Y, r.Width - 1, r.Height - 1);
     }
 
     private void NTPaintTitle(Graphics g, int calendar)
@@ -777,7 +827,7 @@ public partial class MonthCalendar
         Rectangle textBounds = NTTitleTextBounds(calendar);
         if (hot)
         {
-            g.FillRectangle(NTThemeBrushes.Brush(NTTheme.Get("Calendar.HotBack")), textBounds);
+            NTFillCell(g, NTCellHot, "Calendar.HotBack", textBounds);
         }
 
         Color color = customTitle ? _titleForeColor : hot ? NTTheme.Get("Calendar.TitleHotText") : NTTheme.Get("Calendar.TitleText");
@@ -792,7 +842,7 @@ public partial class MonthCalendar
         bool hot = (direction < 0 ? HitArea.PrevMonthButton : HitArea.NextMonthButton) == _ntHot.Area;
         if (enabled && (hot || _ntScrollPressed == direction))
         {
-            g.FillRectangle(NTThemeBrushes.Brush(NTTheme.Get(_ntScrollPressed == direction ? "Calendar.PressedBack" : "Calendar.HotBack")), r);
+            NTFillCell(g, NTCellHot, _ntScrollPressed == direction ? "Calendar.PressedBack" : "Calendar.HotBack", r);
         }
 
         Color color = !enabled ? NTTheme.Get(KnownColor.GrayText) : hot ? NTTheme.Get("Calendar.TitleHotText") : NTTheme.Get("Calendar.Arrow");
@@ -859,18 +909,19 @@ public partial class MonthCalendar
             bool hot = _ntHot.Calendar == calendar && _ntHot.Cell == cell && _ntHot.Area is HitArea.Date or HitArea.PrevMonthDate or HitArea.NextMonthDate;
             if (selected)
             {
-                g.FillRectangle(NTThemeBrushes.Brush(NTTheme.Get("Calendar.SelectedBack")), r);
+                bool joinsLeft = cell % 7 > 0 && date > selStart && NTDayCellShown(calendar, date.AddDays(-1), unit);
+                bool joinsRight = cell % 7 < 6 && date < selEnd && NTDayCellShown(calendar, date.AddDays(1), unit);
+                NTFillCell(g, NTCellSelected, "Calendar.SelectedBack", r, joinsLeft, joinsRight);
             }
             else if (hot && Enabled)
             {
-                g.FillRectangle(NTThemeBrushes.Brush(NTTheme.Get("Calendar.HotBack")), r);
+                NTFillCell(g, NTCellHot, "Calendar.HotBack", r);
             }
 
             if (date == today && _showTodayCircle)
             {
                 Rectangle box = new(r.X + 1, r.Y, r.Width - 2, r.Height);
-                using Pen pen = new(NTTheme.Get("Calendar.TodayBorder"));
-                g.DrawRectangle(pen, box.X, box.Y, box.Width - 1, box.Height - 1);
+                NTPaintTodayBox(g, box);
             }
 
             Color color = !Enabled || !NTInRange(date) ? gray
@@ -936,17 +987,16 @@ public partial class MonthCalendar
             bool hot = _ntHot.Calendar == calendar && _ntHot.Cell == cell && _ntHot.Area == HitArea.Date;
             if (selected)
             {
-                g.FillRectangle(NTThemeBrushes.Brush(NTTheme.Get("Calendar.SelectedBack")), r);
+                NTFillCell(g, NTCellSelected, "Calendar.SelectedBack", r);
             }
             else if (hot && Enabled)
             {
-                g.FillRectangle(NTThemeBrushes.Brush(NTTheme.Get("Calendar.HotBack")), r);
+                NTFillCell(g, NTCellHot, "Calendar.HotBack", r);
             }
 
             if (current)
             {
-                using Pen pen = new(NTTheme.Get("Calendar.TodayBorder"));
-                g.DrawRectangle(pen, r.X, r.Y, r.Width - 1, r.Height - 1);
+                NTPaintTodayBox(g, r);
             }
 
             Color color = !Enabled || !inRange ? gray : outside ? trailing : selected ? NTTheme.Get("Calendar.SelectedText") : text;

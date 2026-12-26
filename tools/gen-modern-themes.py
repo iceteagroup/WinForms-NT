@@ -1414,6 +1414,9 @@ def neumorphic_palette(mode):
                                                 "KpiPanel", "MapView", "MeterBar", "OrgChart", "RadialGauge", "SchedulerView", "Sparkline"]},
         "MediaPlayerView.Accent": c["accent"],
         **toolstrip_colors(),
+        "Calendar.Back": face, "Calendar.SelectedBack": c["hot"], "Calendar.SelectedText": c["accentText"],
+        "Calendar.TitleBack": "@Calendar.Back", "Calendar.DayOfWeekText": c["muted"], "Calendar.HotBack": c["pressed"],
+        "Calendar.PressedBack": c["pressed"], "Calendar.Arrow": c["muted"],
     })
     return pal
 
@@ -1428,6 +1431,8 @@ def inset(distance=2, blur=4.5):
 RAISED_INSET = [1, 1, 1, 1]
 CARD = raised(4, 5, 9)
 WELL = {"shadows": inset()}
+# A selected row: a key on the surface of the list.
+ROW = {"inset": [2, 1, 3, 2], "shadows": raised(1, 1.5, 2.5)}
 
 neumorphic_thumb = lambda fill: {"shape": "none", "glyph": None, "layers": [
     {"shape": "ellipse", "size": [15, 15], "fixedSize": True, "fill": fill, "border": "@TrackBar.ThumbBorder", "shadows": raised(1.5, 2, 3.5)}]}
@@ -1477,7 +1482,25 @@ neumorphic_parts = {
 
     # Rows: the selected one is raised, as a key.
     "LISTVIEW/1, TREEVIEW/1": {"radius": 6},
-    "LISTVIEW/1/3, TREEVIEW/1/3, LISTVIEW/1/6, TREEVIEW/1/6": {"inset": [1, 1, 2, 2], "shadows": raised(0.5, 1, 1.5)},
+    "LISTVIEW/1/3, TREEVIEW/1/3, LISTVIEW/1/6, TREEVIEW/1/6, LISTVIEW/1/5": ROW,
+    "TREEVIEW/1/3, TREEVIEW/1/5, TREEVIEW/1/6": {"inset": [0, 1, 1, 2]},
+    "LISTVIEW/1/5, TREEVIEW/1/5": {"shadows": ROW["shadows"], "fill": "@Item.SelectedFace"},
+    "LISTBOX/5/3": {**ROW, "inset": [0, 1, 3, 2], "fill": "@Item.SelectedFace", "border": None, "radius": 5, "textColor": "@ControlText"},
+    "DATAGRIDVIEW/1/3": {**ROW, "fill": "@Item.SelectedFace", "border": None, "radius": 7, "textColor": "@Item.SelectedText"},
+
+    # The calendar: a raised card, with the selected days as a key.
+    "MONTHCAL/1": {"fill": "@Calendar.Back", "border": None, "radius": 14, "inset": RAISED_INSET, "shadows": CARD},
+    "MONTHCAL/5": {"border": None, "radius": 6, "inset": [1, 0, 1, 1]},
+    "MONTHCAL/5/1": {**ROW, "fill": "@Calendar.SelectedBack"},
+    "MONTHCAL/5/2": {"fill": "@Calendar.HotBack"},
+    "MONTHCAL/5/5": {"fill": "#00000000", "border": "@Calendar.TodayBorder"},
+
+    # Tool strips: a raised bar; a pressed or checked button sinks into it.
+    "TOOLSTRIP/1": {"fill": "@Button.Face", "border": None, "radius": 9, "inset": RAISED_INSET, "shadows": raised()},
+    "TOOLSTRIP/2": {"border": None, "radius": 6, "inset": [2, 3, 2, 3], "textColor": "@ControlText"},
+    "TOOLSTRIP/2/2": {"fill": "@Button.HotFace", "shadows": raised(0.5, 1, 1.5)},
+    "TOOLSTRIP/2/3, TOOLSTRIP/2/5, TOOLSTRIP/2/6": {"fill": "@Button.PressedFace", "shadows": inset(1, 2)},
+    "TOOLSTRIP/2/5, TOOLSTRIP/2/6": {"textColor": "@Item.SelectedText"},
 
     "TOOLTIP": {"radius": 7},
     "TOOLTIP/3": {"radius": 12},

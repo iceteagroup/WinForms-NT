@@ -114,6 +114,48 @@ public class ToolStripProfessionalRenderer : ToolStripRenderer
     /// <summary>NT: the border of drop-downs (Windows 11 menus: "Menu.Border").</summary>
     internal Color NTMenuBorder => NTFluentMenus ? NTTheme.Get("Menu.Border") : ColorTable.MenuBorder;
 
+    // The parts of the theme for a tool strip: the bar, and its items with the states of a toolbar button (TS_*).
+    private const string NTThemeClass = "TOOLSTRIP";
+    private const int NTPartBar = 1;
+    private const int NTPartItem = 2;
+    private const int NTItemHot = 2;
+    private const int NTItemPressed = 3;
+    private const int NTItemChecked = 5;
+    private const int NTItemHotChecked = 6;
+
+    /// <summary>
+    ///  NT: whether <paramref name="toolStrip"/> is drawn as the parts of the theme, when it has them: with the colors of
+    ///  the theme only (not with a custom <see cref="ProfessionalColorTable"/> or background color).
+    /// </summary>
+    private bool NTIsStyled(ToolStrip? toolStrip)
+        => toolStrip is not (null or ToolStripDropDown or MenuStrip or StatusStrip) && toolStrip.ParentInternal is not null
+            && ColorTable.GetType() == typeof(ProfessionalColorTable) && NTVisualStyles.IsStyled(NTThemeClass, NTPartBar);
+
+    /// <summary>NT: draws a button of a tool strip as a part of the theme; false when the theme has none.</summary>
+    private bool NTRenderItem(ToolStripItemRenderEventArgs e)
+    {
+        ToolStripItem item = e.Item;
+        if (item.BackgroundImage is not null || !NTIsStyled(item.Owner) || item.IsOnDropDown
+            || (item.Owner is { } owner && item.BackColor != owner.BackColor))
+        {
+            return false;
+        }
+
+        int state = NTItemState(item);
+        if (state != 0)
+        {
+            NTVisualStyles.DrawBackground(e.Graphics, NTThemeClass, NTPartItem, state, new Rectangle(Point.Empty, item.Size));
+        }
+
+        return true;
+    }
+
+    private static int NTItemState(ToolStripItem item)
+        => item.Pressed ? NTItemPressed
+            : item is ToolStripButton { CheckState: not CheckState.Unchecked } ? (item.Selected ? NTItemHotChecked : NTItemChecked)
+            : item.Selected ? NTItemHot
+            : 0;
+
     private bool UseSystemColors
     {
         get { return (ColorTable.UseSystemColors || !ToolStripManager.VisualStylesEnabled); }
@@ -170,7 +212,10 @@ public class ToolStripProfessionalRenderer : ToolStripRenderer
 
         // fill in the background colors
         bool rightToLeft = item.RightToLeft == RightToLeft.Yes;
-        RenderOverflowBackground(e, rightToLeft);
+        if (!NTRenderItem(e))
+        {
+            RenderOverflowBackground(e, rightToLeft);
+        }
 
         bool horizontal = e.ToolStrip is not null && e.ToolStrip.Orientation == Orientation.Horizontal;
 
@@ -248,6 +293,11 @@ public class ToolStripProfessionalRenderer : ToolStripRenderer
             return;
         }
 
+        if (NTRenderItem(e))
+        {
+            return;
+        }
+
         if (e.Item is ToolStripDropDownItem item && item.Pressed && item.HasDropDownItems)
         {
             Rectangle bounds = new(Point.Empty, item.Size);
@@ -283,6 +333,12 @@ public class ToolStripProfessionalRenderer : ToolStripRenderer
 
         if (e.Item is not ToolStripSplitButton item)
         {
+            return;
+        }
+
+        if (NTRenderItem(e))
+        {
+            DrawArrow(new ToolStripArrowRenderEventArgs(g, item, item.DropDownButtonBounds, SystemColors.ControlText, ArrowDirection.Down));
             return;
         }
 
@@ -364,6 +420,11 @@ public class ToolStripProfessionalRenderer : ToolStripRenderer
             return;
         }
 
+        if (NTRenderItem(e))
+        {
+            return;
+        }
+
         ToolStripButton? item = e.Item as ToolStripButton;
         Graphics g = e.Graphics;
         Rectangle bounds = new(Point.Empty, item?.Size ?? Size.Empty);
@@ -433,6 +494,10 @@ public class ToolStripProfessionalRenderer : ToolStripRenderer
         else if (toolStrip is StatusStrip)
         {
             RenderStatusStripBorder(e);
+        }
+        else if (NTIsStyled(toolStrip))
+        {
+            // (drawn with the background)
         }
         else
         {
@@ -752,6 +817,13 @@ public class ToolStripProfessionalRenderer : ToolStripRenderer
             e.DefaultTextColor = e.Item.ForeColor;
         }
 
+        if (e.Item is { Enabled: true } item && !item.ShouldSerializeForeColor() && !item.IsOnDropDown && NTIsStyled(item.Owner)
+            && NTItemState(item) is int state and not 0
+            && NTVisualStyles.GetColor(NTThemeClass, NTPartItem, state, VisualStyles.ColorProperty.TextColor) is { } textColor)
+        {
+            e.DefaultTextColor = textColor;
+        }
+
         base.OnRenderItemText(e);
     }
 
@@ -880,7 +952,7 @@ public class ToolStripProfessionalRenderer : ToolStripRenderer
             return null;
         }
 
-        if (!RoundedEdges)
+        if (!RoundedEdges || NTIsStyled(toolStrip))
         {
             return null;
         }
@@ -1214,6 +1286,14 @@ public class ToolStripProfessionalRenderer : ToolStripRenderer
 
         ToolStrip toolStrip = e.ToolStrip;
         Rectangle bounds = new(Point.Empty, e.ToolStrip.Size);
+
+        if (NTIsStyled(toolStrip))
+        {
+            e.Graphics.FillRectangle(NTThemeBrushes.Brush(toolStrip.ParentInternal!.BackColor), bounds);
+            NTVisualStyles.DrawBackground(e.Graphics, NTThemeClass, NTPartBar, 0, bounds);
+            toolStrip.NTSetPaintedHalo(NTThemeClass, NTPartBar, 0, bounds);
+            return;
+        }
 
         // fill up the background
         LinearGradientMode mode = (toolStrip.Orientation == Orientation.Horizontal) ? LinearGradientMode.Vertical : LinearGradientMode.Horizontal;

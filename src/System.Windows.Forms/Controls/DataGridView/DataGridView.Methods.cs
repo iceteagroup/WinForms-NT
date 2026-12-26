@@ -12804,6 +12804,7 @@ public partial class DataGridView
             if (_inBulkPaintCount == 0)
             {
                 InvalidateCellPrivate(dataGridViewCell);
+                NTInvalidateJoinedCells(dataGridViewCell);
             }
         }
 
@@ -19288,6 +19289,12 @@ public partial class DataGridView
         }
 
         int borderWidth = BorderWidth;
+        if (NTIsWell && NTBorders.HasWells)
+        {
+            // NT: the edge of the well is painted over the grid (NTPaintWell); this is what is below it.
+            ControlPaint.DrawBorder(g, bounds, BackgroundColor, ButtonBorderStyle.Solid);
+            return;
+        }
 
         // Does the clipRect intersect with the top edge?
         Rectangle edge = new(0, 0, bounds.Width, borderWidth);

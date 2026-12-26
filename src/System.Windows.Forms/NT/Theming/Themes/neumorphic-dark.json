@@ -297,6 +297,14 @@
     "ToolStrip.msocbvcrCBGradSelectedEnd": "@Toolbar.PressedFace",
     "ToolStrip.msocbvcrCBCtlBkgdSelected": "@Menu.Fill",
     "ToolStrip.msocbvcrCBGradMainMenuHorzBegin": "@Control",
-    "ToolStrip.msocbvcrCBGradMainMenuHorzEnd": "@Control"
+    "ToolStrip.msocbvcrCBGradMainMenuHorzEnd": "@Control",
+    "Calendar.Back": "#2C3038",
+    "Calendar.SelectedBack": "#343943",
+    "Calendar.SelectedText": "#FF9A6C",
+    "Calendar.TitleBack": "@Calendar.Back",
+    "Calendar.DayOfWeekText": "#A6AEBC",
+    "Calendar.HotBack": "#202329",
+    "Calendar.PressedBack": "#202329",
+    "Calendar.Arrow": "#A6AEBC"
   }
 }

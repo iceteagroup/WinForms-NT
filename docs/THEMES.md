@@ -250,15 +250,29 @@ listed fall back to the `Normal` state of the part, then to the base theme.
 
 Offsets and blur are in logical pixels. Outer shadows are drawn around the shape; `inner` shadows are drawn over the
 fill, inside the shape. The outer shadows of a control that is one raised part (buttons, drop-down lists, group boxes,
-the pane of a tab control with its tabs at the top) continue past its bounds, on what is around it and below the
+the pane of a tab control with its tabs at the top, month calendars, tool strips) continue past its bounds, on what is around it and below the
 controls next to it (`NTHalo`). Other parts are cut at the bounds of their control: give them an `inset` as wide as
 their shadows. The light stays at the same side in right-to-left (mirrored) controls. The images are cached
 (`NTSoftShadow`), so a part costs the same whatever its size.
 
 With `shadows` on `EDIT/1`, the controls with the border of a text field (`TextBox`, `RichTextBox`, `NumericUpDown`,
-`DomainUpDown`, `ListBox`, `TreeView`, `ListView` with a `Fixed3D` border) are wells: the shadow falls on their content
+`DomainUpDown`, `ListBox`, `TreeView`, `ListView` with a `Fixed3D` border, `DataGridView` with any border) are wells: the shadow falls on their content
 and stays in place when it scrolls, and the corners have the `radius` of the part, which may be larger than their
 2 pixel border. `WINDOW/18` gives its shadows to the round caption buttons of the GNOME chrome (`Window.Gnome`).
+
+### Optional parts
+
+These parts are drawn as plain rectangles in palette or system colors. A theme that defines them with a `fill` gives them
+its shape and shadows; colors set by the application (`SelectionBackColor`, `BackColor`, a `ProfessionalColorTable`) win.
+
+| Part | Element | States |
+| --- | --- | --- |
+| `LISTBOX/5` | selected item of a `ListBox` or `CheckedListBox` | 3 selected |
+| `DATAGRIDVIEW/1` | selected cells of a `DataGridView`; neighbors in a row are one shape | 3 selected |
+| `MONTHCAL/1` | background of a `MonthCalendar` (not in the dropdown of a `DateTimePicker`) | |
+| `MONTHCAL/5` | days, months and years; selected days next to each other are one shape | 1 selected, 2 hot, 5 today |
+| `TOOLSTRIP/1` | bar of a `ToolStrip` (not of menus and status strips) | |
+| `TOOLSTRIP/2` | its buttons | 2 hot, 3 pressed, 5 checked, 6 hot and checked |
 
 ## Public API
 

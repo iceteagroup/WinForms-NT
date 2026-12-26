@@ -45,6 +45,9 @@ public class NeumorphicThemeTests : HeadlessTest
             ("ChipLabel.Warning", "ChipLabel.WarningSoft"), ("ChipLabel.Danger", "ChipLabel.DangerSoft"),
             ("ChipLabel.Neutral", "ChipLabel.NeutralSoft"), ("SegmentedButton.Text", "SegmentedButton.Track"),
             ("Stepper.Text", "Control"),
+            ("Calendar.Text", "Calendar.Back"), ("Calendar.DayOfWeekText", "Calendar.Back"), ("Calendar.TrailingText", "Calendar.Back"),
+            ("Calendar.SelectedText", "Calendar.SelectedBack"), ("Calendar.Text", "Calendar.HotBack"),
+            ("ControlText", "Item.SelectedFace"), ("Item.SelectedText", "Button.PressedFace"),
         ];
         foreach ((string text, string back) in pairs)
         {
@@ -153,6 +156,184 @@ public class NeumorphicThemeTests : HeadlessTest
         row.Visible = false;
         using Bitmap hidden = Snapshot(form, "Neumorphic_Halo_Hidden");
         Assert.Equal(surface, At(hidden, 200, 125));
+    }
+
+    private static Form TestForm(params Control[] controls)
+    {
+        Form form = new() { ClientSize = new Size(360, 260), StartPosition = FormStartPosition.Manual, Location = new Point(5, 5) };
+        form.Controls.AddRange(controls);
+        form.Show();
+        return form;
+    }
+
+    private static Func<int, int, Color> Pixels(Form form, Bitmap image)
+    {
+        Point origin = form.PointToScreen(Point.Empty) - (Size)form.Location;
+        return (x, y) => image.GetPixel(origin.X + x, origin.Y + y);
+    }
+
+    [Theory]
+    [InlineData("neumorphic-light")]
+    [InlineData("neumorphic-dark")]
+    public void Calendar_IsACard_SelectedDaysAreOneKey(string name)
+    {
+        Application.SetTheme(name);
+        MonthCalendar calendar = new() { Location = new Point(30, 30), TodayDate = new DateTime(2026, 11, 24), MaxSelectionCount = 7, TabStop = false };
+        calendar.SelectionRange = new SelectionRange(new DateTime(2026, 11, 10), new DateTime(2026, 11, 12));
+        using Form form = TestForm(calendar);
+        using Bitmap image = Snapshot(form, "Neumorphic_Calendar_" + name);
+        Func<int, int, Color> at = Pixels(form, image);
+        Color surface = at(355, 255), key = NTTheme.Get("Calendar.SelectedBack");
+
+        // The corner shows the surface, and the light and the shade go on around the card.
+        Assert.NotEqual(NTTheme.Get("Calendar.Back"), at(30, 30));
+        int middle = calendar.Left + (calendar.Width / 2);
+        Assert.True(Luminance(at(middle, calendar.Top - 2)) > Luminance(surface), "light above");
+        Assert.True(Luminance(at(middle, calendar.Bottom + 2)) < Luminance(surface), "shade below");
+
+        // No gap between the selected days.
+        Rectangle first = calendar.NTCellBounds(0, 16), last = calendar.NTCellBounds(0, 18);
+        int y = calendar.Top + first.Y + 3;
+        for (int x = first.Left + 8; x < last.Right - 8; x++)
+        {
+            Assert.Equal(key, at(calendar.Left + x, y));
+        }
+
+        Assert.NotEqual(key, at(calendar.Left + last.Right + 4, y));
+    }
+
+    [Theory]
+    [InlineData("neumorphic-light")]
+    [InlineData("neumorphic-dark")]
+    public void ToolStrip_IsARaisedBar(string name)
+    {
+        Application.SetTheme(name);
+        ToolStrip strip = new() { Dock = DockStyle.None, Location = new Point(30, 30), GripStyle = ToolStripGripStyle.Hidden };
+        ToolStripButton plain = new("Plain"), on = new() { Checked = true, AutoSize = false, Width = 60 };
+        strip.Items.AddRange([plain, on]);
+        using Form form = TestForm(strip);
+        using Bitmap image = Snapshot(form, "Neumorphic_ToolStrip_" + name);
+        Func<int, int, Color> at = Pixels(form, image);
+        Color surface = at(355, 255);
+        int middle = strip.Left + (strip.Width / 2);
+        Assert.True(Luminance(at(middle, strip.Top - 2)) > Luminance(surface), "light above");
+        Assert.True(Luminance(at(middle, strip.Bottom + 2)) < Luminance(surface), "shade below");
+        Assert.Equal(NTTheme.Get("Button.Face"), at(strip.Left + plain.Bounds.Left + 4, strip.Top + 5));
+        Assert.Equal(NTTheme.Get("Button.PressedFace"), at(strip.Left + on.Bounds.Right - 7, strip.Top + (strip.Height / 2)));
+
+        // The colors of an application's own table win.
+        strip.Renderer = new ToolStripProfessionalRenderer(new OwnColors());
+        using Bitmap own = Snapshot(form, "Neumorphic_ToolStrip_OwnColors_" + name);
+        Assert.Equal(Color.Red.ToArgb(), Pixels(form, own)(strip.Left + plain.Bounds.Left + 4, strip.Top + 5).ToArgb());
+        Assert.Equal(surface, Pixels(form, own)(middle, strip.Bottom + 2));
+    }
+
+    private sealed class OwnColors : ProfessionalColorTable
+    {
+        public override Color ToolStripGradientBegin => Color.Red;
+        public override Color ToolStripGradientMiddle => Color.Red;
+        public override Color ToolStripGradientEnd => Color.Red;
+    }
+
+    private static DataGridView Grid(DataGridViewSelectionMode mode)
+    {
+        DataGridView grid = new()
+        {
+            Bounds = new Rectangle(20, 20, 300, 160), RowHeadersVisible = false, AllowUserToAddRows = false, SelectionMode = mode,
+            ReadOnly = true, BackgroundColor = SystemColors.Window, TabStop = false,
+        };
+        for (int i = 0; i < 4; i++)
+        {
+            grid.Columns.Add(new DataGridViewTextBoxColumn { Width = 60 });
+        }
+
+        for (int i = 0; i < 5; i++)
+        {
+            grid.Rows.Add();
+        }
+
+        return grid;
+    }
+
+    [Theory]
+    [InlineData("neumorphic-light")]
+    [InlineData("neumorphic-dark")]
+    public void DataGridView_IsAWell_SelectedRowIsOneKey(string name)
+    {
+        Application.SetTheme(name);
+        DataGridView grid = Grid(DataGridViewSelectionMode.FullRowSelect);
+        using Form form = TestForm(grid);
+        grid.ClearSelection();
+        grid.Rows[2].Selected = true;
+        using Bitmap image = Snapshot(form, "Neumorphic_Grid_" + name);
+        Func<int, int, Color> at = Pixels(form, image);
+
+        Assert.Equal(at(355, 255), at(grid.Left, grid.Top));   // rounded corner
+        Assert.True(Luminance(at(grid.Left + 270, grid.Top + 2)) < Luminance(at(grid.Left + 270, grid.Top + 80)), "shade inside the top");
+        Rectangle row = grid.GetRowDisplayRectangle(2, false);
+        for (int x = 12; x < 230; x++)
+        {
+            Assert.Equal(NTTheme.Get("Item.SelectedFace"), at(grid.Left + x, grid.Top + row.Y + (row.Height / 2)));
+        }
+    }
+
+    [Fact]
+    public void DataGridView_JoinsSelectedCells_WhenTheSelectionChanges()
+    {
+        Application.SetTheme("neumorphic-light");
+        DataGridView grid = Grid(DataGridViewSelectionMode.CellSelect);
+        using Form form = TestForm(grid);
+        grid.ClearSelection();
+        grid[1, 2].Selected = true;
+        Rectangle cell = grid.GetCellDisplayRectangle(1, 2, false);
+        Point edge = new(grid.Left + cell.Right - 1, grid.Top + cell.Y + (cell.Height / 2));
+        Color face = NTTheme.Get("Item.SelectedFace");
+        using Bitmap one = Snapshot(form, "Neumorphic_Grid_Cell");
+        Assert.NotEqual(face, Pixels(form, one)(edge.X, edge.Y));
+        grid[2, 2].Selected = true;
+        using Bitmap two = Snapshot(form, "Neumorphic_Grid_Cells");
+        Assert.Equal(face, Pixels(form, two)(edge.X, edge.Y));
+        grid[2, 2].Selected = false;
+        using Bitmap back = Snapshot(form, "Neumorphic_Grid_Cell_Again");
+        Assert.NotEqual(face, Pixels(form, back)(edge.X, edge.Y));
+
+        // The selection color of the application wins.
+        grid.DefaultCellStyle.SelectionBackColor = Color.Lime;
+        using Bitmap own = Snapshot(form, "Neumorphic_Grid_OwnColor");
+        Assert.Equal(Color.Lime.ToArgb(), Pixels(form, own)(edge.X - 6, edge.Y).ToArgb());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ListBox_SelectedRowIsAKey(bool withCheckBoxes)
+    {
+        Application.SetTheme("neumorphic-light");
+        ListBox list = withCheckBoxes ? new CheckedListBox() : new ListBox();
+        list.Bounds = new Rectangle(20, 20, 200, 120);
+        list.TabStop = false;
+        list.Items.AddRange([" ", " ", " "]);
+        using Form form = TestForm(list);
+        list.SelectedIndex = 1;
+        using Bitmap image = Snapshot(form, "Neumorphic_ListBox_" + withCheckBoxes);
+        Rectangle item = list.GetItemRectangle(1);
+        Color At(int y) => Pixels(form, image)(list.Left + 100, list.Top + 2 + y);
+        Assert.Equal(NTTheme.Get("Item.SelectedFace"), At(item.Y + (item.Height / 2)));
+        Assert.True(Luminance(At(item.Bottom - 1)) < Luminance(NTTheme.Get("Window")), "shade below the row");
+    }
+
+    [Fact]
+    public void OtherThemes_HaveNoSuchParts()
+    {
+        foreach (string name in Application.BuiltInThemes.Where(n => !n.StartsWith("neumorphic", StringComparison.Ordinal)))
+        {
+            Application.SetTheme(name);
+            Assert.False(NTVisualStyles.IsStyled("MONTHCAL", 1), name);
+            Assert.False(NTVisualStyles.IsStyled("MONTHCAL", 5, 1), name);
+            Assert.False(NTVisualStyles.IsStyled("TOOLSTRIP", 1), name);
+            Assert.False(NTVisualStyles.IsStyled("DATAGRIDVIEW", 1, 3), name);
+            Assert.False(NTVisualStyles.IsStyled("LISTBOX", 5, 3), name);
+        }
     }
 
     [Fact]

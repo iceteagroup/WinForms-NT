@@ -336,7 +336,14 @@ public partial class ListBox
         {
             back = disabled ? SystemColors.InactiveBorder : SystemColors.Highlight;
             fore = disabled ? SystemColors.GrayText : SystemColors.HighlightText;
-            g.FillRectangle(NTThemeBrushes.Brush(back), bounds);
+            if (!disabled && NTPaintSelectedRow(g, bounds, ref fore))
+            {
+                back = Color.Empty;
+            }
+            else
+            {
+                g.FillRectangle(NTThemeBrushes.Brush(back), bounds);
+            }
         }
 
         if (text.Length > 0)
@@ -370,6 +377,20 @@ public partial class ListBox
         {
             ControlPaint.DrawFocusRectangle(g, bounds, fore, back);
         }
+    }
+
+    /// <summary>Draws a selected item as the theme part LISTBOX/5, when the theme has it, and gives its text color.</summary>
+    internal static bool NTPaintSelectedRow(Graphics g, Rectangle bounds, ref Color fore)
+    {
+        const int Item = 5, Selected = 3;   // (LBP_ITEM, LBPSI_SELECTED)
+        if (!NTVisualStyles.IsStyled("LISTBOX", Item, Selected))
+        {
+            return false;
+        }
+
+        NTVisualStyles.DrawBackground(g, "LISTBOX", Item, Selected, bounds);
+        fore = NTVisualStyles.GetColor("LISTBOX", Item, Selected, VisualStyles.ColorProperty.TextColor) ?? fore;
+        return true;
     }
 
     /// <summary>The space before the text of an item.</summary>

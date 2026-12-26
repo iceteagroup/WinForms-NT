@@ -13,6 +13,76 @@ public partial class DataGridView
     [ThreadStatic]
     private static Graphics? t_measureGraphics;
 
+    // The part of the selected cells of a row; the states are those of the items of a list view (LISS_*).
+    private const string NTThemeClass = "DATAGRIDVIEW";
+    private const int NTPartRow = 1;
+    private const int NTRowSelected = 3;
+
+    /// <summary>Themes with inset fields draw the grid as a well; its border has the same width either way.</summary>
+    internal override bool NTIsWell => BorderStyle != BorderStyle.None && Application.RenderWithVisualStyles;
+
+    /// <summary>
+    ///  Draws the background of a selected cell as the theme part DATAGRIDVIEW/1, when the theme has it and the cell the
+    ///  default selection colors: selected cells next to each other in a row are one shape, without the grid lines. The
+    ///  cell paints its content over it.
+    /// </summary>
+    internal void NTPaintSelectedCell(DataGridViewCell cell, Graphics g, Rectangle bounds, int rowIndex, DataGridViewElementStates cellState,
+        ref DataGridViewCellStyle style, ref DataGridViewPaintParts parts)
+    {
+        const DataGridViewPaintParts Needed = DataGridViewPaintParts.Background | DataGridViewPaintParts.SelectionBackground;
+        if (rowIndex < 0 || cell.ColumnIndex < 0 || (cellState & DataGridViewElementStates.Selected) == 0 || (parts & Needed) != Needed
+            || !NTVisualStyles.IsStyled(NTThemeClass, NTPartRow, NTRowSelected)
+            || style.SelectionBackColor != DefaultSelectionBackBrush.Color
+            || (EditingControl is not null && _ptCurrentCell.X == cell.ColumnIndex && _ptCurrentCell.Y == rowIndex))
+        {
+            return;
+        }
+
+        bool joinsPrevious = IsSelected(Columns.GetPreviousColumn(cell.OwningColumn!, DataGridViewElementStates.Visible, DataGridViewElementStates.None));
+        bool joinsNext = IsSelected(Columns.GetNextColumn(cell.OwningColumn!, DataGridViewElementStates.Visible, DataGridViewElementStates.None));
+        if (RightToLeftInternal)
+        {
+            (joinsPrevious, joinsNext) = (joinsNext, joinsPrevious);
+        }
+
+        g.FillRectangle(NTThemeBrushes.Brush(style.BackColor), bounds);
+        NTVisualStyles.DrawCellOfRow(g, NTThemeClass, NTPartRow, NTRowSelected, bounds, joinsPrevious, joinsNext);
+
+        // (a copy: the style may be one the application gave to CellFormatting)
+        style = new DataGridViewCellStyle(style) { SelectionBackColor = Color.Transparent };
+        if (style.SelectionForeColor == DefaultSelectionForeBrush.Color
+            && NTVisualStyles.GetColor(NTThemeClass, NTPartRow, NTRowSelected, VisualStyles.ColorProperty.TextColor) is { } text)
+        {
+            style.SelectionForeColor = text;
+        }
+
+        parts &= ~DataGridViewPaintParts.Border;
+
+        bool IsSelected(DataGridViewColumn? column)
+            => column is not null && IsSharedCellSelected(Rows.SharedRow(rowIndex).Cells[column.Index], rowIndex);
+    }
+
+    /// <summary>The cells next to a cell that was selected or deselected begin or end the shape of the selection.</summary>
+    private void NTInvalidateJoinedCells(DataGridViewCell cell)
+    {
+        if (cell.OwningColumn is null || !NTVisualStyles.IsStyled(NTThemeClass, NTPartRow, NTRowSelected))
+        {
+            return;
+        }
+
+        foreach (DataGridViewColumn? column in (ReadOnlySpan<DataGridViewColumn?>)
+            [
+                Columns.GetPreviousColumn(cell.OwningColumn, DataGridViewElementStates.Visible, DataGridViewElementStates.None),
+                Columns.GetNextColumn(cell.OwningColumn, DataGridViewElementStates.Visible, DataGridViewElementStates.None),
+            ])
+        {
+            if (column is not null)
+            {
+                InvalidateCellPrivate(column.Index, cell.RowIndex);
+            }
+        }
+    }
+
     /// <summary>
     ///  Whether the dark mode visuals of the cells apply (link colors, sort glyph, contrasted colors): the dark color
     ///  mode, or a dark theme selected with Application.SetTheme. WinForms-NT implements the .NET 10 behavior: the

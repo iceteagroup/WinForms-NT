@@ -762,11 +762,30 @@ public abstract partial class TextBoxBase
         return forward ? editor.VerticalScrollPosition < editor.VerticalScrollMaxPosition : editor.VerticalScrollPosition > 0;
     }
 
-    /// <summary>One wheel line in pixels: a line of a text box, the font height of a rich text box (pixel units).</summary>
+    /// <summary>The height of a line of a text box, which scrolls by lines; a rich text box moves by the finger's pixels.</summary>
     internal override int NTTouchLineHeight(bool vertical)
-        => !vertical || !Multiline || _ntEditor is not { } editor ? 0
-            : editor is NTTextEditor text ? Math.Max(1, text.LineHeight * editor.VerticalScrollLine)
-            : Math.Max(1, editor.VerticalScrollLine);
+        => vertical && Multiline && _ntEditor is NTTextEditor text ? Math.Max(1, text.LineHeight) : 0;
+
+    internal override NTScrollArea? NTScrollArea
+    {
+        get
+        {
+            if (!Multiline || _ntEditor is not { VerticalScrollMaxPosition: > 0 } editor)
+            {
+                return null;
+            }
+
+            int lines = SystemInformation.MouseWheelScrollLines;
+            return new NTScrollArea(
+                Rectangle.Intersect(ClientRectangle, editor.TextArea),
+                new Point(0, editor.VerticalScrollPosition),
+                new Point(0, editor.VerticalScrollMaxPosition),
+                NTTouchLineHeight(vertical: true))
+            {
+                Wheel = lines < 0 ? editor.VerticalScrollPage : Math.Max(1, lines * Math.Max(1, editor.VerticalScrollLine)),
+            };
+        }
+    }
 
     /// <summary>An editable text box takes typed text (touch platforms show their on-screen keyboard).</summary>
     internal override bool NTAcceptsTextEditing => !ReadOnly && Enabled;
@@ -778,7 +797,8 @@ public abstract partial class TextBoxBase
         {
             int lines = SystemInformation.MouseWheelScrollLines;
             int step = Math.Max(1, editor.VerticalScrollLine);
-            int delta = lines < 0 ? -editor.VerticalScrollPage * Math.Sign(deltaY) : -deltaY * lines * step / 120;
+            int delta = NTTopLevelWindow.IsTouchMovement && editor is not NTTextEditor ? -deltaY   // a finger: its own pixels
+                : lines < 0 ? -editor.VerticalScrollPage * Math.Sign(deltaY) : -deltaY * lines * step / 120;
             if (delta == 0)
             {
                 delta = -Math.Sign(deltaY);

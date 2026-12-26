@@ -555,6 +555,7 @@ function flingAxis(v) {
 }
 
 wf.setWheelListener((id, x, y, dx, dy, seq, time) => scrolling.onWheel(id, x, y, dx, -dy, seq, time));
+wf.setTextScrollListener((id, x, y, top, seq) => scrolling.onTextScroll(id, x, y, top, seq));
 wf.setTouchListener((kind, id, x, y, scale, time, seq) =>
   // The server's times are whole milliseconds.
   scrolling.onTouch(kind, id, x, y, Math.trunc(time), seq, true, { id, x: x * scale, y: y * scale, scale }));

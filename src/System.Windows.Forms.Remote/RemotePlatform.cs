@@ -312,7 +312,7 @@ public sealed partial class RemotePlatform : IPlatform, IPlatformFrameClock
     private void Dispatch(ReadOnlySpan<double> e, string[] texts)
     {
         int type = (int)e[0];
-        if (type is 1 or 4 or 10 or 24 && e.Length > 7 && e[7] > AppliedInput)
+        if (type is 1 or 4 or 10 or 24 or 29 && e.Length > 7 && e[7] > AppliedInput)
         {
             AppliedInput = (long)e[7];
         }

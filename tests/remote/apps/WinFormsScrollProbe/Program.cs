@@ -5,7 +5,10 @@ using System.Windows.Forms;
 
 namespace WinFormsScrollProbe;
 
-/// <summary>The application of tests/remote/scroll.js: three columns and two rows of controls that scroll, in the order the test names them.</summary>
+/// <summary>
+///  The application of tests/remote/scroll.js: three columns and two rows of controls that scroll, in the order the test
+///  names them (SCROLL_PROBE_SET=text: the text boxes).
+/// </summary>
 internal static class Program
 {
     [STAThread]
@@ -34,7 +37,7 @@ internal sealed class ProbeForm : Form
 
         table.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
         table.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
-        Control[] controls = [CreatePanel(), CreateList(), CreateTree(), CreateListView(), CreateGrid(), CreateVariableList()];
+        Control[] controls = Environment.GetEnvironmentVariable("SCROLL_PROBE_SET") == "text" ? [CreateText(new TextBox { WordWrap = false }), CreateText(new RichTextBox()), CreateText(new TextBox())] : [CreatePanel(), CreateList(), CreateTree(), CreateListView(), CreateGrid(), CreateVariableList()];
         foreach (Control control in controls)
         {
             control.Dock = DockStyle.Fill;
@@ -42,6 +45,7 @@ internal sealed class ProbeForm : Form
         }
 
         Controls.Add(table);
+        ActiveControl = controls[1];
     }
 
     private static string Name(int i) => $"Item {i} {new string('=', i % 19)}";
@@ -55,6 +59,19 @@ internal sealed class ProbeForm : Form
         }
 
         return panel;
+    }
+
+    private static TextBoxBase CreateText(TextBoxBase box)
+    {
+        box.Multiline = true;
+        box.Text = string.Join(Environment.NewLine, Enumerable.Range(0, 300).Select(Name));
+        box.Select(0, 0);
+        if (box is TextBox text)
+        {
+            text.ScrollBars = ScrollBars.Vertical;
+        }
+
+        return box;
     }
 
     private static ListBox CreateList()

@@ -17,7 +17,7 @@
 #      reference assemblies): served through winforms-nt run and the compat directory, it renders, takes clicks and
 #      typing, and a reload returns to it (compat.js).
 #   7. local scrolling (tests/remote/apps/WinFormsScrollProbe) behind a link of 100 ms each way: a panel, a list, a tree,
-#      a list view and grids move in the page before the server answers, and end where it does (scroll.js).
+#      a list view, grids and text boxes move in the page before the server answers, and end where it does (scroll.js).
 #
 #   tests/remote/run.sh [step...]      (steps: allcontrols leave keys drop features compat scroll; default: all)
 #
@@ -151,6 +151,10 @@ if wants scroll; then
   if start "$results/serve-scroll.log" "$root/tests/remote/apps/WinFormsScrollProbe/bin/Debug/net10.0/WinFormsScrollProbe.dll"; then
     node "$here/scroll.js" "http://127.0.0.1:$port/" "$results" __winformsntScroll panel list tree listview:x grid:x variable || status=1
     tail -20 "$results/serve-scroll.log"
+  fi
+  if SCROLL_PROBE_SET=text start "$results/serve-scroll-text.log" "$root/tests/remote/apps/WinFormsScrollProbe/bin/Debug/net10.0/WinFormsScrollProbe.dll"; then
+    node "$here/scroll.js" "http://127.0.0.1:$port/" "$results" __winformsntScroll text rich field:field || status=1
+    tail -20 "$results/serve-scroll-text.log"
   fi
 fi
 

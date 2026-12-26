@@ -296,6 +296,11 @@ internal static partial class NTPainter
     {
         if (control.ChildControls is { } children && children.Count > 0)
         {
+            if (NTHalo.MaxReach > 0)
+            {
+                PaintHalos(control, g, clientDevice, inner: null, clientVisible, mirrored);
+            }
+
             for (int i = children.Count - 1; i >= 0; i--)
             {
                 Control child = children[i];
@@ -325,6 +330,45 @@ internal static partial class NTPainter
                 {
                     PaintTree(window, g, ChildOrigin(clientDevice, window, mirrored), clientVisible);
                 }
+            }
+        }
+    }
+
+    /// <summary>
+    ///  Paints the shadows raised controls cast on their surroundings (<see cref="Control.NTHalo"/>), below the children.
+    ///  The ones that leave a container (a row of buttons without padding) continue on what is around the container, when
+    ///  it has the same surface: then <paramref name="inner"/> is the part of the container that shows.
+    /// </summary>
+    private static void PaintHalos(Control container, Graphics g, Rectangle containerDevice, Rectangle? inner, Rectangle clientVisible, bool mirrored)
+    {
+        Control.ControlCollection children = container.ChildControls!;
+        for (int i = children.Count - 1; i >= 0; i--)
+        {
+            Control child = children[i];
+            if (!child.Visible || child.NTVisual is not null || (NTTheme.HasControlThemes && NTTheme.GetControlTheme(child) is not null))
+            {
+                continue;
+            }
+
+            Rectangle bounds = new(ChildOrigin(containerDevice, child, mirrored), child.Size);
+            if (child.NTHalo is { } halo)
+            {
+                // Out of a container only when the control is wholly in it (it may be scrolled).
+                Rectangle reached = Rectangle.Inflate(bounds, halo.Reach, halo.Reach);
+                if (reached.IntersectsWith(clientVisible) && (inner is not { } area || (area.Contains(bounds) && !area.Contains(reached))))
+                {
+                    // Not under the control, which draws its own part of them.
+                    SetState(g, clientVisible, region: null, bounds.Location);
+                    g.ExcludeClip(new Rectangle(Point.Empty, child.Size));
+                    halo.Paint(g);
+                }
+
+                continue;
+            }
+
+            if (child.ChildControls is { Count: > 0 } && child.ClientSize == child.Size && child.BackColor == container.BackColor)
+            {
+                PaintHalos(child, g, bounds, inner is { } outer ? Rectangle.Intersect(outer, bounds) : bounds, clientVisible, child.NTIsMirrored);
             }
         }
     }

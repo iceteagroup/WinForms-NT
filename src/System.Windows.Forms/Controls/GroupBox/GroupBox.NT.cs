@@ -1,6 +1,7 @@
 // Copyright (c) Ice Tea Group LLC. Licensed under the MIT license.
 
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Windows.Forms.VisualStyles;
 
 namespace System.Windows.Forms;
@@ -37,6 +38,22 @@ public partial class GroupBox
         }
 
         Rectangle bounds = new(0, 0, Width, Height);
+        if (Application.RenderWithVisualStyles)
+        {
+            // The box starts at the middle of the caption (GroupBoxRenderer).
+            int top = Font.Height / 2;
+            Rectangle box = new(0, top, Width, Height - top);
+            NTSetPaintedHalo("BUTTON", 4, (int)state, box);
+            if (System.Windows.Forms.NTHalo.Of("BUTTON", 4, (int)state, box) is { } halo)
+            {
+                // The renderer draws the box within its bounds: the light above it, behind the caption.
+                GraphicsState saved = e.Graphics.Save();
+                e.Graphics.IntersectClip(new Rectangle(0, 0, Width, top));
+                halo.Paint(e.Graphics);
+                e.Graphics.Restore(saved);
+            }
+        }
+
         // ForeColor is ambient: a color set on the parent counts like one set here.
         if (ShouldSerializeForeColor() || ForeColor != DefaultForeColor || !Enabled)
         {

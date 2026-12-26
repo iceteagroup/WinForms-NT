@@ -1417,19 +1417,20 @@ def neumorphic_palette(mode):
     })
     return pal
 
-def raised(x=1, y=1.5, blur=3):
+def raised(x=3, y=3.5, blur=6.5):
     return [{"x": -x, "y": -x, "blur": blur - 0.5, "color": "@Shadow.Light"}, {"x": x, "y": y, "blur": blur, "color": "@Shadow.Dark"}]
 
-def inset(distance=1.5, blur=3):
+def inset(distance=2, blur=4.5):
     return [{"inner": True, "x": -distance, "y": -distance, "blur": blur, "color": "@Shadow.InnerLight"},
             {"inner": True, "x": distance, "y": distance, "blur": blur, "color": "@Shadow.InnerDark"}]
 
-# The room the shadows of a raised part take inside its bounds.
-RAISED_INSET = [2, 2, 3, 4]
+# Raised controls keep a pixel of their bounds; their shadows continue around them (NTHalo).
+RAISED_INSET = [1, 1, 1, 1]
+CARD = raised(4, 5, 9)
 WELL = {"shadows": inset()}
 
 neumorphic_thumb = lambda fill: {"shape": "none", "glyph": None, "layers": [
-    {"shape": "ellipse", "size": [15, 15], "fixedSize": True, "fill": fill, "border": "@TrackBar.ThumbBorder", "shadows": raised(1, 1, 2)}]}
+    {"shape": "ellipse", "size": [15, 15], "fixedSize": True, "fill": fill, "border": "@TrackBar.ThumbBorder", "shadows": raised(1.5, 2, 3.5)}]}
 
 neumorphic_parts = {
     # Push buttons: raised pills; pressed (and checked) they sink into the surface.
@@ -1442,10 +1443,10 @@ neumorphic_parts = {
     "BUTTON/2": {"shadows": inset(1, 1.5)},
     keys("BUTTON", 2, [5, 6, 7]): {"glyphSize": 7},
     "BUTTON/2/8": {"glyphSize": 7},
-    "TOGGLESWITCH/1": {"shadows": inset(1, 2)},
-    "TOGGLESWITCH/2": {"shadows": raised(0.5, 1, 1.5)},
+    "TOGGLESWITCH/1": {"shadows": inset(1.5, 3)},
+    "TOGGLESWITCH/2": {"shadows": raised(1, 1.5, 3)},
     # Group boxes: a raised outline.
-    "BUTTON/4": {"radius": 12, "inset": [2, 0, 3, 4], "shadows": raised()},
+    "BUTTON/4": {"radius": 12, "inset": [1, 0, 1, 1], "shadows": CARD},
 
     "EDIT/1, EDIT/3, EDIT/4, EDIT/5, EDIT/6": {"radius": 7, **WELL},
     "COMBOBOX/4": {"radius": 7, **WELL},
@@ -1471,8 +1472,8 @@ neumorphic_parts = {
 
     # Tabs: the selected one is a raised pill above a raised pane.
     "TAB": {"radius": 8, "borderSides": "left,top,right,bottom", "border": None},
-    "TAB/0/3": {"inset": [2, 2, 3, 4], "shadows": raised()},
-    "TAB/9": {"radius": 10, "inset": [1, 1, 2, 3], "border": "@GroupBox.Border", "shadows": raised(1, 1, 2)},
+    "TAB/0/3": {"inset": [2, 2, 2, 3], "shadows": raised(1.5, 2, 4)},
+    "TAB/9": {"radius": 10, "inset": [1, 1, 1, 1], "border": "@GroupBox.Border", "shadows": CARD},
 
     # Rows: the selected one is raised, as a key.
     "LISTVIEW/1, TREEVIEW/1": {"radius": 6},
@@ -1483,8 +1484,8 @@ neumorphic_parts = {
     "MENU/14": {"radius": 6, "inset": [4, 0, 4, 0], "shadows": inset(1, 1.5)},
     "MENU/14/1, MENU/14/3, MENU/14/4": {"shadows": []},
     "TOOLBAR, MENUBAND/1": {"radius": 7},
-    "WINDOW/18": {"shadows": raised(1, 1, 2)},
-    "WINDOW/18/3": {"shadows": inset(1, 2)},
+    "WINDOW/18": {"shadows": raised(1, 1.5, 2.5)},
+    "WINDOW/18/3": {"shadows": inset(1.5, 3)},
     "WINDOW/18/4": {"shadows": []},
 }
 neumorphic_metrics = {"Window.Gnome": 1, "Window.CornerRadius": 14, "ToolTip.Radius": 7, "Balloon.Radius": 12,

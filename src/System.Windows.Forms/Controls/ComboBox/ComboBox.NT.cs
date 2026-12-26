@@ -1265,6 +1265,7 @@ public partial class ComboBox
         else
         {
             NTVisualStyles.DrawBackground(g, "COMBOBOX", 5, state, client);
+            NTSetPaintedHalo("COMBOBOX", 5, state, client);
             if (Enabled && NTPaintsOwnBackColor(5, state))
             {
                 g.FillRectangle(NTThemeBrushes.Brush(BackColor), NTInsideBorder(5, state, client));

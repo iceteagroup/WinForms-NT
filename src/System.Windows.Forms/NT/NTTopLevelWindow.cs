@@ -241,6 +241,9 @@ internal sealed partial class NTTopLevelWindow : IPlatformWindowSink, IPlatformT
         return Rectangle.FromLTRB(left, top, right, bottom);
     }
 
+    /// <summary>Set while painting when the shadows a control casts around it changed (<see cref="Control.NTHalo"/>).</summary>
+    internal bool HaloChanged { get; set; }
+
     /// <summary>Paints the invalid area now and presents it.</summary>
     internal void Paint()
     {
@@ -270,10 +273,23 @@ internal sealed partial class NTTopLevelWindow : IPlatformWindowSink, IPlatformT
         ClearDirty();
 
         Rectangle deviceDirty = Rectangle.Empty;
-        foreach (Rectangle rect in rects)
+        HaloChanged = false;
+        PaintRectangles();
+        if (HaloChanged && !_dirty.IsEmpty)
         {
-            Rectangle painted = PaintRectangle(rect, size, scale);
-            deviceDirty = deviceDirty.IsEmpty ? painted : painted.IsEmpty ? deviceDirty : Rectangle.Union(deviceDirty, painted);
+            // A control was painted raised or no longer raised: its surroundings show it in the same frame.
+            rects = _dirtyRects.Count > 0 ? [.. _dirtyRects] : [_dirty];
+            ClearDirty();
+            PaintRectangles();
+        }
+
+        void PaintRectangles()
+        {
+            foreach (Rectangle rect in rects)
+            {
+                Rectangle painted = PaintRectangle(rect, size, scale);
+                deviceDirty = deviceDirty.IsEmpty ? painted : painted.IsEmpty ? deviceDirty : Rectangle.Union(deviceDirty, painted);
+            }
         }
 
         if (!_presentPending.IsEmpty)

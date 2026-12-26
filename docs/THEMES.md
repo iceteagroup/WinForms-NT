@@ -240,17 +240,19 @@ listed fall back to the `Normal` state of the part, then to the base theme.
 `shadows` of a part style draws soft shadows of its shape (a rectangle or an ellipse), as CSS `box-shadow`:
 
 ```jsonc
-"BUTTON/1":   { "radius": 9, "inset": [2, 2, 3, 4], "shadows": [
-    { "x": -1, "y": -1,  "blur": 2.5, "color": "@Shadow.Light" },     // raised: light toward the light,
-    { "x": 1,  "y": 1.5, "blur": 3,   "color": "@Shadow.Dark" } ] },  // shade away from it
+"BUTTON/1":   { "radius": 9, "inset": [1, 1, 1, 1], "shadows": [
+    { "x": -3, "y": -3,  "blur": 6,   "color": "@Shadow.Light" },     // raised: light toward the light,
+    { "x": 3,  "y": 3.5, "blur": 6.5, "color": "@Shadow.Dark" } ] },  // shade away from it
 "BUTTON/1/3": { "shadows": [
-    { "inner": true, "x": 1.5, "y": 1.5, "blur": 3, "color": "@Shadow.InnerDark" } ] },  // pressed: inset
+    { "inner": true, "x": 2, "y": 2, "blur": 4.5, "color": "@Shadow.InnerDark" } ] },  // pressed: inset
 "BUTTON/1/4": { "shadows": [] }                                       // disabled: flat (not inherited)
 ```
 
-Offsets and blur are in logical pixels. Outer shadows are drawn around the shape and never beyond the bounds of the
-control, so a raised part needs an `inset` as wide as its shadows; `inner` shadows are drawn over the fill, inside the
-shape. The light stays at the same side in right-to-left (mirrored) controls. The images are cached
+Offsets and blur are in logical pixels. Outer shadows are drawn around the shape; `inner` shadows are drawn over the
+fill, inside the shape. The outer shadows of a control that is one raised part (buttons, drop-down lists, group boxes,
+the pane of a tab control with its tabs at the top) continue past its bounds, on what is around it and below the
+controls next to it (`NTHalo`). Other parts are cut at the bounds of their control: give them an `inset` as wide as
+their shadows. The light stays at the same side in right-to-left (mirrored) controls. The images are cached
 (`NTSoftShadow`), so a part costs the same whatever its size.
 
 With `shadows` on `EDIT/1`, the controls with the border of a text field (`TextBox`, `RichTextBox`, `NumericUpDown`,

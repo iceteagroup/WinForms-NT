@@ -1146,6 +1146,8 @@ public partial class Control
 
         Point origin = NTWindowOriginOnSurface;
         Rectangle bounds = new(origin, new Size(_width, _height));
+        int reach = NTHaloReach;
+        bounds.Inflate(reach, reach);
         if (NTScrollLayer.Current is not null)
         {
             NTScrollLayer.OnInvalidated(this, bounds, whole: false, inParent: true);
@@ -1154,7 +1156,7 @@ public partial class Control
         // Inside an animated control: its layer is invalid there, and the area is where it is composed now.
         window.Invalidate(Animation.NTControlVisual.ActiveCount > 0
             ? Animation.NTControlVisual.MapInvalidation(this, bounds, includeSelf: true)
-            : NTClipToAncestors(bounds));
+            : NTClipToAncestors(bounds, reach));
     }
 
     /// <summary>The visible part of the client area (clipped by the ancestors) in surface coordinates.</summary>
@@ -1173,12 +1175,15 @@ public partial class Control
         _y += dy;
     }
 
-    /// <summary>Clips a surface rectangle to the client areas of all the ancestors.</summary>
-    private Rectangle NTClipToAncestors(Rectangle surfaceRect)
+    /// <summary>
+    ///  Clips a surface rectangle to the client areas of all the ancestors, or to <paramref name="reach"/> around them
+    ///  (the shadows of a control near the edge of its parent continue outside).
+    /// </summary>
+    private Rectangle NTClipToAncestors(Rectangle surfaceRect, int reach = 0)
     {
         for (Control? parent = _parent; parent is not null && !surfaceRect.IsEmpty; parent = parent._parent)
         {
-            surfaceRect.Intersect(new Rectangle(parent.NTClientOriginOnSurface, parent.ClientSize));
+            surfaceRect.Intersect(Rectangle.Inflate(new Rectangle(parent.NTClientOriginOnSurface, parent.ClientSize), reach, reach));
         }
 
         return surfaceRect;
@@ -1426,6 +1431,36 @@ public partial class Control
             return;
         }
 
+        _ntPaintedHalo = null;
+        NTPaintClientCore(e);
+        if (_ntPaintedHalo != NTHalo)
+        {
+            // Raised, pressed or disabled since the last time: what is around the control shows it too.
+            NTInvalidateInParent();
+            NTHalo = _ntPaintedHalo;
+            NTInvalidateInParent();
+            if (NTTopLevel is { } window)
+            {
+                window.HaloChanged = true;
+            }
+        }
+    }
+
+    /// <summary>How far the shadows of the control, or of the ones inside it, can reach past its bounds.</summary>
+    internal int NTHaloReach => NTHalo?.Reach ?? (ChildControls is { Count: > 0 } ? System.Windows.Forms.NTHalo.MaxReach : 0);
+
+    // Set by the control while it paints itself as a raised part.
+    private NTHalo? _ntPaintedHalo;
+
+    /// <summary>The shadows the control casts on its surroundings, as it was painted last; null without.</summary>
+    internal NTHalo? NTHalo { get; private set; }
+
+    /// <summary>The control painted itself as this theme part: its outer shadows continue around it.</summary>
+    internal void NTSetPaintedHalo(string className, int part, int state, Rectangle bounds)
+        => _ntPaintedHalo = System.Windows.Forms.NTHalo.Of(className, part, state, bounds);
+
+    private void NTPaintClientCore(PaintEventArgs e)
+    {
         if (!GetStyle(ControlStyles.UserPaint) && NTPaintNativeClient(e))
         {
             return;

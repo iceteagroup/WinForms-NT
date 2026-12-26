@@ -59,6 +59,7 @@ internal class ButtonStandardAdapter : ButtonBaseAdapter
             focused: false,
             pbState,
             ScaleHelper.IsScalingRequirementMet ? Control.HWNDInternal : 0);
+        Control.NTSetPaintedHalo("BUTTON", 1, (int)pbState, Control.ClientRectangle);
 
         // Now overlay the background image or color (the former overrides the latter), leaving a margin.
         // We hardcode this margin for now since GetThemeMargins returns 0 all the time.

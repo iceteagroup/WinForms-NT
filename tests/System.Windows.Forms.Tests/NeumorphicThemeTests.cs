@@ -73,8 +73,8 @@ public class NeumorphicThemeTests : HeadlessTest
         double surface = At(130, 26);
 
         // Raised: light above the button, shade below it.
-        Assert.True(At(60, 11) > surface, "light above");
-        Assert.True(At(60, 39) < surface, "shade below");
+        Assert.True(At(60, 9) > surface, "light above");
+        Assert.True(At(60, 44) < surface, "shade below");
 
         // Inset: shade inside the top edge, lighter at the bottom edge.
         Assert.True(At(200, 13) < At(200, 26), "shade inside the top");
@@ -112,6 +112,64 @@ public class NeumorphicThemeTests : HeadlessTest
                 Assert.True(before.GetPixel(x, y) == after.GetPixel(x, y), $"{x - edge.X},{y - edge.Y}");
             }
         }
+    }
+
+    [Fact]
+    public void RaisedShadow_ContinuesAroundTheControl_AndFollowsIt()
+    {
+        Application.SetTheme("neumorphic-light");
+        using Form form = new() { ClientSize = new Size(300, 160), StartPosition = FormStartPosition.Manual, Location = new Point(5, 5) };
+
+        // In a container as small as the button: the shadow leaves it.
+        Panel row = new() { Bounds = new Rectangle(30, 30, 100, 32) };
+        Button button = new() { Dock = DockStyle.Fill, TabStop = false };
+        row.Controls.Add(button);
+        form.Controls.Add(row);
+        form.Show();
+        Point origin = form.PointToScreen(Point.Empty) - (Size)form.Location;
+        Color At(Bitmap image, int x, int y) => image.GetPixel(origin.X + x, origin.Y + y);
+
+        using Bitmap raised = Snapshot(form, "Neumorphic_Halo");
+        Color surface = At(raised, 250, 140), shade = At(raised, 80, 65);   // (the surface is painted on)
+        Assert.True(Luminance(At(raised, 80, 28)) > Luminance(surface), "light above the row");
+        Assert.True(Luminance(shade) < Luminance(surface), "shade below the row");
+
+        // Flat when disabled.
+        button.Enabled = false;
+        using Bitmap disabled = Snapshot(form, "Neumorphic_Halo_Disabled");
+        Assert.Equal(surface, At(disabled, 80, 28));
+        Assert.Equal(surface, At(disabled, 80, 65));
+
+        // Moved with its container: nothing stays where it was.
+        button.Enabled = true;
+        using Bitmap again = Snapshot(form, "Neumorphic_Halo_Enabled");
+        Assert.Equal(shade, At(again, 80, 65));
+        row.Location = new Point(150, 90);
+        using Bitmap moved = Snapshot(form, "Neumorphic_Halo_Moved");
+        Assert.Equal(surface, At(moved, 80, 28));
+        Assert.Equal(surface, At(moved, 80, 65));
+        Assert.Equal(shade, At(moved, 200, 125));
+
+        row.Visible = false;
+        using Bitmap hidden = Snapshot(form, "Neumorphic_Halo_Hidden");
+        Assert.Equal(surface, At(hidden, 200, 125));
+    }
+
+    [Fact]
+    public void ButtonThatPaintsItself_HasNoShadowAround()
+    {
+        Application.SetTheme("neumorphic-light");
+        using Form form = new() { ClientSize = new Size(200, 100), StartPosition = FormStartPosition.Manual, Location = new Point(5, 5) };
+        form.Controls.Add(new PaintedButton { Bounds = new Rectangle(30, 30, 100, 32) });
+        form.Show();
+        Point origin = form.PointToScreen(Point.Empty) - (Size)form.Location;
+        using Bitmap image = Snapshot(form, "Neumorphic_Halo_OwnPaint");
+        Assert.Equal(image.GetPixel(origin.X + 180, origin.Y + 90), image.GetPixel(origin.X + 80, origin.Y + 65));
+    }
+
+    private sealed class PaintedButton : Button
+    {
+        protected override void OnPaint(PaintEventArgs e) => e.Graphics.Clear(Color.Red);
     }
 
     [Fact]

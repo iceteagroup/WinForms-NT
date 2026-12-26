@@ -588,6 +588,10 @@ public partial class TabControl
             int depthExtent = NTVertical ? client.Width : client.Height;
             Rectangle pane = new(0, depth - 1, lengthExtent, Math.Max(0, depthExtent - depth + 1));
             NTDrawCanonical(g, client, pane, PartPane, 1);
+            if (_alignment == TabAlignment.Top)
+            {
+                NTSetPaintedHalo(ThemeClass, PartPane, 1, pane);
+            }
         }
 
         // The unselected tabs, the hot one last (adjacent tabs share their border).

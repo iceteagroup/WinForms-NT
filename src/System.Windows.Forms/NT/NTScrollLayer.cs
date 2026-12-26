@@ -857,9 +857,10 @@ internal sealed class NTScrollLayer
         {
             // Inside the owner: clip by the ancestors up to (not including) the owner, whose content extends beyond its
             // viewport.
+            int reach = inParent ? control.NTHaloReach : 0;
             for (Control? c = control.ParentInternal; c is not null && c != owner && !IsVoid(surfaceRect); c = c.ParentInternal)
             {
-                surfaceRect.Intersect(new Rectangle(c.NTClientOriginOnSurface, c.ClientSize));
+                surfaceRect.Intersect(Rectangle.Inflate(new Rectangle(c.NTClientOriginOnSurface, c.ClientSize), reach, reach));
             }
 
             layer.InvalidateSurface(surfaceRect);

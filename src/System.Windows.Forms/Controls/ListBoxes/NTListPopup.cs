@@ -225,6 +225,13 @@ internal sealed class NTListPopup : Control
 
     internal override bool NTHandlesMouseWheel => true;
 
+    internal override bool? NTCanScrollFurther(bool vertical, bool forward)
+        => vertical && !_list.MultiColumn && (forward ? _list.TopIndex < _list.MaxTopIndex : _list.TopIndex > 0);
+
+    internal override int NTTouchLineHeight(bool vertical) => vertical ? _list.GetItemHeight(_list.TopIndex) : 0;
+
+    internal override NTScrollArea? NTScrollArea => _list.ScrollArea();
+
     internal override bool NTOnMouseWheel(Point location, int deltaX, int deltaY)
     {
         _list.MouseWheel(deltaY);

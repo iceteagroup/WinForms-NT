@@ -9,6 +9,8 @@
 //   rows that moved (a scroll: a copy of rows the window shows), deflated; applied to a copy of each window's pixels,
 //   then to its canvas. Every frame is acknowledged: the server sends the next ones only then, so a slow link gets
 //   fewer frames instead of a queue.
+// - Local scrolling: the wheel and a finger move the pixels of a panel, a list or a grid here at once
+//   (remote-scroll.js).
 // - Input: the events winforms-nt.js queues (the numbers RemotePlatform reads) are sent as they come.
 // - The connection: the session survives a lost connection; this page connects again and gets everything back.
 // - The key: every message to the server is signed with this tab's key (remote-key.js), which the session is bound
@@ -16,6 +18,7 @@
 
 import * as wf from './winforms-nt.js';
 import { ClientKey, policy } from './remote-key.js';
+import { createLocalScrolling } from './remote-scroll.js';
 
 const OP_SOLID = 1;
 const OP_XOR = 2;
@@ -26,10 +29,8 @@ const OP_RAW = 4;
 const OP_INDEXED = 0x80;
 // The scroll regions of the window as of the frame's pixels (RemoteFrames.OpRegions): local scrolling.
 const OP_REGIONS = 5;
-// A local scroll the server's frames never acknowledged (it did not repaint) is forgotten after four times the time the
-// server takes to acknowledge one (measured), within these bounds.
-const STALE_MIN_MS = 500;
-const STALE_MAX_MS = 4000;
+const LONG_PRESS_MS = 450;     // a finger held still this long, then moved, is a mouse drag (NTTouchInput)
+const STOPPED_AFTER = 40;      // no move this long before the lift: no fling (NTVelocityTracker)
 // Uploads larger than this show their progress in the status line.
 const PROGRESS_BYTES = 1 << 20;
 // The broker's routing id of this tab's session (not a credential: the key is), and the id of this tab's key.
@@ -71,6 +72,7 @@ const calls = {
   createWindow: wf.createWindow,
   destroyWindow: (id) => {
     images.delete(id);
+    scrolling.forget(id);
     wf.destroyWindow(id);
   },
   setBounds: (id, x, y, width, height, surfaceWidth, surfaceHeight) => {
@@ -396,7 +398,7 @@ async function applyFrame(buffer) {
     while (p < ops.length) {
       const op = ops[p];
       if (op === OP_REGIONS) {
-        p = readRegions(id, ops, ov, p);
+        p = scrolling.readRegions(id, ops, ov, p);
         continue;
       }
 
@@ -471,7 +473,7 @@ async function applyFrame(buffer) {
     }
 
     // The regions scrolled ahead of the server are drawn as the page shows them, over what the frame put there.
-    drawRegions(id);
+    scrolling.drawRegions(id);
   }
 
   if (socket && socket.readyState === WebSocket.OPEN) {
@@ -480,285 +482,43 @@ async function applyFrame(buffer) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Local scrolling (docs/REMOTE.md, "Local scrolling")
-// ---------------------------------------------------------------------------------------------------------------------
-//
-// The wheel or a finger over a scrollable panel moves its pixels here at once, before the server answers; the server's
-// frames then bring the rows that came in. The window's own pixels (images) stay what the server sent, so its frames
-// apply as before: the region is only drawn shifted on the canvas, by the distance between the position shown and the
-// one in the frame.
-//
-// Reconciliation, as in networked games: each local scroll is kept with the sequence number of the input event it
-// predicts (moves, wheel and frame events carry one); a frame says which input the server has applied as of its pixels
-// (RemotePlatform.AppliedInput), and the target is the frame's position plus the local scrolls it does not show yet.
-// So the target is never more than the input in flight away from the server, whatever the server did with it (scrolled
-// another control, nothing, more than predicted): a wrong guess lasts one round trip.
-
-const regions = new Map();   // window id -> Map(region id -> region)
-let regionAnimation = 0;
-let ackMs = 300;   // the time from an input event to the frame that applied it (a moving average)
-
-const staleMs = () => Math.min(STALE_MAX_MS, Math.max(STALE_MIN_MS, 4 * ackMs));
-
-/** Reads an OP_REGIONS operation of a frame for window id at p: the window's regions now. Returns the next operation. */
-function readRegions(id, ops, ov, p) {
-  const count = ov.getUint16(p + 1, true);
-  const applied = ov.getUint32(p + 3, true);
-  let q = p + 7;
-  const previous = regions.get(id) ?? new Map();
-  const next = new Map();
-  const now = performance.now();
-  for (let i = 0; i < count; i++) {
-    const r = {
-      id: ov.getUint32(q, true),
-      x: ov.getUint16(q + 4, true), y: ov.getUint16(q + 6, true), w: ov.getUint16(q + 8, true), h: ov.getUint16(q + 10, true),
-      posX: ov.getInt32(q + 12, true), posY: ov.getInt32(q + 16, true),
-      maxX: ov.getInt32(q + 20, true), maxY: ov.getInt32(q + 24, true),
-      axes: ops[q + 28], perUnit: ov.getUint16(q + 29, true) / 1000, opaque: [],
-    };
-    const n = ov.getUint16(q + 31, true);
-    q += 33;
-    for (let k = 0; k < n; k++, q += 8) {
-      r.opaque.push([ov.getUint16(q, true), ov.getUint16(q + 2, true), ov.getUint16(q + 4, true), ov.getUint16(q + 6, true)]);
-    }
-
-    const old = previous.get(r.id);
-    r.pending = [];
-    for (const step of old?.pending ?? []) {
-      if (step.seq > applied) {
-        r.pending.push(step);
-      } else if (!step.measured) {
-        ackMs = ackMs * 0.8 + (now - step.time) * 0.2;
-      }
-    }
-
-    r.showX = old ? old.showX : r.posX;
-    r.showY = old ? old.showY : r.posY;
-    r.drawn = old ? old.drawn : false;
-    reconcile(r);
-    next.set(r.id, r);
-  }
-
-  regions.set(id, next);
-  animateRegions();
-  return q;
-}
-
-/** The target: the server's position plus the local scrolls it does not show yet, within the region. */
-function reconcile(r) {
-  let x = r.posX;
-  let y = r.posY;
-  for (const step of r.pending) {
-    x += step.x;
-    y += step.y;
-  }
-
-  r.targetX = Math.min(Math.max(x, 0), r.maxX);
-  r.targetY = Math.min(Math.max(y, 0), r.maxY);
-}
-
-const inside = (x, y, rx, ry, rw, rh) => x >= rx && y >= ry && x < rx + rw && y < ry + rh;
-
-/** A wheel event (see scrollUnits): the position shown follows the target smoothly. */
-function onWheel(id, x, y, dx, dy, seq) {
-  if (scrollUnits(id, x, y, dx, dy, seq, false)) {
-    animateRegions();
-  }
-}
-
-/**
- * Moves the target of the region the server will scroll for wheel units dx, dy at (x, y) (device pixels of window
- * id's surface), as input event seq: the innermost region that contains the point and can still scroll that way
- * (scroll chaining), unless a control there takes the wheel itself. One unit is one logical pixel; a positive dy
- * scrolls up, a positive dx to the right (ScrollableControl). With direct (a finger), the position shown is the target
- * at once. Returns true when a region took it, false when every region there is at its end that way (the server
- * bounces the content), null when the server alone knows (no region there, or a control that takes the wheel itself:
- * a list, a grid, a timeline...).
- */
-function scrollUnits(id, x, y, dx, dy, seq, direct) {
-  const map = regions.get(id);
-  if (!map || (dx === 0 && dy === 0)) {
-    return null;
-  }
-
-  const candidates = [...map.values()].filter((r) => inside(x, y, r.x, r.y, r.w, r.h)).sort((a, b) => a.w * a.h - b.w * b.h);
-  const now = performance.now();
-  let taken = false;
-  let unknown = false;
-  for (const [vertical, units] of [[true, dy], [false, dx]]) {
-    if (units === 0) {
-      continue;
-    }
-
-    let atEnd = false;
-    for (const r of candidates) {
-      if (r.opaque.some(([ox, oy, ow, oh]) => inside(x, y, ox, oy, ow, oh))) {
-        // A control there takes the wheel (a list, a grid, a text box...): the server's answer is awaited.
-        unknown = true;
-        break;
-      }
-
-      if (!(r.axes & (vertical ? 2 : 1))) {
-        continue;
-      }
-
-      const axis = vertical ? 'Y' : 'X';
-      const current = r['target' + axis];
-      const target = Math.min(Math.max(current + (vertical ? -units : units) * r.perUnit, 0), r['max' + axis]);
-      if (target === current) {
-        atEnd = true;
-        continue;   // at its end: the server passes the movement to the panel around it
-      }
-
-      r.pending.push({ seq, time: now, x: vertical ? 0 : target - current, y: vertical ? target - current : 0 });
-      reconcile(r);
-      if (direct) {
-        r['show' + axis] = r['target' + axis];
-      }
-
-      taken = true;
-      atEnd = false;
-      break;
-    }
-
-    unknown ||= !taken && !atEnd;
-  }
-
-  if (taken && direct) {
-    drawRegions(id);
-  }
-
-  return taken ? true : unknown ? null : false;
-}
-
-// ---------------------------------------------------------------------------------------------------------------------
-// Under a finger: the server's rules (RemotePlatform.Touch.cs), so the page pans and flings as the server will.
+// Local scrolling (remote-scroll.js; docs/REMOTE.md, "Local scrolling"): the server's rules for a finger
 // ---------------------------------------------------------------------------------------------------------------------
 
-const TOUCH_SLOP = 8;        // CSS pixels a finger moves before a press becomes a pan
-const LONG_PRESS_MS = 450;   // a finger held still this long, then moved, is a mouse drag (no pan)
-const VELOCITY_WINDOW = 80;  // NTVelocityTracker: the movement the velocity is estimated from (ms)
-const STOPPED_AFTER = 40;    // no move this long before the lift: no fling
 const FLING_TIME_CONSTANT = 325, FLING_END_VELOCITY = 0.08, FLING_STOP_VELOCITY = 0.04, FLING_MINIMUM = 0.1;   // NTFling
 
-let gesture = null;   // the primary finger's gesture
-let fling = null;     // the fling after it
-
-function onTouch(kind, id, x, y, scale, time, seq) {
-  time = Math.trunc(time);   // the server's times are whole milliseconds
-  if (kind === 'down') {
-    // The server stops its fling when the finger goes down; the page's fling stops too (the steps it predicted
-    // that the server did not make are dropped when the frames say what it applied).
-    fling = null;
-    gesture = { id, x0: x, y0: y, down: time, lastStill: time, firstMove: 0, mode: 'pending', axes: 0, lastX: x, lastY: y, restX: 0, restY: 0, scale, taken: true, samples: [] };
-    addSample(gesture, time, x, y);
-    return;
-  }
-
-  const g = gesture;
-  if (!g || g.id !== id) {
-    return;
-  }
-
-  if (kind === 'move') {
-    addSample(g, time, x, y);
-    const moved = Math.abs(x - g.x0) + Math.abs(y - g.y0) > TOUCH_SLOP;
-    if (!g.firstMove) {
-      g.firstMove = time;
+const scrolling = createLocalScrolling({ images, surface: wf.surface, pushFling: wf.pushFling }, {
+  // Scroll chaining (NTTopLevelWindow.ScrollChain): each movement goes to the innermost control that can still scroll.
+  wheelTransaction: false,
+  latches: false,
+  cssSteps: true,
+  scrollsWithinSlop: true,
+  velocityWindow: 80,   // NTVelocityTracker
+  heldStill: (g) => g.firstMove - g.down >= LONG_PRESS_MS || g.lastStill - g.down >= LONG_PRESS_MS,
+  panAxes: (dx, dy) => (dx > dy * 2 ? 1 : dy > dx * 2 ? 2 : 3),
+  // NTFling, from the velocity of NTVelocityTracker.
+  fling: (g, time) => {
+    const [vx, vy] = velocity(g.samples, time);
+    const x = flingAxis(g.axes & 1 ? vx : 0);
+    const y = flingAxis(g.axes & 2 ? vy : 0);
+    if (Math.abs(g.axes & 1 ? vx : 0) + Math.abs(g.axes & 2 ? vy : 0) < FLING_MINIMUM) {
+      return null;
     }
 
-    if (!moved) {
-      g.lastStill = time;
-    }
+    return { duration: Math.max(x.duration, y.duration), offset: (t) => [Math.round(x.offset(t)), Math.round(y.offset(t))] };
+  },
+});
 
-    if (g.mode === 'pending' && moved) {
-      if ((g.firstMove || time) - g.down >= LONG_PRESS_MS || g.lastStill - g.down >= LONG_PRESS_MS) {
-        g.mode = 'none';   // press and hold, then move: a mouse drag
-      } else {
-        g.mode = 'pan';
-        const dx = Math.abs(x - g.x0);
-        const dy = Math.abs(y - g.y0);
-        g.axes = dx > dy * 2 ? 1 : dy > dx * 2 ? 2 : 3;
-      }
-    }
-
-    if (g.mode === 'pan') {
-      g.taken = pan(g, x - g.lastX, y - g.lastY, seq);
-    }
-
-    g.lastX = x;
-    g.lastY = y;
-    return;
-  }
-
-  gesture = null;
-  if (g.mode === 'pan' && kind === 'up' && g.taken !== false) {
-    // Content pulled past its end springs back on the server (no fling); else the fling, from the same velocity. The
-    // page runs it, and the server applies its steps (FLING events), as it would the finger's: one curve, not two.
-    // Where the server alone knows (no region, a list or a grid that scrolls itself) the page still runs it, showing
-    // nothing itself; the server ignores the steps once one is not taken.
-    let [vx, vy] = velocity(g.samples, time);
-    vx = g.axes & 1 ? vx : 0;
-    vy = g.axes & 2 ? vy : 0;
-    if (Math.abs(vx) + Math.abs(vy) >= FLING_MINIMUM) {
-      fling = { g, x: flingAxis(vx), y: flingAxis(vy), start: time, deliveredX: 0, deliveredY: 0 };
-      requestAnimationFrame(stepFling);
-    }
-  }
-}
-
-/** The finger (or a fling) moved by (dx, dy) CSS pixels: whole wheel units, the rest kept, as the server's Pan. */
-function pan(g, dx, dy, seq) {
-  if (g.axes & 1) {
-    g.restX -= dx;
-  }
-
-  if (g.axes & 2) {
-    g.restY += dy;
-  }
-
-  const ux = Math.trunc(g.restX);
-  const uy = Math.trunc(g.restY);
-  g.restX -= ux;
-  g.restY -= uy;
-  if (ux === 0 && uy === 0) {
-    return true;
-  }
-
-  // The server scrolls from the control under the point where the finger went down.
-  return scrollUnits(g.id, g.x0 * g.scale, g.y0 * g.scale, ux, uy, seq, true);
-}
-
-function addSample(g, time, x, y) {
-  const samples = g.samples;
-  if (samples.length && time < samples[samples.length - 1][0]) {
-    samples.length = 0;
-  }
-
-  samples.push([time, x, y]);
-  let keep = 0;
-  while (keep < samples.length - 2 && time - samples[keep][0] > VELOCITY_WINDOW) {
-    keep++;
-  }
-
-  samples.splice(0, keep);
-}
-
-/** NTVelocityTracker.Compute: the least-squares velocity (CSS pixels per ms) of the last VELOCITY_WINDOW ms. */
+/** NTVelocityTracker.Compute: the least-squares velocity (CSS pixels per ms) of the samples kept (velocityWindow). */
 function velocity(samples, upTime) {
   if (samples.length < 2 || upTime - samples[samples.length - 1][0] > STOPPED_AFTER) {
     return [0, 0];
   }
 
   const last = samples[samples.length - 1][0];
-  let first = 0;
-  while (first < samples.length - 2 && last - samples[first][0] > VELOCITY_WINDOW) {
-    first++;
-  }
-
-  const n = samples.length - first;
+  const n = samples.length;
   let mt = 0, mx = 0, my = 0;
-  for (let i = first; i < samples.length; i++) {
+  for (let i = 0; i < samples.length; i++) {
     mt += samples[i][0] - last;
     mx += samples[i][1];
     my += samples[i][2];
@@ -768,7 +528,7 @@ function velocity(samples, upTime) {
   mx /= n;
   my /= n;
   let stt = 0, stx = 0, sty = 0;
-  for (let i = first; i < samples.length; i++) {
+  for (let i = 0; i < samples.length; i++) {
     const t = samples[i][0] - last - mt;
     stt += t * t;
     stx += t * (samples[i][1] - mx);
@@ -794,154 +554,13 @@ function flingAxis(v) {
   };
 }
 
-/** A frame of the fling: the whole pixels of the curve since the last frame, sent to the server and predicted. */
-function stepFling(now) {
-  const f = fling;
-  if (!f) {
-    return;
-  }
+wf.setWheelListener((id, x, y, dx, dy, seq, time) => scrolling.onWheel(id, x, y, dx, -dy, seq, time));
+wf.setTouchListener((kind, id, x, y, scale, time, seq) =>
+  // The server's times are whole milliseconds.
+  scrolling.onTouch(kind, id, x, y, Math.trunc(time), seq, true, { id, x: x * scale, y: y * scale, scale }));
 
-  const elapsed = now - f.start;
-  const duration = Math.max(f.x.duration, f.y.duration);
-  const tx = Math.round(f.x.offset(Math.min(elapsed, duration)));
-  const ty = Math.round(f.y.offset(Math.min(elapsed, duration)));
-  const dx = tx - f.deliveredX;
-  const dy = ty - f.deliveredY;
-  f.deliveredX = tx;
-  f.deliveredY = ty;
-  if (dx !== 0 || dy !== 0) {
-    // The server applies this very step (it runs no fling of its own), so its frames show what the page predicted.
-    const seq = wf.pushFling(f.g.id, dx, dy);
-    f.g.restX = 0;
-    f.g.restY = 0;
-    if (pan(f.g, dx, dy, seq) === false) {
-      fling = null;   // the end: the server bounces the content (NTOverscroll)
-      return;
-    }
-  }
-
-  if (elapsed < duration) {
-    requestAnimationFrame(stepFling);
-  } else {
-    fling = null;
-  }
-}
-
-/**
- * Moves the positions shown towards the targets, one step per animation frame, while one is not there; forgets the
- * local scrolls no frame acknowledged in time (the server did not repaint: nothing scrolled).
- */
-function animateRegions() {
-  if (regionAnimation) {
-    return;
-  }
-
-  regionAnimation = requestAnimationFrame(function step() {
-    regionAnimation = 0;
-    const now = performance.now();
-    let moving = false;
-    for (const [id, map] of regions) {
-      let changed = false;
-      for (const r of map.values()) {
-        if (r.pending.length && now - r.pending[0].time > staleMs()) {
-          r.pending = r.pending.filter((s) => now - s.time <= staleMs());
-          reconcile(r);
-        }
-
-        for (const axis of ['X', 'Y']) {
-          const target = r['target' + axis];
-          const show = r['show' + axis];
-          if (show !== target) {
-            // Most of the way each frame: a notch is shown in about 100 ms, as a browser scrolls.
-            const next = show + (target - show) * 0.35;
-            r['show' + axis] = Math.abs(target - next) < 0.5 ? target : next;
-            changed = true;
-          }
-        }
-
-        moving ||= r.pending.length > 0 || r.showX !== r.targetX || r.showY !== r.targetY;
-      }
-
-      if (changed) {
-        drawRegions(id);
-      }
-    }
-
-    if (moving) {
-      animateRegions();
-    }
-  });
-}
-
-/**
- * Draws window id's regions as shown: the server's pixels moved by the distance between shown and sent positions (at
- * most the region), the part the server has not sent yet filled with the color of the edge the content left. The
- * distance is never more than the input in flight (reconcile), so the gap is what one round trip uncovers.
- */
-function drawRegions(id) {
-  const map = regions.get(id);
-  const image = images.get(id);
-  const target = wf.surface(id);
-  if (!map || !image || !target) {
-    return;
-  }
-
-  const context = target.context;
-  for (const r of map.values()) {
-    const ox = Math.max(-r.w, Math.min(r.w, Math.round(r.showX - r.posX)));
-    const oy = Math.max(-r.h, Math.min(r.h, Math.round(r.showY - r.posY)));
-    if (ox === 0 && oy === 0) {
-      if (r.drawn) {
-        // Back to what the server sent.
-        context.putImageData(image.image, 0, 0, r.x, r.y, r.w, r.h);
-        r.drawn = false;
-      }
-
-      continue;
-    }
-
-    // Where the content left: the color along the edge it left from.
-    context.fillStyle = edgeColor(image, r, ox, oy);
-    if (oy > 0) {
-      context.fillRect(r.x, r.y + r.h - oy, r.w, oy);
-    } else if (oy < 0) {
-      context.fillRect(r.x, r.y, r.w, -oy);
-    }
-
-    if (ox > 0) {
-      context.fillRect(r.x + r.w - ox, r.y, ox, r.h);
-    } else if (ox < 0) {
-      context.fillRect(r.x, r.y, -ox, r.h);
-    }
-
-    const w = r.w - Math.abs(ox);
-    const h = r.h - Math.abs(oy);
-    if (w > 0 && h > 0) {
-      context.putImageData(image.image, -ox, -oy, r.x + Math.max(0, ox), r.y + Math.max(0, oy), w, h);
-    }
-
-    r.drawn = true;
-  }
-}
-
-/** The most common color along the edge of region r that moved content leaves (the bottom when it moves up). */
-function edgeColor(image, r, ox, oy) {
-  const counts = new Map();
-  const data = image.data;
-  for (let i = 0; i < 16; i++) {
-    const x = oy !== 0 ? r.x + Math.floor((i + 0.5) * r.w / 16) : (ox > 0 ? r.x + r.w - 1 : r.x);
-    const y = oy !== 0 ? (oy > 0 ? r.y + r.h - 1 : r.y) : r.y + Math.floor((i + 0.5) * r.h / 16);
-    const o = (y * image.width + x) * 4;
-    const key = (data[o] << 16) | (data[o + 1] << 8) | data[o + 2];
-    counts.set(key, (counts.get(key) ?? 0) + 1);
-  }
-
-  const best = [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0];
-  return `rgb(${best >> 16},${(best >> 8) & 255},${best & 255})`;
-}
-
-wf.setWheelListener(onWheel);
-wf.setTouchListener(onTouch);
+// What the tests read (tests/remote/scroll.js): the regions and the gesture's state.
+globalThis.__winformsntScroll = scrolling;
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Input

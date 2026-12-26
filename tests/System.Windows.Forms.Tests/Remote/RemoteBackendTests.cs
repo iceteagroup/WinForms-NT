@@ -282,7 +282,19 @@ public class RemoteBackendTests
         frames.SetClientSize(1, width, height);
         frames.OnConnected(1);
 
-        RemoteFrames.ScrollRegion page = new(7, new Rectangle(0, 10, 128, 80), new Point(0, 240), new Point(0, 900), 2, 1.5f, [new Rectangle(10, 20, 30, 40)]);
+        RemoteFrames.ScrollRegion page = new(7, new Rectangle(0, 10, 128, 80), new Point(0, 24), new Point(0, 90), RemoteFrames.RegionFlags.Vertical | RemoteFrames.RegionFlags.Lines)
+        {
+            Wheel = 3,
+            WheelX = 1.5f,
+            WheelRule = RemoteFrames.WheelRule.KeepsRest,
+            Line = 16.5f,
+            FingerLine = 17,
+            Before = [16, 40],
+            After = [20, 36, 52],
+            Parts = [new RemoteFrames.ScrollPart(new Rectangle(20, 30, 108, 60), true, true), new RemoteFrames.ScrollPart(new Rectangle(20, 10, 108, 20), true, false)],
+            Opaque = [new Rectangle(10, 20, 30, 40)],
+            Fixed = [new Rectangle(120, 30, 6, 20)],
+        };
         byte[] image = Picture(width, height, 1);
         frames.SetScrollRegions(1, [page]);
         Present(frames, 1, image, width, height, new Rectangle(0, 0, width, height));

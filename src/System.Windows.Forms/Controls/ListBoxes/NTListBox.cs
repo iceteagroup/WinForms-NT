@@ -543,6 +543,30 @@ internal sealed class NTListBox
         }
     }
 
+    /// <summary>
+    ///  How the list scrolls (<see cref="Control.NTScrollArea"/>), its client area at <paramref name="origin"/>; a
+    ///  multi-column list does not say.
+    /// </summary>
+    internal NTScrollArea? ScrollArea(Point origin = default)
+    {
+        if (MultiColumn || MaxTopIndex == 0)
+        {
+            return null;
+        }
+
+        int line = GetItemHeight(_top);
+        (int[] before, int[] after) = VariableHeight
+            ? NTScrollArea.Distances(line, n => _top + n >= 0 && _top + n < _items.Count ? _items[_top + n].Height : null)
+            : ([], []);
+        int lines = SystemInformation.MouseWheelScrollLines;
+        return new NTScrollArea(new Rectangle(origin, _clientSize), new Point(0, _top), new Point(0, MaxTopIndex), line)
+        {
+            Wheel = lines < 0 ? PageSize : Math.Max(1, lines),
+            Before = before,
+            After = after,
+        };
+    }
+
     /// <summary>LB_GETTOPINDEX / LB_SETTOPINDEX.</summary>
     internal int TopIndex
     {

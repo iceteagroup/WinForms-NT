@@ -237,7 +237,7 @@ flowchart LR
 3. **The display client** (`src/System.Windows.Forms.Remote/client`): `winforms-nt.js` (the windows, one canvas per
    top-level window, the DOM events translated, the IME text field, touch, the clipboard; started from the browser
    backend's script, without its WebAssembly parts), `winforms-nt-remote.js` (the connection: runs the server's calls,
-   applies the frames, sends the queued events), `remote-key.js` (the key of the session, the signatures),
+   applies the frames, sends the queued events), `remote-scroll.js` (local scrolling), `remote-key.js` (the key of the session, the signatures),
    `remote-webview.js` and `remote-webview-sw.js` (the application's documents in web views), with `index.html`.
    Embedded in the backend and in the runner.
 
@@ -405,24 +405,35 @@ button, with the repaints they cause, about 7 KB; switching to a tab that repain
 
 ### Local scrolling
 
-The wheel over a scrollable panel moves it in the page at once, before the server answers: a notch used to show
+The wheel or a finger over a panel, list, tree, grid or drop-down moves it in the page at once, before the server
+answers, as RDP moves the pixels it has and then paints what came in: a notch used to show
 nothing for a whole round trip and then jump. Measured on a link of 150 ms each way (Northwind at 1024×600): the page
 moves 45–50 ms after a notch (it was about 410 ms), smoothly, and ends on the server's picture.
 
+`remote-scroll.js` and `RemoteFrames.Regions.cs` (the wire format) are the same in WinForms-NT, WPF NT and MAUI NT: change
+them in all three. What differs (when a press becomes a pan, the release velocity, the curve of a fling) is in the rules
+each remote client gives the script, so each stack flings as it does on the desktop.
+
 - **The regions.** With its pixels, each frame carries the window's scroll regions when they changed (operation 5,
   `RemoteFrames.ScrollRegion`): the visible `ScrollableControl`s that scroll on an axis and take the wheel as
-  `ScrollableControl` does (one wheel unit, one pixel; no `MouseWheel` handler, no wheel code of their own), each with
+  `ScrollableControl` does (one wheel unit, one pixel; no `MouseWheel` handler, no wheel code of their own), and the
+  lists, trees, grids and combo box drop-downs (`Control.NTScrollArea`: whether they scroll by rows or pixels, the
+  heights of the rows around the first one, their headers and frozen parts), each with
   its visible client area, scroll position and largest position (device pixels), its axes, the device pixels of a
-  wheel unit, and the parts of it where a control takes the wheel itself (lists, grids, text boxes, controls with
-  wheel code or a handler: `Control.NTMayTakeWheel`), where nothing is predicted. `RemoteWindow` collects them at each
+  wheel unit, and the parts of it where a control takes the wheel itself (text boxes, controls with wheel code
+  or a handler: `Control.NTMayTakeWheel`), where nothing is predicted. `RemoteWindow` collects them at each
   present, so the positions are those of the frame's pixels.
 - **The prediction.** A wheel event goes to the server as before. The page also picks the region the server will
   scroll (the innermost one at the point that can still scroll that way, as scroll chaining does) and moves its
   target position by the same wheel units; the position shown follows the target (most of the way each animation
   frame, a notch in about 100 ms). The window's pixels stay what the server sent: the region is drawn on the canvas
-  from them, moved by the distance between the position shown and the frame's position, with the color of the edge
-  it leaves in the gap. Each frame with a new position shortens that distance, so the server's rows replace the gap
-  without a jump.
+  from them, moved by the distance between the position shown and the frame's position. Each frame with a new position
+  shortens that distance, so the server's rows replace the gap without a jump.
+- **The strip that came in.** What the server has not sent yet has the region's background color at first (the most
+  common color in it), so nothing flickers on a fast link; when its rows are later than 150 ms (`LATE_MS`) it shimmers, a
+  light that crosses the region, until they come (a plain tint with reduced motion). RDP shows the old pixels twice there.
+- **What stays in place.** Headers and frozen columns are parts of the region that move on one axis or not at all; scroll
+  indicators drawn over the content are drawn again where they are.
 - **Under a finger** the page applies the server's own rules (RemotePlatform.Touch.cs): a press becomes a pan after
   8 CSS pixels unless the finger was held still 450 ms, the axes lock on the first movement, the finger's pixels
   become whole wheel units with the rest kept, from the control under the point where it went down; the position
@@ -442,8 +453,11 @@ moves 45–50 ms after a notch (it was about 410 ms), smoothly, and ends on the 
   does not include yet. So a wrong guess (the server scrolled another control, or nothing, or further) lasts one round
   trip, and the gap shown is never more than the input in flight uncovers. A local scroll no frame acknowledges (the
   server did not repaint) is forgotten after four times the measured acknowledgement time (0.5 to 4 s).
-- Not predicted yet: grids and lists that scroll by rows (they repaint), and touchpad momentum beyond what the wheel
-  events say.
+- Not predicted: a `DataGridView` from right to left, or with more than 5000 rows some of which are hidden, text boxes,
+  controls with their own wheel code, and touchpad momentum beyond what the wheel events say.
+
+`tests/remote/scroll.js` checks each kind behind a link of 100 ms each way: the page moves first, the server ends where
+the page did, nothing goes backwards, the strip is plain and then shimmers.
 
 ## Input
 
@@ -636,6 +650,9 @@ winforms-nt serve --app /crm=Crm.dll --app /sales=Sales.dll   # two applications
     a WebView2 is an iframe of the page over its control, its scripts' results come back from the page, its document
     and the application post messages both ways, a click in the document reaches its script, a navigation to `file:`
     is refused; the main form floats; the trace has the events and frames.
+  - `scroll.js` (`tests/remote/apps/WinFormsScrollProbe`), behind a link of 100 ms each way: a panel, a list, a tree, a
+    list view, a grid and a list with rows of different heights, under the wheel, a finger and a fling ("Local
+    scrolling").
   - `compat.js`: an unmodified Windows build, `tests/binary-compat/apps/CustomerDesk` (net8.0-windows, compiled
     against Microsoft's reference assemblies, its `CustomerDesk.exe` named), served through `winforms-nt run` and the
     compat directory: it runs on the remote backend; the page shows the application's pixels exactly; a click on a

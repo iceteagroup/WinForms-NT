@@ -23,7 +23,7 @@ namespace System.Windows.Forms.Platform.Remote;
 ///  the shadow with the waiting tiles over it. At most <see cref="MaxInFlight"/> frames wait for the client's
 ///  acknowledgement; damage made meanwhile is merged, so a slow link shows fewer frames instead of falling behind.
 /// </summary>
-internal sealed class RemoteFrames : IDisposable
+internal sealed partial class RemoteFrames : IDisposable
 {
     internal const int Tile = 64;
     internal const int MaxInFlight = 3;
@@ -36,27 +36,6 @@ internal sealed class RemoteFrames : IDisposable
     // Set on OpRaw and OpXor: the pixels are a palette (a count less one, then that many RGBA colors) and an index per
     // pixel. A tile of a user interface has few colors (text on a background, anti-aliased): a third less after deflate.
     internal const byte OpIndexed = 0x80;
-
-    // The scroll regions of the window as of this frame's pixels (ScrollRegion), for the client's prediction of a
-    // wheel or finger scroll: a count (u16), the sequence number of the last input event applied (u32, see
-    // RemotePlatform.AppliedInput), then per region its id (u32), its rectangle (u16 x4, device pixels), its scroll
-    // position and largest position (i32 x4, device pixels), its axes (u8: 1 horizontal, 2 vertical), the device pixels
-    // of one wheel unit (u16, thousandths) and the rectangles where the wheel does not reach it (u16 count, u16 x4 each).
-    internal const byte OpRegions = 5;
-
-    /// <summary>
-    ///  A panel the client may scroll ahead of the server under the wheel (docs/REMOTE.md, "Local scrolling"): its
-    ///  visible client area, its scroll position and largest position (device pixels), the axes it scrolls on, the
-    ///  device pixels of one wheel unit, and the parts of it where a control takes the wheel itself.
-    /// </summary>
-    internal readonly record struct ScrollRegion(int Id, Rectangle Bounds, Point Position, Point Max, byte Axes, float PerUnit, Rectangle[] Opaque)
-    {
-        public bool Equals(ScrollRegion other)
-            => Id == other.Id && Bounds == other.Bounds && Position == other.Position && Max == other.Max && Axes == other.Axes
-                && PerUnit == other.PerUnit && Opaque.AsSpan().SequenceEqual(other.Opaque);
-
-        public override int GetHashCode() => HashCode.Combine(Id, Bounds, Position, Max, Axes, PerUnit, Opaque.Length);
-    }
 
     // A scroll is sent as a copy of the rows the client already has (OpCopy) when at least this many rows moved.
     private const int MinCopyRows = 24;
@@ -614,102 +593,6 @@ internal sealed class RemoteFrames : IDisposable
         }
 
         return ops.Length == 0 ? null : ops.ToArray();
-    }
-
-    private static void WriteRegions(MemoryStream ops, ScrollRegion[] regions, long applied)
-    {
-        using BinaryWriter writer = new(ops, System.Text.Encoding.UTF8, leaveOpen: true);
-        writer.Write(OpRegions);
-        writer.Write((ushort)regions.Length);
-        writer.Write((uint)applied);
-        foreach (ScrollRegion region in regions)
-        {
-            writer.Write((uint)region.Id);
-            WriteRect(writer, region.Bounds);
-            writer.Write(region.Position.X);
-            writer.Write(region.Position.Y);
-            writer.Write(region.Max.X);
-            writer.Write(region.Max.Y);
-            writer.Write(region.Axes);
-            writer.Write((ushort)Math.Clamp(Math.Round(region.PerUnit * 1000), 1, ushort.MaxValue));
-            writer.Write((ushort)region.Opaque.Length);
-            foreach (Rectangle opaque in region.Opaque)
-            {
-                WriteRect(writer, opaque);
-            }
-        }
-
-        static void WriteRect(BinaryWriter writer, Rectangle r)
-        {
-            writer.Write((ushort)Math.Max(0, r.X));
-            writer.Write((ushort)Math.Max(0, r.Y));
-            writer.Write((ushort)Math.Max(0, r.Width));
-            writer.Write((ushort)Math.Max(0, r.Height));
-        }
-    }
-
-    /// <summary>The size of an OpRegions operation that starts at <paramref name="p"/>.</summary>
-    private static int RegionsSize(ReadOnlySpan<byte> ops, int p)
-    {
-        int count = BinaryPrimitives.ReadUInt16LittleEndian(ops[(p + 1)..]);
-        int q = p + 7;
-        for (int i = 0; i < count; i++)
-        {
-            q += 4 + 8 + 16 + 1 + 2;
-            int opaque = BinaryPrimitives.ReadUInt16LittleEndian(ops[q..]);
-            q += 2 + (opaque * 8);
-        }
-
-        return q - p;
-    }
-
-    /// <summary>The scroll regions of a frame's (inflated) operations, if it has them (for the tests).</summary>
-    internal static ScrollRegion[]? Regions(ReadOnlySpan<byte> ops) => Regions(ops, out _);
-
-    /// <summary>The scroll regions of a frame's (inflated) operations and the input applied, if it has them (for the tests).</summary>
-    internal static ScrollRegion[]? Regions(ReadOnlySpan<byte> ops, out long applied)
-    {
-        applied = 0;
-        int p = 0;
-        while (p < ops.Length)
-        {
-            if (ops[p] == OpRegions)
-            {
-                int count = BinaryPrimitives.ReadUInt16LittleEndian(ops[(p + 1)..]);
-                applied = BinaryPrimitives.ReadUInt32LittleEndian(ops[(p + 3)..]);
-                ScrollRegion[] regions = new ScrollRegion[count];
-                int q = p + 7;
-                for (int i = 0; i < count; i++)
-                {
-                    int id = (int)BinaryPrimitives.ReadUInt32LittleEndian(ops[q..]);
-                    Rectangle bounds = Rect(ops, q + 4);
-                    q += 12;
-                    Point position = new(BinaryPrimitives.ReadInt32LittleEndian(ops[q..]), BinaryPrimitives.ReadInt32LittleEndian(ops[(q + 4)..]));
-                    Point max = new(BinaryPrimitives.ReadInt32LittleEndian(ops[(q + 8)..]), BinaryPrimitives.ReadInt32LittleEndian(ops[(q + 12)..]));
-                    byte axes = ops[q + 16];
-                    float perUnit = BinaryPrimitives.ReadUInt16LittleEndian(ops[(q + 17)..]) / 1000f;
-                    int n = BinaryPrimitives.ReadUInt16LittleEndian(ops[(q + 19)..]);
-                    q += 21;
-                    Rectangle[] opaque = new Rectangle[n];
-                    for (int k = 0; k < n; k++, q += 8)
-                    {
-                        opaque[k] = Rect(ops, q);
-                    }
-
-                    regions[i] = new ScrollRegion(id, bounds, position, max, axes, perUnit, opaque);
-                }
-
-                return regions;
-            }
-
-            p += OpSize(ops, p);
-        }
-
-        return null;
-
-        static Rectangle Rect(ReadOnlySpan<byte> ops, int q) => new(
-            BinaryPrimitives.ReadUInt16LittleEndian(ops[q..]), BinaryPrimitives.ReadUInt16LittleEndian(ops[(q + 2)..]),
-            BinaryPrimitives.ReadUInt16LittleEndian(ops[(q + 4)..]), BinaryPrimitives.ReadUInt16LittleEndian(ops[(q + 6)..]));
     }
 
     /// <summary>The size of the operation that starts at <paramref name="p"/>.</summary>

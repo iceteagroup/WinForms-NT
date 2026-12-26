@@ -1368,6 +1368,24 @@ public partial class TreeView
 
     internal override int NTTouchLineHeight(bool vertical) => vertical ? Math.Max(1, _ntItemHeight) : 0;
 
+    internal override NTScrollArea? NTScrollArea
+    {
+        get
+        {
+            NTEnsureLayout();
+            Size client = ClientSize;
+            int visible = Math.Max(1, client.Height / _ntItemHeight);
+            int lines = SystemInformation.MouseWheelScrollLines;
+            Point max = new(Math.Max(0, _ntContentWidth - client.Width), Math.Max(0, _ntRows.Count - visible));
+            return !Scrollable || max == Point.Empty ? null
+                : new NTScrollArea(ClientRectangle, new Point(_ntScrollX, _ntTopRow), max, _ntItemHeight)
+                {
+                    Wheel = lines < 0 ? visible : Math.Max(1, lines),
+                    WheelX = NTIndent,
+                };
+        }
+    }
+
     internal override bool NTOnMouseWheel(Point location, int deltaX, int deltaY)
     {
         bool handled = base.NTOnMouseWheel(location, deltaX, deltaY);
@@ -1387,7 +1405,7 @@ public partial class TreeView
 
         if (deltaX != 0)
         {
-            NTScrollTo(_ntTopRow, _ntScrollX + (deltaX * NTIndent / 120));
+            NTScrollTo(_ntTopRow, _ntScrollX + (NTTopLevelWindow.IsTouchMovement ? deltaX : deltaX * NTIndent / 120));   // a finger: its own pixels
             return true;
         }
 

@@ -23,7 +23,8 @@
 
   <!--
     The page and the scripts it serves to the browser: index.html, winforms-nt.js (the windows), winforms-nt-remote.js
-    (the connection), remote-key.js (the key that signs the page's messages), remote-webview.js and remote-webview-sw.js
+    (the connection), remote-scroll.js (local scrolling, the same file in WPF NT and MAUI NT), remote-key.js (the key that
+    signs the page's messages), remote-webview.js and remote-webview-sw.js
     (the documents of web views). winforms-nt serve (tools/winforms-nt) embeds the same files.
   -->
   <ItemGroup>

@@ -77,7 +77,7 @@ Non-goals:
 
 Each touch backend has its own recognizer with the same rules (`AndroidPlatform.Touch.cs`, `IOSPlatform.Touch.cs`,
 `BrowserPlatform.Touch.cs`, `RemotePlatform.Touch.cs`, `WaylandTouch.cs`; the remote page repeats the rules in JavaScript
-to predict them, `winforms-nt-remote.js`). The core helps with `NTTopLevelWindow.Touch.cs` (docs/ARCHITECTURE.md, "Touch
+to predict them, `winforms-nt-remote.js` and `remote-scroll.js`). The core helps with `NTTopLevelWindow.Touch.cs` (docs/ARCHITECTURE.md, "Touch
 and on-screen keyboards").
 
 | Finger | Becomes | Where |

@@ -1540,9 +1540,60 @@ public partial class ListView
     }
 
     internal override int NTTouchLineHeight(bool vertical)
-        => vertical && !(_ntColumnMajor && !_ntVBarShown)
-            ? (_viewStyle is View.LargeIcon or View.Tile ? Math.Max(NTVerticalLine, _ntCell.Height / 2) : NTVerticalLine)
-            : 0;
+        => vertical && NTScrollsByRows ? NTVerticalLine : 0;
+
+    /// <summary>Details without groups scrolls by whole rows (<see cref="NTScrollTo"/>); the other views by pixels.</summary>
+    private bool NTScrollsByRows => _viewStyle == View.Details && !_ntGrouped;
+
+    private int NTWheelLine => _viewStyle is View.LargeIcon or View.Tile ? Math.Max(NTVerticalLine, _ntCell.Height / 2) : NTVerticalLine;
+
+    internal override NTScrollArea? NTScrollArea
+    {
+        get
+        {
+            NTEnsureLayout();
+            Point max = new(NTMaxScrollX, NTMaxScrollY);
+            if (!Scrollable || max == Point.Empty || _ntEditBox is not null || (_ntColumnMajor && !_ntVBarShown))
+            {
+                // The list view (and icons aligned to the left): the wheel scrolls the columns.
+                return null;
+            }
+
+            Rectangle client = ClientRectangle;
+            int top = NTItemsTop;
+            int lines = SystemInformation.MouseWheelScrollLines;
+            int page = Math.Max(1, client.Height - top);
+            NTScrollArea area = new(client, new Point(_ntScrollX, _ntScrollY), max, 0)
+            {
+                Wheel = lines < 0 ? page : Math.Max(1, lines) * NTWheelLine,
+                WheelX = FontHeight,
+                Parts = top == 0 ? [] :
+                [
+                    (new Rectangle(0, 0, client.Width, top), true, false),
+                    (new Rectangle(0, top, client.Width, page), true, true),
+                ],
+            };
+            if (!NTScrollsByRows)
+            {
+                return area;
+            }
+
+            // The last position shows the last row entirely: the step to it may be shorter than a row.
+            int height = Math.Max(1, _ntRowHeight);
+            int RowOf(int y) => (y + height - 1) / height;
+            int left = RowOf(max.Y) - RowOf(_ntScrollY);
+            return area with
+            {
+                Line = height,
+                Position = new Point(_ntScrollX, RowOf(_ntScrollY)),
+                Max = new Point(max.X, RowOf(max.Y)),
+                Wheel = lines < 0 ? Math.Max(1, page / height) : Math.Max(1, lines),
+                Before = _ntScrollY % height == 0 ? [] : [_ntScrollY % height],
+                After = max.Y % height == 0 || left is 0 or > NTScrollArea.KnownRows ? []
+                    : [.. Enumerable.Range(1, left).Select(n => Math.Min(_ntScrollY + (n * height), max.Y) - _ntScrollY)],
+            };
+        }
+    }
 
     internal override bool NTOnMouseWheel(Point location, int deltaX, int deltaY)
     {
@@ -1565,8 +1616,9 @@ public partial class ListView
             }
 
             int page = Math.Max(1, ClientSize.Height - NTItemsTop);
-            int line = _viewStyle is View.LargeIcon or View.Tile ? Math.Max(NTVerticalLine, _ntCell.Height / 2) : NTVerticalLine;
-            int delta = lines < 0 ? -page * Math.Sign(deltaY) : -deltaY * lines * line / 120;
+            int line = NTWheelLine;
+            int delta = NTTopLevelWindow.IsTouchMovement && !NTScrollsByRows ? -deltaY   // a finger: its own pixels
+                : lines < 0 ? -page * Math.Sign(deltaY) : -deltaY * lines * line / 120;
             if (delta == 0)
             {
                 delta = -Math.Sign(deltaY) * line;
@@ -1578,7 +1630,7 @@ public partial class ListView
 
         if (deltaX != 0)
         {
-            NTScrollTo(_ntScrollX + (deltaX * FontHeight / 120), _ntScrollY);
+            NTScrollTo(_ntScrollX + (NTTopLevelWindow.IsTouchMovement ? deltaX : deltaX * FontHeight / 120), _ntScrollY);
             return true;
         }
 

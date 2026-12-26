@@ -440,6 +440,20 @@ public partial class Control
     /// </summary>
     internal virtual int NTTouchLineHeight(bool vertical) => 0;
 
+    /// <summary>
+    ///  How the control scrolls its own content, for the remote client to scroll it before the server answers (RemoteWindow's
+    ///  scroll regions); <see langword="null"/> when the server alone knows. A <see cref="ScrollableControl"/> does not say
+    ///  it here (<see cref="ScrollableControl.NTScrollState"/>).
+    /// </summary>
+    internal virtual NTScrollArea? NTScrollArea => null;
+
+    /// <summary>
+    ///  Whether the wheel does to this control what the library's code does: no MouseWheel handler, and no override of
+    ///  OnMouseWheel by the application.
+    /// </summary>
+    internal bool NTHasLibraryWheel
+        => Events[s_mouseWheelEvent] is null && new Action<MouseEventArgs>(OnMouseWheel).Method.DeclaringType?.Assembly == typeof(Control).Assembly;
+
     /// <summary>Whether a finger on the control drags it or a part of it (scroll bars, sliders, splitters) instead of scrolling.</summary>
     internal virtual bool NTIsTouchDragged => false;
 

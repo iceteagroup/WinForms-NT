@@ -211,7 +211,7 @@ export async function evalScript(script) {
 /**
  * The remote backend's local scrolling (winforms-nt-remote.js): called with each wheel event before it is queued, with
  * the point in device pixels of the window's surface, the wheel units the server applies (rounded as it rounds them)
- * and the event's sequence number. Moves, wheel and frame events carry a sequence number in their last slot; the server
+ * and the event's sequence number and time (not with Ctrl: a zoom). Moves, wheel and frame events carry a sequence number in their last slot; the server
  * tells which it applied with its scroll regions (RemotePlatform.AppliedInput).
  */
 export function setWheelListener(listener) {
@@ -871,9 +871,9 @@ function hookPointer(w) {
     // WHEEL_DELTA units: 120 per notch (a notch scrolls 100 CSS pixels in Chromium, 3 lines elsewhere).
     const unit = e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? 120 * 10 : 1.2;
     const seq = ++state.seq;
-    if (state.wheelListener) {
+    if (state.wheelListener && !e.ctrlKey) {
       const scale = w.canvas.width / (w.canvas.clientWidth || w.canvas.width);
-      state.wheelListener(w.id, x * scale, y * scale, Math.round(e.deltaX * unit), Math.round(-e.deltaY * unit), seq);
+      state.wheelListener(w.id, x * scale, y * scale, Math.round(e.deltaX * unit), Math.round(-e.deltaY * unit), seq, e.timeStamp);
     }
 
     push(EV.WHEEL, w.id, x, y, e.deltaX * unit, -e.deltaY * unit, 0, seq);

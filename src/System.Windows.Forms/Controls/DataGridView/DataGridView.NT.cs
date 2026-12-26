@@ -43,6 +43,140 @@ public partial class DataGridView
         return forward ? bar.Value + bar.LargeChange < bar.Maximum : bar.Value > bar.Minimum;
     }
 
+    /// <summary>A finger covers a row to scroll it: the content follows the finger.</summary>
+    internal override int NTTouchLineHeight(bool vertical)
+        => vertical && DisplayedBandsInfo.FirstDisplayedScrollingRow is >= 0 and var row ? Rows.SharedRow(row).GetHeight(row) : 0;
+
+    // Above this many rows, some of them hidden, counting the rows above the first one shown costs too much for each frame.
+    private const int MaxCountedRows = 5000;
+
+    internal override NTScrollArea? NTScrollArea
+    {
+        get
+        {
+            int first = DisplayedBandsInfo.FirstDisplayedScrollingRow;
+            bool vertical = _vertScrollBar.Visible && _vertScrollBar.Enabled && first >= 0;
+            bool horizontal = _horizScrollBar.Visible && _horizScrollBar.Enabled;
+            if (!(vertical || horizontal) || _layout._dirty || RightToLeftInternal)
+            {
+                return null;
+            }
+
+            int visibleRows = Rows.GetRowCount(DataGridViewElementStates.Visible);
+            bool allVisible = visibleRows == Rows.Count;
+            if (vertical && !allVisible && Rows.Count > MaxCountedRows)
+            {
+                return null;
+            }
+
+            const DataGridViewElementStates Frozen = DataGridViewElementStates.Visible | DataGridViewElementStates.Frozen;
+            int frozenHeight = Rows.GetRowsHeight(Frozen);
+            int frozenWidth = Columns.GetColumnsWidth(Frozen);
+            Rectangle data = _layout.Data;
+            Rectangle cells = Rectangle.FromLTRB(Math.Min(data.Left + frozenWidth, data.Right), Math.Min(data.Top + frozenHeight, data.Bottom), data.Right, data.Bottom);
+            if (cells.Width <= 0 || cells.Height <= 0)
+            {
+                return null;
+            }
+
+            // The headers move with the cells on one axis, as the frozen rows and columns do.
+            List<(Rectangle Bounds, bool Horizontal, bool Vertical)> parts = [(cells, horizontal, vertical)];
+            Rectangle bounds = data;
+            if (frozenWidth > 0)
+            {
+                parts.Add((new Rectangle(data.Left, cells.Top, frozenWidth, cells.Height), false, vertical));
+            }
+
+            if (frozenHeight > 0)
+            {
+                parts.Add((new Rectangle(cells.Left, data.Top, cells.Width, frozenHeight), horizontal, false));
+            }
+
+            if (_layout.ColumnHeadersVisible)
+            {
+                Rectangle headers = _layout.ColumnHeaders;
+                parts.Add((new Rectangle(cells.Left, headers.Top, cells.Width, headers.Height), horizontal, false));
+                bounds = Rectangle.Union(bounds, headers);
+            }
+
+            if (_layout.RowHeadersVisible)
+            {
+                Rectangle headers = _layout.RowHeaders;
+                parts.Add((new Rectangle(headers.Left, cells.Top, headers.Width, cells.Height), false, vertical));
+                bounds = Rectangle.Union(bounds, headers);
+            }
+
+            int HeightOf(int row) => Rows.SharedRow(row).GetHeight(row);
+            int frozenRows = Rows.GetRowCount(Frozen);
+            int position = 0;
+            int max = 0;
+            int line = Math.Max(1, vertical ? HeightOf(first) : 0);
+            (int[] Before, int[] After) distances = ([], []);
+            if (vertical)
+            {
+                // The rows of the last page: the wheel stops when they fill the area.
+                int fitting = 0;
+                int height = 0;
+                for (int row = Rows.GetLastRow(DataGridViewElementStates.Visible); row >= 0 && (height += HeightOf(row)) <= cells.Height;
+                    row = Rows.GetPreviousRow(row, DataGridViewElementStates.Visible, DataGridViewElementStates.Frozen))
+                {
+                    fitting++;
+                }
+
+                int above = first;
+                for (int row = 0; !allVisible && row < first; row++)
+                {
+                    above -= (Rows.GetRowState(row) & DataGridViewElementStates.Visible) == 0 ? 1 : 0;
+                }
+
+                position = above - frozenRows;
+                max = Math.Max(position, visibleRows - frozenRows - Math.Max(1, fitting));
+                int[] shown = allVisible ? [] : NTRowsAround(first);
+                distances = NTScrollArea.Distances(line, n =>
+                {
+                    int row = allVisible ? first + n : n + NTScrollArea.KnownRows is >= 0 and var i && i < shown.Length ? shown[i] : -1;
+                    return row >= frozenRows && row < Rows.Count ? HeightOf(row) : null;
+                });
+            }
+
+            int lines = SystemInformation.MouseWheelScrollLines;
+            return new NTScrollArea(
+                bounds,
+                new Point(HorizontalScrollingOffset, position),
+                new Point(horizontal ? Math.Max(0, _horizScrollBar.Maximum - _horizScrollBar.LargeChange + 1) : 0, max),
+                line)
+            {
+                // Pages per notch (-1) scroll by height: the server alone knows.
+                Wheel = Math.Max(0, lines),
+                WheelX = 120,
+                KeepsWheelRest = true,
+                Before = distances.Before,
+                After = distances.After,
+                Parts = [.. parts],
+            };
+        }
+    }
+
+    /// <summary>The visible scrolling rows around one, at index <see cref="NTScrollArea.KnownRows"/> (-1: none).</summary>
+    private int[] NTRowsAround(int first)
+    {
+        const int Known = NTScrollArea.KnownRows;
+        int[] rows = new int[(2 * Known) + 1];
+        Array.Fill(rows, -1);
+        rows[Known] = first;
+        for (int i = Known - 1; i >= 0 && rows[i + 1] >= 0; i--)
+        {
+            rows[i] = Rows.GetPreviousRow(rows[i + 1], DataGridViewElementStates.Visible, DataGridViewElementStates.Frozen);
+        }
+
+        for (int i = Known + 1; i < rows.Length && rows[i - 1] >= 0; i++)
+        {
+            rows[i] = Rows.GetNextRow(rows[i - 1], DataGridViewElementStates.Visible);
+        }
+
+        return rows;
+    }
+
     /// <summary>WM_MOUSEHWHEEL (and horizontal touch panning): scrolls the columns by the delta in pixels.</summary>
     internal override bool NTOnMouseWheel(Point location, int deltaX, int deltaY)
     {

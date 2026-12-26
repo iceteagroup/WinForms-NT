@@ -16,8 +16,10 @@
 #   6. an unmodified Windows build (tests/binary-compat/apps/CustomerDesk, net8.0-windows, compiled against Microsoft's
 #      reference assemblies): served through winforms-nt run and the compat directory, it renders, takes clicks and
 #      typing, and a reload returns to it (compat.js).
+#   7. local scrolling (tests/remote/apps/WinFormsScrollProbe) behind a link of 100 ms each way: a panel, a list, a tree,
+#      a list view and grids move in the page before the server answers, and end where it does (scroll.js).
 #
-#   tests/remote/run.sh [step...]      (steps: allcontrols leave keys drop features compat; default: all)
+#   tests/remote/run.sh [step...]      (steps: allcontrols leave keys drop features compat scroll; default: all)
 #
 # Needs Node.js with Playwright and Chromium (NODE_PATH: where Playwright is, default the global modules). The runner's
 # build fetches Microsoft's reference assemblies first (tools/binary-compat/fetch-refpacks.sh). Screenshots and logs:
@@ -29,7 +31,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
 results="$root/artifacts/remote"
 steps=("$@")
-[ ${#steps[@]} -eq 0 ] && steps=(allcontrols leave keys drop features compat)
+[ ${#steps[@]} -eq 0 ] && steps=(allcontrols leave keys drop features compat scroll)
 wants() { [[ " ${steps[*]} " == *" $1 "* ]]; }
 rm -rf "$results"
 mkdir -p "$results"
@@ -48,6 +50,9 @@ build "$root/tools/winforms-nt"
 build "$root/samples/AllControls"
 build "$root/tests/remote/apps/WinFormsDropProbe"
 build "$root/tests/remote/apps/WinFormsFeatureProbe"
+if wants scroll; then
+  build "$root/tests/remote/apps/WinFormsScrollProbe"
+fi
 runner=(dotnet "$root/tools/winforms-nt/bin/Debug/winforms-nt.dll")
 [ -f "$root/tools/winforms-nt/bin/Debug/compat/System.Windows.Forms.Remote.dll" ] || { echo "FAILED: the runner's compat directory has no remote backend"; exit 1; }
 app="$root/samples/AllControls/bin/Debug/net10.0/AllControls.dll"
@@ -138,6 +143,14 @@ if wants compat; then
     node "$here/compat.js" "http://127.0.0.1:$port/" "$results" "${runner[@]}" || status=1
     cat "$results/serve-compat.log"
     grep -q "ended (exit code 0" "$results/serve-compat.log" || { echo "FAILED: the session did not end with exit code 0"; status=1; }
+  fi
+fi
+
+if wants scroll; then
+  echo "== local scrolling behind a slow link"
+  if start "$results/serve-scroll.log" "$root/tests/remote/apps/WinFormsScrollProbe/bin/Debug/net10.0/WinFormsScrollProbe.dll"; then
+    node "$here/scroll.js" "http://127.0.0.1:$port/" "$results" __winformsntScroll panel list tree listview:x grid:x variable || status=1
+    tail -20 "$results/serve-scroll.log"
   fi
 fi
 

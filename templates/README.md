@@ -75,7 +75,7 @@ dotnet new winforms-nt -n MyApp --android --ios --reference sdk
 
 Library and test templates take `--reference`, `--nt-version` and `--no-restore`; the control library also takes `--code`. The form, dialog and user control item templates take `--code` too (`dotnet new winforms-nt-form -n CustomerForm --code classic`). An IDE dialog that shows no template options (an Add New Item dialog may not) creates the default, `modern`; the component template has no code that `--code` changes. The Visual Basic templates are unchanged. The test template also takes `--app <path to .csproj>` to reference the app under test.
 
-Every app includes `Properties/launchSettings.json` with profiles for the normal run, headless with MCP on, remote (browser) and MCP on, using `WINFORMS_NT_PLATFORM`, `WINFORMS_NT_MCP`, `WINFORMS_NT_REMOTE`. It also includes `.mcp.json` so AI agents can drive the running app, and `global.json` pinning the .NET SDK.
+Every app includes `Properties/launchSettings.json` with profiles for the normal run, headless with MCP on, remote (browser) and MCP on, using `WINFORMS_NT_PLATFORM`, `WINFORMS_NT_MCP`, `WINFORMS_NT_REMOTE`. It also includes `.mcp.json` so AI agents can drive the running app (`winforms-nt`) and look up the documentation (`winforms-nt-docs`, https://winforms-nt.org/mcp), and `global.json` pinning the .NET SDK.
 
 Every Visual Basic project also includes `.vscode/settings.json` with `"debug.allowBreakpointsEverywhere": true`: VS Code allows breakpoints only in the languages a debugger extension names, and the C# extension names C# only, so this lets breakpoints be set in the project's `.vb` files.
 

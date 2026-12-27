@@ -27,6 +27,8 @@ static class Program
 #if (hasTheme)
         Application.SetTheme("NT_THEME_NAME");
 #endif
-        Application.Run(new MainForm());
+        // As Application.Run on the desktop: it returns when the application exits. In a web page it also starts in the
+        // browsers that cannot block (Safari, Firefox, iPhone). Main stays void: an async Main loses [STAThread].
+        Application.RunAsync(new MainForm());
     }
 }

@@ -15,5 +15,6 @@ public sealed class AppDelegate : WinFormsApplicationDelegate
         ApplicationConfiguration.Initialize();
     }
 
-    protected override Form CreateMainForm() => new MainForm();
+    // The form fills the screen: no title bar on a phone.
+    protected override Form CreateMainForm() => new MainForm { FormBorderStyle = FormBorderStyle.None };
 }

@@ -1,0 +1,138 @@
+# Your first WinForms-NT app
+
+Build one small app and run it on Windows, Linux, macOS, iPhone, Android, in the browser, and on a server.
+The app has two screens and only basic controls: labels, a text box, a combo box, option buttons, a check box and buttons.
+
+| The order screen | The summary screen |
+|---|---|
+| ![The order screen: name, drink, size, milk and a Place order button](images/linux-order.png) | ![The summary screen: Thank you, the order and a Back button](images/linux-summary.png) |
+
+There are two ways to do it:
+
+1. [Let an AI agent build it](#let-an-ai-agent-build-it). This is the shortest way.
+2. [Build it yourself](#build-it-yourself), a few commands per target.
+
+The finished app is in [FirstApp](FirstApp).
+
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) for both.
+
+## Let an AI agent build it
+
+[![Watch Claude build the app](images/claude-video.jpg)](videos/claude.mp4)
+
+[Watch the video](videos/claude.mp4): Claude Code goes from an empty folder to the desktop, browser and Android app in
+three requests.
+
+Your agent can read the WinForms-NT documentation while it works, through the docs MCP server at `https://winforms-nt.org/mcp`.
+It is free and needs no account.
+
+### 1. Install the project templates
+
+```bash
+dotnet new install IceTeaGroup.WinForms-NT.Templates
+```
+
+### 2. Connect your agent to the docs
+
+Open a terminal in an empty folder and run the line for your agent.
+
+| Agent | Connect it |
+|---|---|
+| Claude Code | `claude mcp add --transport http winforms-nt-docs https://winforms-nt.org/mcp` |
+| Codex | `codex mcp add winforms-nt-docs --url https://winforms-nt.org/mcp` |
+| GitHub Copilot CLI | `copilot mcp add --transport http winforms-nt-docs https://winforms-nt.org/mcp` |
+| Grok Build | `grok mcp add --transport http winforms-nt-docs https://winforms-nt.org/mcp` |
+| Antigravity | `agy mcp add --type http winforms-nt-docs https://winforms-nt.org/mcp` |
+| OpenCode | `opencode mcp add winforms-nt-docs --url https://winforms-nt.org/mcp` |
+| Muse Code | Save the file below as `.mcp.json` in the folder |
+
+```json
+{
+  "mcpServers": {
+    "winforms-nt-docs": { "type": "http", "url": "https://winforms-nt.org/mcp" }
+  }
+}
+```
+
+### 3. Tell it what to build
+
+Start the agent in that folder and paste this:
+
+```text
+Create a WinForms-NT app named FirstApp with "dotnet new winforms-nt -n FirstApp --ui markup --browser".
+Look up everything about WinForms-NT with the winforms-nt-docs tools.
+
+Order screen, titled "Coffee order":
+- a label and a text box for the name
+- a combo box for the drink: Espresso, Cappuccino, Latte, Filter coffee
+- option buttons for the size: Small, Medium, Large. Medium is selected
+- a check box "Add milk"
+- a button "Place order". Without a name it says "Please enter your name."
+
+Summary screen, titled "Your order":
+- "Thank you!" and one sentence with the whole order
+- a button "Back"
+
+The screens must fit a phone that is 390 pixels wide.
+Open dialogs with ShowDialogAsync and MessageBox.ShowAsync, so the app also works in the browser on an iPhone.
+Build it, fix every error, then run it on my desktop.
+```
+
+### 4. Ask for another target
+
+Say where you want the app next, in the same conversation:
+
+| Target | Ask | What your machine needs |
+|---|---|---|
+| Windows, Linux, macOS | `Publish the app for win-x64 so that people without .NET can run it.` (or `linux-x64`, `osx-arm64`) | Nothing more |
+| Browser | `Publish the browser version and open it.` | `dotnet workload install wasm-tools` |
+| Android | `Add Android to the app and run it on my phone.` | [Android tools](android.md#what-you-need) |
+| iPhone | `Add iOS to the app and run it in the iPhone simulator.` | [A Mac with Xcode](ios.md#what-you-need) |
+| Remote | `Serve the app with winforms-nt serve and open it in my browser.` | [The runner](remote.md#what-you-need) |
+
+## Build it yourself
+
+Pick a target. Each page has a short video, the commands and how to give the app to other people.
+
+| Target | You need |
+|---|---|
+| [Windows](windows.md) | The .NET 10 SDK |
+| [Linux](linux.md) | The .NET 10 SDK |
+| [macOS](macos.md) | The .NET 10 SDK |
+| [iPhone](ios.md) | A Mac with Xcode |
+| [Android](android.md) | The Android SDK, and a phone or the emulator |
+| [Browser (WebAssembly)](browser.md) | The .NET 10 SDK and its browser tools |
+| [Remote (runs on a server, shows in a browser)](remote.md) | The .NET 10 SDK and the WinForms-NT runner |
+
+Want several targets in one app? Give the options together: `dotnet new winforms-nt -n FirstApp --browser --android`.
+
+### The code of the two screens
+
+Every page asks you to add the two screens. Copy these four files into the folder that has `FirstApp.csproj`,
+over the ones that are there:
+
+- [MainForm.cs](FirstApp/FirstApp/MainForm.cs) and [MainForm.Designer.cs](FirstApp/FirstApp/MainForm.Designer.cs), the order screen
+- [SummaryForm.cs](FirstApp/FirstApp/SummaryForm.cs) and [SummaryForm.Designer.cs](FirstApp/FirstApp/SummaryForm.Designer.cs), the summary screen
+
+The `Designer.cs` files hold the controls and their layout, as in Windows Forms. You can edit them by hand or with the
+[visual designer](https://winforms-nt.org/designer). The other two files hold what the app does. This is all of it:
+
+```csharp
+private async void orderButton_Click(object sender, EventArgs e)
+{
+    string name = nameTextBox.Text.Trim();
+    if (name.Length == 0)
+    {
+        await MessageBox.ShowAsync(this, "Please enter your name.", "Coffee order");
+        nameTextBox.Focus();
+        return;
+    }
+
+    string size = smallRadioButton.Checked ? "small" : largeRadioButton.Checked ? "large" : "medium";
+    string milk = milkCheckBox.Checked ? "with milk" : "without milk";
+
+    // ShowDialogAsync works on every target. ShowDialog does not work in the browsers of the iPhone.
+    using SummaryForm summary = new($"{name}, your {size} {drinkComboBox.Text} {milk} is on its way.");
+    await summary.ShowDialogAsync(this);
+}
+```

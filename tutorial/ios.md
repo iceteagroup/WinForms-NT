@@ -1,0 +1,39 @@
+# Your first app on iPhone
+
+[All targets](README.md)
+
+## What you need
+
+- A Mac with [Xcode](https://developer.apple.com/xcode/)
+- The [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
+- The iOS tools of .NET: `dotnet workload install ios`
+
+## Build and run
+
+```bash
+dotnet new install IceTeaGroup.WinForms-NT.Templates
+dotnet new winforms-nt -n FirstApp --ios
+cd FirstApp
+```
+
+Now add [the two screens](README.md#the-code-of-the-two-screens).
+
+To let the form fill the screen, change the last line of `Platforms/iOS/AppDelegate.cs`:
+
+```csharp
+protected override Form CreateMainForm() => new MainForm { FormBorderStyle = FormBorderStyle.None };
+```
+
+Run the app in the iPhone simulator:
+
+```bash
+dotnet build -t:Run -f net10.0-ios
+```
+
+## Give it to others
+
+A real iPhone, TestFlight and the App Store need an [Apple developer account](https://developer.apple.com/programs/).
+Microsoft explains the signing and the publishing step by step:
+[Publish an iOS app](https://learn.microsoft.com/dotnet/maui/ios/deployment/).
+
+No account? The [browser version](browser.md) also works on an iPhone.

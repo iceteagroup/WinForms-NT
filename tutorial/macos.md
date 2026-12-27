@@ -4,7 +4,7 @@
 
 ## What you need
 
-- The [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
+- The [.NET SDK](https://dotnet.microsoft.com/download), version 10 or later
 
 ## Build and run
 
@@ -23,10 +23,10 @@ dotnet run
 ## Give it to others
 
 ```bash
-dotnet publish -c Release -r osx-arm64 --self-contained
+dotnet publish -c Release -r osx-arm64 --self-contained -o publish
 ```
 
-The app is in `bin/Release/net10.0/osx-arm64/publish`. Zip that folder and send it. People start `FirstApp`, and they do not
+The app is in the `publish` folder. Zip it and send it. People start `FirstApp`, and they do not
 need to install .NET. Use `osx-x64` for Macs with an Intel processor.
 
 The app is not signed, so macOS warns the people who download it. To avoid that, sign and notarize it with an Apple

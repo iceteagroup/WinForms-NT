@@ -14,7 +14,7 @@ There are two ways to do it:
 
 The finished app is in [FirstApp](FirstApp).
 
-You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) for both.
+You need the [.NET SDK](https://dotnet.microsoft.com/download), version 10 or later, for both.
 
 ## Let an AI agent build it
 
@@ -85,7 +85,7 @@ Say where you want the app next, in the same conversation:
 | Target | Ask | What your machine needs |
 |---|---|---|
 | Windows, Linux, macOS | `Publish the app for win-x64 so that people without .NET can run it.` (or `linux-x64`, `osx-arm64`) | Nothing more |
-| Browser | `Publish the browser version and open it.` | `dotnet workload install wasm-tools` |
+| Browser | `Publish the browser version and open it.` | [The browser tools](browser.md#what-you-need) |
 | Android | `Add Android to the app and run it on my phone.` | [Android tools](android.md#what-you-need) |
 | iPhone | `Add iOS to the app and run it in the iPhone simulator.` | [A Mac with Xcode](ios.md#what-you-need) |
 | Remote | `Serve the app with winforms-nt serve and open it in my browser.` | [The runner](remote.md#what-you-need) |
@@ -96,13 +96,13 @@ Pick a target. Each page has a short video, the commands and how to give the app
 
 | Target | You need |
 |---|---|
-| [Windows](windows.md) | The .NET 10 SDK |
-| [Linux](linux.md) | The .NET 10 SDK |
-| [macOS](macos.md) | The .NET 10 SDK |
+| [Windows](windows.md) | The .NET SDK |
+| [Linux](linux.md) | The .NET SDK |
+| [macOS](macos.md) | The .NET SDK |
 | [iPhone](ios.md) | A Mac with Xcode |
 | [Android](android.md) | The Android SDK, and a phone or the emulator |
-| [Browser (WebAssembly)](browser.md) | The .NET 10 SDK and its browser tools |
-| [Remote (runs on a server, shows in a browser)](remote.md) | The .NET 10 SDK and the WinForms-NT runner |
+| [Browser (WebAssembly)](browser.md) | The .NET SDK and its browser tools |
+| [Remote (runs on a server, shows in a browser)](remote.md) | The .NET SDK and the WinForms-NT runner |
 
 Want several targets in one app? Give the options together: `dotnet new winforms-nt -n FirstApp --browser --android`.
 

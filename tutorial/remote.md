@@ -6,7 +6,7 @@
 
 ## What you need
 
-- The [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
+- The [.NET SDK](https://dotnet.microsoft.com/download), version 10 or later
 - The WinForms-NT runner:
 
 ```bash
@@ -23,11 +23,11 @@ dotnet new winforms-nt -n FirstApp
 cd FirstApp
 ```
 
-Now add [the two screens](README.md#the-code-of-the-two-screens). Then build the app and serve it:
+Now add [the two screens](README.md#the-code-of-the-two-screens). Then publish the app and serve it:
 
 ```bash
-dotnet build
-winforms-nt serve bin/Debug/net10.0/FirstApp.dll
+dotnet publish -c Release -o publish
+winforms-nt serve publish/FirstApp.dll
 ```
 
 Open http://127.0.0.1:8080/. Every browser that opens it gets its own copy of the app.
@@ -36,11 +36,10 @@ Open http://127.0.0.1:8080/. Every browser that opens it gets its own copy of th
 
 ## Give it to others
 
-Copy the published app to your server and serve it there, with a certificate:
+Copy the `publish` folder to your server and serve it there, with a certificate:
 
 ```bash
-dotnet publish -c Release
-winforms-nt serve --host 0.0.0.0 --token auto --cert site.pfx bin/Release/net10.0/publish/FirstApp.dll
+winforms-nt serve --host 0.0.0.0 --token auto --cert site.pfx publish/FirstApp.dll
 ```
 
 The command prints the address, with its token. Send that address to people. More about it in

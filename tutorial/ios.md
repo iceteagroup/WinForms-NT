@@ -5,7 +5,7 @@
 ## What you need
 
 - A Mac with [Xcode](https://developer.apple.com/xcode/)
-- The [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
+- The [.NET SDK](https://dotnet.microsoft.com/download), version 10 or later
 - The iOS tools of .NET: `dotnet workload install ios`
 
 ## Build and run

@@ -5,6 +5,8 @@
     <TargetFrameworks>net10.0;net10.0-android</TargetFrameworks>
     <!-- iPhone apps build on a Mac only: elsewhere the project builds without that target. -->
     <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('OSX'))">$(TargetFrameworks);net10.0-ios</TargetFrameworks>
+    <!-- Runs on this .NET or, where it is not installed, on any newer one. -->
+    <RollForward>Major</RollForward>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>FirstApp</RootNamespace>

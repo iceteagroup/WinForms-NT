@@ -6,7 +6,7 @@
 
 ## What you need
 
-- The [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
+- The [.NET SDK](https://dotnet.microsoft.com/download), version 10 or later
 - The Android tools of .NET: `dotnet workload install android`
 - The Android SDK and a JDK. [Android Studio](https://developer.android.com/studio) installs both.
 - A phone with [USB debugging](https://developer.android.com/studio/debug/dev-options) turned on, or an emulator from Android Studio

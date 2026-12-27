@@ -6,13 +6,15 @@
 
 ## What you need
 
-- The [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
+- The [.NET SDK](https://dotnet.microsoft.com/download), version 10 or later
 - The browser tools of .NET, and a small web server to try the page:
 
 ```bash
 dotnet workload install wasm-tools
 dotnet tool install -g dotnet-serve
 ```
+
+With the .NET 11 SDK the first line is `dotnet workload install wasm-tools-net10`.
 
 ## Build and run
 
@@ -26,8 +28,8 @@ Now add [the two screens](README.md#the-code-of-the-two-screens) to the inner `F
 Then build the page and open it:
 
 ```bash
-dotnet publish FirstApp.Browser -c Release
-dotnet serve -o -p 8081 -d FirstApp.Browser/bin/Release/net10.0/publish/wwwroot
+dotnet publish FirstApp.Browser -c Release -o publish
+dotnet serve -o -p 8081 -d publish/wwwroot
 ```
 
 The whole app runs inside the page, as WebAssembly. There is no server behind it.
@@ -39,4 +41,4 @@ For Safari, Firefox and every browser on an iPhone, the last line of `Main` in `
 
 ## Give it to others
 
-Upload the `wwwroot` folder to any web host with HTTPS. It is only static files.
+Upload the `publish/wwwroot` folder to any web host with HTTPS. It is only static files.

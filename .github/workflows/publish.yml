@@ -28,25 +28,60 @@ on:
         description: 'IceTeaGroup.WinForms-NT.Templates version, e.g. 1.0.0-preview.1 (empty: the templates are not packed); its projects reference this run''s WinForms-NT'
         required: false
         default: ''
+      mac-packages-url:
+        description: 'Packages built on another Mac (when GitHub has no macOS runner): HTTPS URL of a zip with IceTeaGroup.WinForms-NT, .Runner and .AI <version>.nupkg, packed from this commit by tools/pack.sh, pack-runner.sh and pack-ai.sh (empty: pack on GitHub''s macOS)'
+        required: false
+        default: ''
+      mac-packages-sha256:
+        description: 'SHA-256 of that zip (required with mac-packages-url)'
+        required: false
+        default: ''
 
 permissions:
   contents: read
 
 jobs:
   pack:
-    runs-on: macos-15-intel  # macos-latest (macOS 26 arm64) had no free runners on 2026-12-21; this image has up to Xcode 26.3
+    # With mac-packages-url the packages were packed on another Mac: this job only downloads and checks them, on Linux.
+    runs-on: ${{ inputs.mac-packages-url != '' && 'ubuntu-24.04' || 'macos-15-intel' }}  # macos-latest (macOS 26 arm64) had no free runners on 2026-12-21; this image has up to Xcode 26.3
     timeout-minutes: 45
     outputs:
-      version: ${{ steps.pack.outputs.version }}
+      version: ${{ steps.pack.outputs.version || steps.mac.outputs.version }}
     steps:
       - uses: actions/checkout@v4
 
+      - name: Packages packed on another Mac
+        id: mac
+        if: inputs.mac-packages-url != ''
+        env:
+          URL: ${{ inputs.mac-packages-url }}
+          SHA256: ${{ inputs.mac-packages-sha256 }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          [ -n "$VERSION" ] || { echo "::error::mac-packages-url needs a version"; exit 1; }
+          [ -n "$SHA256" ] || { echo "::error::mac-packages-url needs mac-packages-sha256"; exit 1; }
+          curl -fsSL -o "$RUNNER_TEMP/mac-packages.zip" "$URL"
+          echo "$SHA256  $RUNNER_TEMP/mac-packages.zip" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/mac" artifacts/packages
+          unzip -q "$RUNNER_TEMP/mac-packages.zip" -d "$RUNNER_TEMP/mac"
+          for id in IceTeaGroup.WinForms-NT IceTeaGroup.WinForms-NT.Runner IceTeaGroup.WinForms-NT.AI; do
+            f=$(find "$RUNNER_TEMP/mac" -name "$id.$VERSION.nupkg" | head -1)
+            [ -n "$f" ] || { echo "::error::the zip has no $id.$VERSION.nupkg"; exit 1; }
+            cp "$f" artifacts/packages/
+          done
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          ls -la artifacts/packages
+          sha256sum artifacts/packages/*.nupkg
+
       - uses: actions/setup-dotnet@v4
+        if: inputs.mac-packages-url == ''
         with:
           dotnet-version: 10.0.x
 
       # The same Xcode and ios workload as the iOS workflow (Microsoft.iOS 26.5).
       - name: Select Xcode
+        if: inputs.mac-packages-url == ''
         run: |
           xcode=/Applications/Xcode_26.5.app
           [ -d "$xcode" ] || xcode=$(ls -d /Applications/Xcode_26*.app | grep -iv beta | sort -V | tail -1)
@@ -54,12 +89,14 @@ jobs:
           xcodebuild -version
 
       - name: Install the workloads
+        if: inputs.mac-packages-url == ''
         timeout-minutes: 20
         run: dotnet workload install ios android --version 10.0.401
 
       # A tag push has no inputs: the version is the tag without its leading v.
       - name: Pack
         id: pack
+        if: inputs.mac-packages-url == ''
         env:
           VERSION: ${{ github.event_name == 'push' && github.ref_name || inputs.version }}
         run: |
@@ -76,6 +113,7 @@ jobs:
       # version. When the iOS part does not pack, the package goes out without iOS (net10.0 and Android); when it does
       # not pack at all, the release goes on without it.
       - name: Pack Device.AI
+        if: inputs.mac-packages-url == ''
         continue-on-error: true
         env:
           VERSION: ${{ steps.pack.outputs.version }}

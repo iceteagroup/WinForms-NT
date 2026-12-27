@@ -72,7 +72,9 @@ const state = {
   uploadLimit: 40 * 1024 * 1024, // the most the page uploads at once (setUploadLimit)
   status: null,        // shows a text in the page's status line (winforms-nt-remote.js)
   stats: { presents: 0, presentPixels: 0, presentMs: 0, waits: 0 },
-  seq: 0,              // the last sequence number given to a move, wheel or frame event
+  // The last sequence number given to a move, wheel or frame event. It starts from the clock, so a reloaded page
+  // counts on from the old one: the server's session remembers the highest number it applied.
+  seq: Date.now() >>> 0,
 };
 
 globalThis.__wfntState = state;

@@ -1,0 +1,25 @@
+<Project Sdk="IceTeaGroup.WinForms-NT/1.0.0-preview.25">
+
+  <!--
+    FirstApp in a web page (WebAssembly): the sources of ../FirstApp built with the WinForms-NT
+    project SDK for the RuntimeIdentifier browser-wasm. The SDK supplies index.html, main.js, winforms-nt.js, the fonts
+    and the entry point that runs Program.Main in the page. Program.Main calls Application.RunAsync, which every browser
+    runs; ShowDialog and MessageBox.Show need Chrome or Edge 137+, ShowDialogAsync and MessageBox.ShowAsync do not.
+      dotnet publish -c Release            then serve bin/Release/net10.0/publish/wwwroot with any static web server
+    Needs the wasm-tools workload: dotnet workload install wasm-tools
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>FirstApp</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../FirstApp/**/*.cs" Exclude="../FirstApp/obj/**;../FirstApp/bin/**;../FirstApp/Platforms/**" LinkBase="App" />
+    <EmbeddedResource Include="../FirstApp/**/*.resx" Exclude="../FirstApp/obj/**;../FirstApp/bin/**" LinkBase="App" />
+  </ItemGroup>
+
+</Project>

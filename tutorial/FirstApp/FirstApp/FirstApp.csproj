@@ -1,0 +1,54 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFrameworks>net10.0;net10.0-android</TargetFrameworks>
+    <!-- iPhone apps build on a Mac only: elsewhere the project builds without that target. -->
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('OSX'))">$(TargetFrameworks);net10.0-ios</TargetFrameworks>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>FirstApp</RootNamespace>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <_NtPlatform>$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)'))</_NtPlatform>
+    <ApplicationId>com.companyname.firstapp</ApplicationId>
+    <ApplicationTitle>FirstApp</ApplicationTitle>
+    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+  </PropertyGroup>
+
+  <!-- Android and iOS start the app from Platforms/ (an activity, an application delegate): Exe there, as the WinForms-NT SDK does. -->
+  <PropertyGroup Condition="'$(_NtPlatform)' == 'android' Or '$(_NtPlatform)' == 'ios'">
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(_NtPlatform)' == 'android'">
+    <SupportedOSPlatformVersion>24</SupportedOSPlatformVersion>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(_NtPlatform)' == 'ios'">
+    <SupportedOSPlatformVersion>15.0</SupportedOSPlatformVersion>
+  </PropertyGroup>
+
+  <!-- Program.cs is the desktop's entry point; Platforms/<platform>/ holds each phone platform's. -->
+  <ItemGroup>
+    <Compile Remove="Platforms/**" />
+    <Compile Remove="Program.cs" Condition="'$(_NtPlatform)' == 'android' Or '$(_NtPlatform)' == 'ios'" />
+    <Compile Include="Platforms/Android/**/*.cs" Condition="'$(_NtPlatform)' == 'android'" />
+    <Compile Include="Platforms/iOS/**/*.cs" Condition="'$(_NtPlatform)' == 'ios'" />
+    <Using Remove="Android.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="IceTeaGroup.WinForms-NT" Version="*-*" />
+    <Using Include="System.Drawing" />
+    <Using Include="System.Windows.Forms" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Theme files (Application.SetTheme("Themes/<name>.json")): next to the application. -->
+    <None Update="Themes/**/*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "winforms-nt": {
+      "type": "stdio",
+      "command": "winforms-nt",
+      "args": [ "mcp" ]
+    },
+    "winforms-nt-docs": {
+      "type": "http",
+      "url": "https://winforms-nt.org/mcp"
+    }
+  }
+}

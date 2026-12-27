@@ -78,6 +78,8 @@
     <file src="buildTransitive/IceTeaGroup.WinForms-NT.props" target="build/IceTeaGroup.WinForms-NT.props" />
     <file src="buildTransitive/WinFormsNT.SingleProject.targets" target="buildTransitive/WinFormsNT.SingleProject.targets" />
     <file src="buildTransitive/WinFormsNT.SingleProject.targets" target="build/WinFormsNT.SingleProject.targets" />
+    <file src="buildTransitive/WinFormsNT.iOS.plist" target="buildTransitive/WinFormsNT.iOS.plist" />
+    <file src="buildTransitive/WinFormsNT.iOS.plist" target="build/WinFormsNT.iOS.plist" />
     <!-- Embeds and nests the XAML designs of the forms (docs/XAML.md). -->
     <file src="buildTransitive/WinFormsNT.Xaml.targets" target="buildTransitive/WinFormsNT.Xaml.targets" />
     <file src="buildTransitive/WinFormsNT.Xaml.targets" target="build/WinFormsNT.Xaml.targets" />

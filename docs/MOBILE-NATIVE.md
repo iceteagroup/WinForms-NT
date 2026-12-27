@@ -296,7 +296,7 @@ presented, captured with `xcrun simctl io screenshot` and cancelled; the results
   even when another app opens the link, and the opening app's completion runs only once it is answered: the Northwind
   smoke run opens the gallery's link, idb presses Open while Northwind waits, and the gallery, not running before, starts
   with `LaunchUri` set, raises `LinkReceived` and opens its Device page (`tools/ios/coldlink.sh`).
-- Universal links (associated domains), the scene life cycle (one window; no iPad multi-window).
+- Universal links (associated domains), iPad multi-window (the app has one window scene).
 - The save picker keeps the security-scoped access of the exported document for the life of the process.
 
 ## Batch 2: contacts, biometrics, barcodes, communication, haptics

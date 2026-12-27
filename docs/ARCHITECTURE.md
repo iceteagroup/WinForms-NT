@@ -1125,7 +1125,9 @@ their bounds. Logical units are UIKit points; `Scale` is the screen scale.
   installed while the app finishes launching (local and push notifications, `IOSPushNotifications`); the APNs device
   token and data-only pushes arrive through `WinFormsApplicationDelegate`'s `RegisteredForRemoteNotifications`,
   `FailedToRegisterForRemoteNotifications` and `DidReceiveRemoteNotification`.
-- **App setup.** No scene manifest (one window, the application delegate life cycle). Info.plist needs `UILaunchScreen`
+- **App setup.** One window scene (`WinFormsSceneDelegate`), which apps built with the iOS 27 SDK need: the
+  package adds the scene manifest (`WinFormsNT.iOS.plist`) to an app that has none, `WinFormsNTSceneManifest=false`
+  leaves it out, and an app without one runs on the application delegate life cycle. Info.plist needs `UILaunchScreen`
   (otherwise iOS runs the app in a compatibility size), the orientations, and the usage descriptions of the features
   used; the app projects set `MtouchLink=None` (WinForms uses reflection) and no `MtouchInterpreter` (full AOT, see
   AOT below). Push notifications also need the `aps-environment` entitlement (docs/MOBILE-NATIVE.md). The samples (`samples/Gallery.iOS`,

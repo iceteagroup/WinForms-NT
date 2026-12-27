@@ -14,6 +14,14 @@
   </Target>
 
   <!--
+    iOS: the scene life cycle (apps built with the iOS 27 SDK must have it), merged into the application's Info.plist
+    unless it has a scene manifest itself. WinFormsNTSceneManifest=false leaves it out.
+  -->
+  <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' and '$(WinFormsNTSceneManifest)' != 'false'">
+    <PartialAppManifest Include="$(MSBuildThisFileDirectory)WinFormsNT.iOS.plist" Overwrite="false" />
+  </ItemGroup>
+
+  <!--
     Android: the implicit usings of the Android SDK import Android.Widget, whose Button, ListView, CheckBox, RadioButton,
     ProgressBar... would make the Windows Forms controls ambiguous. Set WinFormsNTKeepAndroidWidgetUsing=true to keep it.
   -->

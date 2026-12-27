@@ -60,6 +60,9 @@ internal sealed class IOSPushNotifications : IPushNotificationProvider
     internal static void OnLaunching(NSDictionary? options)
         => s_launchedByPush = options?[UIApplication.LaunchOptionsRemoteNotificationKey] is not null;
 
+    /// <summary>From the scene that connects: a tap on a push notification launched the app.</summary>
+    internal static void OnLaunchedByPush() => s_launchedByPush = true;
+
     /// <summary>The application delegate received the device token.</summary>
     internal static void OnRegistered(NSData deviceToken)
     {

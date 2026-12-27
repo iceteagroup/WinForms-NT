@@ -31,8 +31,9 @@ namespace System.Windows.Forms.Platform.iOS;
 ///  <para>
 ///  Windows Forms runs on the main thread, in a message loop that runs the main run loop (see
 ///  <see cref="IOSPlatform"/>): <see cref="OnInitializeApplication"/>, <see cref="CreateMainForm"/> and all the form code
-///  run there, and modal loops (<see cref="Form.ShowDialog()"/>, <see cref="MessageBox"/>) work. The application uses
-///  the UIApplicationDelegate life cycle (no scene manifest in Info.plist): one window. Rotation, split view and dark mode
+///  run there, and modal loops (<see cref="Form.ShowDialog()"/>, <see cref="MessageBox"/>) work. The application has
+///  one window, in one scene (the package adds the scene manifest to Info.plist, see <see cref="WinFormsSceneDelegate"/>;
+///  without one, the UIApplicationDelegate life cycle). Rotation, split view and dark mode
 ///  changes need no restart; timers stop in the background. The left edge swipe closes the open popup, else the top
 ///  dialog (with Cancel). Closing the main form shows a new one (iOS applications do not quit).
 ///  </para>
@@ -78,17 +79,60 @@ public abstract class WinFormsApplicationDelegate : UIApplicationDelegate
     public override bool FinishedLaunching(UIApplication application, NSDictionary? launchOptions)
     {
         ViewController = new WinFormsViewController();
-        Window = new UIWindow(UIScreen.MainScreen.Bounds) { RootViewController = ViewController };
-        Window.MakeKeyAndVisible();
+        bool scenes = WinFormsSceneDelegate.IsEnabled;
+        if (!scenes)
+        {
+            Window = new UIWindow(UIScreen.MainScreen.Bounds) { RootViewController = ViewController };
+            Window.MakeKeyAndVisible();
+        }
 
         IOSPlatform platform = new(ViewController);
         s_platform = platform;
         System.Windows.Forms.Application.SetPlatform(platform);
         platform.DeviceFeatures.OnLaunching(launchOptions);
 
-        // The message loop starts from a run loop timer (not a dispatch block), after this method returned.
-        NSTimer.CreateScheduledTimer(0, false, _ => platform.Run(OnInitializeApplication, ShowMainForm));
+        // The message loop starts from a run loop timer (not a dispatch block), after this method returned: with scenes,
+        // once the window is in its scene, or without it when iOS launches the application in the background (a push).
+        NSTimer.CreateScheduledTimer(scenes ? 1 : 0, false, _ => Start());
         return true;
+    }
+
+    private static bool s_started;
+
+    private void Start()
+    {
+        if (!s_started && s_platform is { } platform)
+        {
+            s_started = true;
+            platform.Run(OnInitializeApplication, ShowMainForm);
+        }
+    }
+
+    /// <summary>The scene connected: the window with the forms, in it (again, when iOS had released the scene).</summary>
+    internal UIWindow ShowInScene(UIWindowScene scene)
+    {
+        if (Window is { } previous)
+        {
+            previous.RootViewController = null;
+        }
+
+        UIWindow window = new(scene) { RootViewController = ViewController };
+        Window = window;
+        window.MakeKeyAndVisible();
+        NSTimer.CreateScheduledTimer(0, false, _ => Start());
+        return window;
+    }
+
+    /// <summary>The scene of the application's window (the scene life cycle): <see cref="WinFormsSceneDelegate"/>.</summary>
+    public override UISceneConfiguration GetConfiguration(UIApplication application, UISceneSession connectingSceneSession, UISceneConnectionOptions options)
+    {
+        UISceneConfiguration configuration = connectingSceneSession.Configuration;
+        if (configuration.DelegateClass is not null)
+        {
+            return configuration; // the application's own scene manifest names a scene delegate
+        }
+
+        return new UISceneConfiguration("Default", connectingSceneSession.Role) { DelegateType = typeof(WinFormsSceneDelegate) };
     }
 
     private void ShowMainForm()
@@ -160,6 +204,16 @@ public abstract class WinFormsApplicationDelegate : UIApplicationDelegate
 
     /// <inheritdoc/>
     public override void OnActivated(UIApplication application) => s_platform?.OnResume();
+
+    /// <inheritdoc/>
+    public override void OnResignActivation(UIApplication application)
+    {
+    }
+
+    /// <inheritdoc/>
+    public override void WillEnterForeground(UIApplication application)
+    {
+    }
 
     /// <inheritdoc/>
     public override void DidEnterBackground(UIApplication application) => s_platform?.OnPause();

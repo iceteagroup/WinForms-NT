@@ -12,6 +12,10 @@ Windows Forms for Windows, macOS, Linux, Android, iOS and the browser (WebAssemb
 API, rewritten without any native operating system call or window message. Everything is C#; all drawing is done by
 [System.Drawing.Managed](https://github.com/iceteagroup/System.Drawing.Managed) (SDM).
 
+<p align="center">
+<a href="https://winforms-nt.org"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/infographic/infographic-dark.svg"><img src="docs/images/infographic/infographic-light.svg" alt="WinForms-NT, New Technology for Windows Forms. The same API as .NET 10, with all 13,343 members, 44,109 of Microsoft's own test cases passing, and compiled Windows apps running unmodified on Linux. New ways to build: fluent C#, Reactor components, an MCP server for AI agents and a visual designer for Visual Studio, VS Code and Rider. Modern controls: charts, Kanban, planning, dashboards, chat and maps. Nine theme families. Its drawing engine draws a 4K window 3.3x as fast as GDI+. In any browser: as WebAssembly, or running on a server. Every platform: Windows, Linux, macOS, Android, iOS and the browser. Free and open source, MIT license." width="100%"></picture></a>
+</p>
+
 - **Target framework:** .NET, the plain netX.0 target framework (not netX.0-windows).
 - **API:** source compatible with the System.Windows.Forms API of .NET. Members that only make sense with native
   windows (Handle, WndProc, Message, CreateParams, NativeWindow...) are kept and marked obsolete

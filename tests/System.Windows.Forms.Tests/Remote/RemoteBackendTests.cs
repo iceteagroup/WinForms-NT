@@ -294,6 +294,8 @@ public class RemoteBackendTests
             Parts = [new RemoteFrames.ScrollPart(new Rectangle(20, 30, 108, 60), true, true), new RemoteFrames.ScrollPart(new Rectangle(20, 10, 108, 20), true, false)],
             Opaque = [new Rectangle(10, 20, 30, 40)],
             Fixed = [new Rectangle(120, 30, 6, 20)],
+            Bars = [new RemoteFrames.ScrollBarPart(true, new Rectangle(128, 20, 17, 60), new Rectangle(128, 30, 17, 12))],
+            Keys = new RemoteFrames.ScrollKeys(3, 5, 1, 8, 2),
         };
         byte[] image = Picture(width, height, 1);
         frames.SetScrollRegions(1, [page]);

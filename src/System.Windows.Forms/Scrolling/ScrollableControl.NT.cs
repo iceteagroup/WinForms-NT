@@ -89,6 +89,23 @@ public partial class ScrollableControl
     internal override NTScrollBar? NTAccessibleScrollBar(bool vertical)
         => vertical ? (NTShowsVScroll ? _ntVScrollBar : null) : (NTShowsHScroll ? _ntHScrollBar : null);
 
+    internal override IEnumerable<(NTScrollBar Bar, Point Origin)> NTDragBars
+    {
+        get
+        {
+            Point origin = NTWindowOriginOnSurface;
+            if (NTShowsVScroll)
+            {
+                yield return (VBar, origin);
+            }
+
+            if (NTShowsHScroll)
+            {
+                yield return (HBar, origin);
+            }
+        }
+    }
+
     private NTScrollBar VBar => _ntVScrollBar ??= CreateBar(vertical: true);
 
     private NTScrollBar HBar => _ntHScrollBar ??= CreateBar(vertical: false);

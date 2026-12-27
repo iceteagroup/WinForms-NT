@@ -548,6 +548,27 @@ internal sealed unsafe class RemoteWindow : IPlatformWindow, INTTouchWindow, IPl
             return [.. found];
         }
 
+        // The scroll bars whose thumb the page may drag, where all of their track shows.
+        RemoteFrames.ScrollBarPart[] Bars(Control control)
+        {
+            List<RemoteFrames.ScrollBarPart> found = [];
+            Rectangle visible = control.NTVisibleBoundsOnSurface;
+            foreach ((NTScrollBar bar, Point origin) in control.NTDragBars)
+            {
+                if (bar.NTTryGetDragParts(out Rectangle track, out Rectangle thumb))
+                {
+                    track.Offset(origin);
+                    thumb.Offset(origin);
+                    if (visible.Contains(track))
+                    {
+                        found.Add(new(bar.Vertical, Device(track), Device(thumb)));
+                    }
+                }
+            }
+
+            return [.. found];
+        }
+
         RemoteFrames.ScrollRegion? Panel(Control control)
         {
             if (control is not ScrollableControl { Enabled: true } panel || !(panel.NTShowsVScroll || panel.NTShowsHScroll)
@@ -563,6 +584,7 @@ internal sealed unsafe class RemoteWindow : IPlatformWindow, INTTouchWindow, IPl
                 Wheel = panel.NTShowsVScroll ? 120 * scale : 0,
                 WheelX = panel.NTShowsHScroll ? 120 * scale : 0,
                 Fixed = Indicators(panel, client),
+                Bars = Bars(panel),
             };
         }
 
@@ -605,6 +627,9 @@ internal sealed unsafe class RemoteWindow : IPlatformWindow, INTTouchWindow, IPl
                 Before = [.. area.Before.Select(Scaled)],
                 After = [.. area.After.Select(Scaled)],
                 Fixed = Indicators(control, client),
+                Bars = Bars(control),
+                Keys = area.Keys is not { } keys ? null : new RemoteFrames.ScrollKeys(
+                    keys.Back, keys.Forward, byRows ? keys.Line : Scaled(keys.Line), byRows ? keys.Page : Scaled(keys.Page), (byte)keys.Ends),
                 Parts = [.. area.Parts.Select(p => new RemoteFrames.ScrollPart(OnSurface(p.Bounds), p.Horizontal, p.Vertical)).Where(p => !p.Bounds.IsEmpty)],
             };
         }

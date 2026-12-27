@@ -448,6 +448,12 @@ public partial class Control
     internal virtual NTScrollArea? NTScrollArea => null;
 
     /// <summary>
+    ///  The scroll bars the user can drag, each with the origin of its bounds on the surface: what the remote client needs
+    ///  to move a thumb before the server answers.
+    /// </summary>
+    internal virtual IEnumerable<(NTScrollBar Bar, Point Origin)> NTDragBars => [];
+
+    /// <summary>
     ///  Whether the wheel does to this control what the library's code does: no MouseWheel handler, and no override of
     ///  OnMouseWheel by the application.
     /// </summary>

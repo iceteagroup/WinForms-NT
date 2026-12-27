@@ -557,6 +557,9 @@ function flingAxis(v) {
   };
 }
 
+wf.setScrollBarListeners(
+  (keys, seq) => scrolling.onKey(keys, seq),
+  (kind, id, x, y, seq) => (kind === 'down' ? scrolling.onBarDown(id, x, y) : kind === 'move' ? scrolling.onBarMove(x, y, seq) : scrolling.onBarUp()));
 wf.setWheelListener((id, x, y, dx, dy, seq, time) => scrolling.onWheel(id, x, y, dx, -dy, seq, time));
 wf.setTextScrollListener((id, x, y, top, seq) => scrolling.onTextScroll(id, x, y, top, seq));
 wf.setTouchListener((kind, id, x, y, scale, time, seq) =>

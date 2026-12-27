@@ -1381,6 +1381,23 @@ public partial class ListView
 
     internal override NTScrollBar? NTAccessibleScrollBar(bool vertical) => vertical ? _ntVBar : _ntHBar;
 
+    internal override IEnumerable<(NTScrollBar Bar, Point Origin)> NTDragBars
+    {
+        get
+        {
+            Point origin = NTWindowOriginOnSurface;
+            if ((_ntVBarShown ? _ntVBar : null) is { } vertical)
+            {
+                yield return (vertical, origin);
+            }
+
+            if ((_ntHBarShown ? _ntHBar : null) is { } horizontal)
+            {
+                yield return (horizontal, origin);
+            }
+        }
+    }
+
     private NTScrollBar NTVBar => _ntVBar ??= NTCreateBar(vertical: true);
 
     private NTScrollBar NTHBar => _ntHBar ??= NTCreateBar(vertical: false);
@@ -1573,6 +1590,16 @@ public partial class ListView
                     (new Rectangle(0, top, client.Width, page), true, true),
                 ],
             };
+            // The keys of a report without groups: a row an item.
+            int rowHeight = Math.Max(1, _ntRowHeight);
+            if (Focused && View == View.Details && !(ShowGroups && Groups.Count > 0) && _ntFocusedIndex >= 0)
+            {
+                // The first row entirely in view.
+                int firstRow = (_ntScrollY + rowHeight - 1) / rowHeight;
+                int unit = NTScrollsByRows ? 1 : rowHeight;
+                area = area with { Keys = NTScrollKeys.Of(_ntFocusedIndex, firstRow, Math.Max(1, page / rowHeight), unit, NTScrollEnds.Alone) };
+            }
+
             if (!NTScrollsByRows)
             {
                 return area;

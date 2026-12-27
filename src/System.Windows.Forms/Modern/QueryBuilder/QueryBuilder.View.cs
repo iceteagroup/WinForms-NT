@@ -614,6 +614,10 @@ public partial class QueryBuilder
     internal override bool NTHandlesMouseWheel => _scrollBar?.Visible ?? false;
 
     internal override bool? NTCanScrollFurther(bool vertical, bool forward) => _scrollBar?.CanScrollFurther(vertical, forward) ?? false;
+
+    internal override NTScrollArea? NTScrollArea => _scrollBar?.ScrollArea;
+
+    internal override IEnumerable<(NTScrollBar Bar, Point Origin)> NTDragBars => _scrollBar?.DragBars ?? [];
 }
 
 /// <summary>The painted buttons of the QueryBuilder: ALL/ANY toggles, "+ Rule"/"+ Group" actions and × removes.</summary>

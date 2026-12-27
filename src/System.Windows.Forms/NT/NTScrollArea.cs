@@ -39,6 +39,21 @@ internal sealed record NTScrollArea(Rectangle Bounds, Point Position, Point Max,
     /// <summary>How the keys scroll it, when it has the keyboard.</summary>
     public NTScrollKeys? Keys { get; init; }
 
+    /// <summary>Whether the vertical wheel scrolls it sideways (<see cref="WheelX"/> a notch).</summary>
+    public bool TurnsWheel { get; init; }
+
+    /// <summary>What stays the same for this area of a control with several (<see cref="Control.NTScrollAreas"/>); null: the control.</summary>
+    public object? Key { get; init; }
+
+    /// <summary>The area's scroll bars, in client coordinates; null: the control's (<see cref="Control.NTDragBars"/>).</summary>
+    public NTScrollBar[]? Bars { get; init; }
+
+    /// <summary>What is drawn over the content and stays where it is.</summary>
+    public Rectangle[] Fixed { get; init; } = [];
+
+    /// <summary>Where the movement does something else than scroll the area.</summary>
+    public Rectangle[] Opaque { get; init; } = [];
+
     /// <summary>
     ///  The distances to the rows around the first one: <paramref name="height"/> gives the height of the row that many
     ///  rows after the first one shown (negative: before it), or null past the ends. Empty lists when the heights are all

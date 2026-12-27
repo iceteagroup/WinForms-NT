@@ -232,10 +232,14 @@ public partial class HeatmapCalendar
         int max = MaxScroll;
         if (max > 0)
         {
-            float track = ClientSize.Width - 8, thumb = Math.Max(24, track * ClientSize.Width / g.Width);
-            float x = 4 + (track - thumb) * _scrollX / max;
-            VisualPaint.FillRound(graphics, VisualPaint.Alpha(label, 0.5), new RectangleF(x, ClientSize.Height - 5, thumb, 3), 1.5f);
+            VisualPaint.FillRound(graphics, VisualPaint.Alpha(label, 0.5), ScrollThumb(g, max), 1.5f);
         }
+    }
+
+    private RectangleF ScrollThumb(Geometry g, int max)
+    {
+        float track = ClientSize.Width - 8, thumb = Math.Max(24, track * ClientSize.Width / g.Width);
+        return new RectangleF(4 + (track - thumb) * _scrollX / max, ClientSize.Height - 5, thumb, 3);
     }
 
     /// <summary>A compact number ("22", "1.5K", "3M"), like Intl.NumberFormat with notation "compact".</summary>
@@ -386,6 +390,21 @@ public partial class HeatmapCalendar
     /// </summary>
     internal override bool? NTCanScrollFurther(bool vertical, bool forward)
         => MaxScroll > 0 && !(vertical && NTTopLevelWindow.IsTouchMovement) && (forward ? _scrollX < MaxScroll : _scrollX > 0);
+
+    internal override NTScrollArea NTScrollArea
+    {
+        get
+        {
+            Geometry g = GetGeometry();
+            int max = MaxScroll;
+            return new(ClientRectangle, new Point(_scrollX, 0), new Point(max, 0), 0)
+            {
+                WheelX = g.Step * 3,
+                TurnsWheel = true,
+                Fixed = max > 0 ? [Rectangle.Ceiling(ScrollThumb(g, max))] : [],
+            };
+        }
+    }
 
     /// <summary>The horizontal wheel (a touchpad, a sideways swipe) scrolls the weeks: positive towards the right.</summary>
     internal override bool NTOnMouseWheel(Point location, int deltaX, int deltaY)

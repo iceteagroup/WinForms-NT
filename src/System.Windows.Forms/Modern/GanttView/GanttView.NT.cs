@@ -837,6 +837,46 @@ public partial class GanttView
 
     internal override bool NTZoomsWithWheel => true;
 
+    /// <summary>Scroll chaining: an axis the chart cannot scroll further passes the movement to the page around it.</summary>
+    internal override bool? NTCanScrollFurther(bool vertical, bool forward)
+    {
+        EnsureRows();
+        return (vertical ? _vScroll : _hScroll).CanScrollFurther(forward);
+    }
+
+    /// <summary>WM_MOUSEHWHEEL (a touchpad, a sideways swipe) scrolls sideways like Shift+wheel.</summary>
+    internal override bool NTOnMouseWheel(Point location, int deltaX, int deltaY)
+    {
+        if (deltaY != 0 || deltaX == 0)
+        {
+            return base.NTOnMouseWheel(location, deltaX, deltaY);
+        }
+
+        EnsureRows();
+        return _hScroll.OnWheel(-deltaX);
+    }
+
+    internal override NTScrollArea NTScrollArea
+    {
+        get
+        {
+            EnsureRows();
+            Rectangle chart = ChartViewport;
+            return new(Rectangle.FromLTRB(1, 1, chart.Right, chart.Bottom), new Point(_hScroll.Value, _vScroll.Value), new Point(_hScroll.MaxValue, _vScroll.MaxValue), 0)
+            {
+                Wheel = _vScroll.WheelStep,
+                WheelX = _hScroll.WheelStep,
+                Bars = [_hScroll.Bar, _vScroll.Bar],
+                Parts =
+                [
+                    (chart, true, true),
+                    (Rectangle.FromLTRB(1, chart.Top, chart.Left, chart.Bottom), false, true),
+                    (Rectangle.FromLTRB(chart.Left, 1, chart.Right, chart.Top), true, false),
+                ],
+            };
+        }
+    }
+
     protected override void OnMouseWheel(MouseEventArgs e)
     {
         base.OnMouseWheel(e);

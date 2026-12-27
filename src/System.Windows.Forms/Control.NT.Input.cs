@@ -433,6 +433,12 @@ public partial class Control
     }
 
     /// <summary>
+    ///  <see cref="NTCanScrollFurther"/> at a point of the client area, for a control that scrolls different parts of its
+    ///  content there (the lanes of a board).
+    /// </summary>
+    internal virtual bool? NTCanScrollFurtherAt(Point location, bool vertical, bool forward) => NTCanScrollFurther(vertical, forward);
+
+    /// <summary>
     ///  For controls that scroll by lines (list items, tree rows, text lines): the height in pixels of the line that
     ///  <c>120 / SystemInformation.MouseWheelScrollLines</c> wheel units scroll, so that a finger moves the content
     ///  by whole lines as far as it moved (<see cref="NTTopLevelWindow.TouchPan"/>). 0 (the default) for controls
@@ -446,6 +452,12 @@ public partial class Control
     ///  it here (<see cref="ScrollableControl.NTScrollState"/>).
     /// </summary>
     internal virtual NTScrollArea? NTScrollArea => null;
+
+    /// <summary>
+    ///  The areas of a control that scrolls several parts of its content on their own (the lanes of a board), the one
+    ///  around the others first: <see cref="NTScrollArea"/> for the controls with one.
+    /// </summary>
+    internal virtual IEnumerable<NTScrollArea> NTScrollAreas => NTScrollArea is { } area ? [area] : [];
 
     /// <summary>
     ///  The scroll bars the user can drag, each with the origin of its bounds on the surface: what the remote client needs

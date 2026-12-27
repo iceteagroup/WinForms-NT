@@ -870,6 +870,73 @@ public partial class KanbanBoard
     /// <summary>A finger dragged on the board scrolls the lanes (vertically) and the board (horizontally); hold to drag a card.</summary>
     internal override bool NTTouchScrolls => true;
 
+    /// <summary>
+    ///  Scroll chaining: up and down, the lane under the point scrolls, or the wheel elsewhere scrolls the board sideways;
+    ///  at the end, and where a lane does not scroll, the movement goes to the page around the board.
+    /// </summary>
+    internal override bool? NTCanScrollFurtherAt(Point location, bool vertical, bool forward)
+    {
+        EnsureLayout();
+        if (!vertical)
+        {
+            return _hScroll.CanScrollFurther(forward);
+        }
+
+        return _lanes.FirstOrDefault(l => l.Body.Contains(location)) is { } lane ? lane.Scroll.CanScrollFurther(forward)
+            : !NTTopLevelWindow.IsTouchMovement && _hScroll.CanScrollFurther(forward);
+    }
+
+    /// <summary>The board, which scrolls sideways, then the lanes, which scroll up and down.</summary>
+    internal override IEnumerable<NTScrollArea> NTScrollAreas
+    {
+        get
+        {
+            EnsureLayout();
+            Rectangle board = ClientRectangle;
+            if (_hScroll.IsNeeded)
+            {
+                board.Height = _hScroll.Bounds.Top;
+            }
+
+            yield return new(board, new Point(_hScroll.Value, 0), new Point(_hScroll.MaxValue, 0), 0)
+            {
+                WheelX = _hScroll.WheelStep,
+                Bars = [_hScroll.Bar],
+                // The wheel scrolls the board sideways there, and a lane up and down elsewhere: left to the server.
+                Opaque = _hScroll.IsNeeded ? [.. AroundLanes(board)] : [],
+            };
+            foreach (Lane lane in _lanes)
+            {
+                Rectangle body = lane.Body;
+                if (lane.Scroll.IsNeeded)
+                {
+                    body.Width -= PlanningScrollBar.Thickness;
+                    yield return new(Rectangle.Intersect(body, board), new Point(0, lane.Scroll.Value), new Point(0, lane.Scroll.MaxValue), 0)
+                    {
+                        Key = lane.Column,
+                        Wheel = lane.Scroll.WheelStep,
+                        Bars = [lane.Scroll.Bar],
+                    };
+                }
+            }
+        }
+    }
+
+    private IEnumerable<Rectangle> AroundLanes(Rectangle board)
+    {
+        int x = board.Left;
+        foreach (Lane lane in _lanes)
+        {
+            Rectangle body = lane.Body;
+            yield return Rectangle.FromLTRB(x, board.Top, body.Left, board.Bottom);
+            yield return Rectangle.FromLTRB(body.Left, board.Top, body.Right, body.Top);
+            yield return Rectangle.FromLTRB(body.Left, body.Bottom, body.Right, Math.Max(body.Bottom, board.Bottom));
+            x = body.Right;
+        }
+
+        yield return Rectangle.FromLTRB(x, board.Top, Math.Max(x, board.Right), board.Bottom);
+    }
+
     /// <summary>WM_MOUSEHWHEEL (and horizontal touch panning): scrolls the board like Shift+wheel.</summary>
     internal override bool NTOnMouseWheel(Point location, int deltaX, int deltaY)
     {

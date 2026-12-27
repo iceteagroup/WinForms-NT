@@ -151,6 +151,37 @@ internal sealed class WorkflowScrollBar
 
     private WheelPixels _wheel;
 
+    /// <summary>How the control scrolls (<see cref="Control.NTScrollArea"/>): its client area, with this bar.</summary>
+    internal NTScrollArea ScrollArea
+    {
+        get
+        {
+            const int Radius = 10;
+            Size client = _owner.ClientSize;
+            int edge = client.Width - (2 * Radius);
+            return new(new Rectangle(Point.Empty, client), new Point(0, _value), new Point(0, _visible ? MaxValue : 0), 0)
+            {
+                Wheel = LineStep * 2,
+                // The border of a card-like control, between its rounded corners.
+                Fixed = Inset == Padding.Empty || edge <= 0 ? []
+                    : [new Rectangle(Radius, 0, edge, 1), new Rectangle(Radius, client.Height - 1, edge, 1)],
+            };
+        }
+    }
+
+    /// <summary>The bar the user can drag (<see cref="Control.NTDragBars"/>).</summary>
+    internal IEnumerable<(NTScrollBar Bar, Point Origin)> DragBars
+    {
+        get
+        {
+            if (_visible)
+            {
+                Layout();
+                yield return (_bar, _owner.NTWindowOriginOnSurface);
+            }
+        }
+    }
+
     private void Layout()
     {
         int width = Width;

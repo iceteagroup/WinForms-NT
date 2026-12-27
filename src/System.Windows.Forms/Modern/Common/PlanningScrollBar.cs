@@ -84,13 +84,31 @@ internal sealed class PlanningScrollBar
         }
     }
 
-    /// <summary>Scrolls by a wheel delta (120 per notch); returns whether the offset changed.</summary>
+    /// <summary>The pixels a wheel notch scrolls.</summary>
+    internal int WheelStep => SmallChange * Math.Max(1, SystemInformation.MouseWheelScrollLines) / 3;
+
+    /// <summary>The bar, for the remote client to drag its thumb (<see cref="NTScrollArea.Bars"/>).</summary>
+    internal NTScrollBar Bar => _bar;
+
+    /// <summary>Whether the content can scroll further (scroll chaining, <see cref="Control.NTCanScrollFurther"/>).</summary>
+    internal bool CanScrollFurther(bool forward) => IsNeeded && (forward ? _value < MaxValue : _value > 0);
+
+    /// <summary>
+    ///  Scrolls by a wheel delta (120 per notch), or with a finger (<see cref="NTTopLevelWindow.TouchPan"/>) by its own
+    ///  pixels; returns whether the offset changed.
+    /// </summary>
     internal bool OnWheel(int delta)
     {
         int old = _value;
+        if (NTTopLevelWindow.IsTouchMovement)
+        {
+            Value -= delta;
+            return old != _value;
+        }
+
         int lines = Math.Max(1, SystemInformation.MouseWheelScrollLines);
 
-        // Small deltas (touch panning sends one unit per pixel) accumulate until they make a pixel.
+        // Small deltas (touchpads) accumulate until they make a pixel.
         if (Math.Sign(delta) != Math.Sign(_wheelRest))
         {
             _wheelRest = 0;

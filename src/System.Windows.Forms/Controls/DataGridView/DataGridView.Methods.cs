@@ -28285,6 +28285,8 @@ public partial class DataGridView
                 DataConnection!.Sort(dataGridViewColumn!, direction);
             }
 
+            // A bound list puts another row at this place, and a filter can hide that one.
+            _ptCurrentCellCache = NTShownAfterSort(_ptCurrentCellCache);
             if (_ptCurrentCellCache.X != -1)
             {
                 if (!IsInnerCellOutOfBounds(_ptCurrentCellCache.X, _ptCurrentCellCache.Y))

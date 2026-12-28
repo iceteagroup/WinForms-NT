@@ -973,4 +973,161 @@ public class DataGridViewFilterTests : HeadlessTest
             grid.NTFilterMenu!.Close();
         }
     }
+
+    [Theory]
+    [InlineData(ListSortDirection.Ascending)]
+    [InlineData(ListSortDirection.Descending)]
+    public void BoundSort_NeverLeavesTheCurrentCellInAHiddenRow(ListSortDirection direction)
+    {
+        using DataTable table = new();
+        table.Columns.Add("Name");
+        table.Columns.Add("Size", typeof(int));
+        for (int i = 0; i < 10; i++)
+        {
+            table.Rows.Add($"Row {i}", (i * 7) % 10);
+        }
+
+        (Form form, DataGridView grid) = Create(table);
+        using (form)
+        {
+            Filter(grid, "Size", ">6");
+            for (int i = 0; i < 10; i++)
+            {
+                if (!grid.Rows[i].Visible)
+                {
+                    continue;
+                }
+
+                grid.CurrentCell = grid[0, i];
+                grid.Sort(grid.Columns[i % 2]!, direction);
+                Assert.True(grid.CurrentRow!.Visible);
+                Assert.Equal([7, 8, 9], Shown(grid).Select(r => (int)grid[1, r].Value!).Order());
+            }
+
+            // Nothing is left to stand on, except the row for new records.
+            grid.AllowUserToAddRows = true;
+            grid.CurrentCell = grid[0, grid.NewRowIndex];
+            grid.SearchText = "nothing";
+            grid.Sort(grid.Columns[0], direction);
+            grid.Sort(grid.Columns[1], direction);
+            Assert.True(grid.CurrentCell is null || grid.CurrentRow!.IsNewRow);
+            grid.ClearFilters();
+            grid.SearchText = "";
+            Assert.Equal(10, Shown(grid).Length);
+        }
+    }
+
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(2, true)]
+    [InlineData(3, true)]
+    [InlineData(4, true)]
+    [InlineData(5, false)]
+    [InlineData(6, false)]
+    [InlineData(7, false)]
+    [InlineData(8, false)]
+    public void RandomChanges_ShowTheRowsOfTheModel(int seed, bool bound)
+    {
+        Random random = new(seed);
+        using DataTable table = new();
+        table.Columns.Add("Name");
+        table.Columns.Add("Size", typeof(int));
+        string Name() => $"{"abc"[random.Next(3)]}{random.Next(30)}";
+        for (int i = 0; i < 30; i++)
+        {
+            table.Rows.Add(Name(), random.Next(100));
+        }
+
+        (Form form, DataGridView grid) = Create(bound ? table : null, g => g.AllowUserToAddRows = seed % 2 == 0);
+        using (form)
+        {
+            if (!bound)
+            {
+                grid.Columns.Add("Name", "Name");
+                grid.Columns.Add("Size", "Size");
+                grid.Columns[1].ValueType = typeof(int);
+                foreach (DataRow row in table.Rows)
+                {
+                    grid.Rows.Add(row.ItemArray!);
+                }
+            }
+
+            int atLeast = 0;
+            string search = "";
+            List<string> steps = [];
+            for (int step = 0; step < 300; step++)
+            {
+                int count = grid.Rows.Count - (grid.AllowUserToAddRows ? 1 : 0);
+                int action = random.Next(11);
+                steps.Add($"{step}: {action}");
+                switch (action)
+                {
+                    case 0:
+                        atLeast = random.Next(100);
+                        Filter(grid, "Size", $">={atLeast}");
+                        break;
+                    case 1:
+                        atLeast = 0;
+                        grid.ClearFilters();
+                        grid.SearchText = search;
+                        break;
+                    case 2:
+                        grid.SearchText = search = random.Next(3) == 0 ? "" : "abc"[random.Next(3)].ToString();
+                        break;
+                    case 3 when bound:
+                        table.Rows.Add(Name(), random.Next(100));
+                        break;
+                    case 3:
+                        grid.Rows.Add(Name(), random.Next(100));
+                        break;
+                    case 4 when bound:
+                        DataRow inserted = table.NewRow();
+                        inserted.ItemArray = [Name(), random.Next(100)];
+                        table.Rows.InsertAt(inserted, random.Next(table.Rows.Count + 1));
+                        break;
+                    case 4:
+                        grid.Rows.Insert(random.Next(count + 1), Name(), random.Next(100));
+                        break;
+                    case 5 when count > 5:
+                        grid.Rows.RemoveAt(random.Next(count));
+                        break;
+                    case 6:
+                        grid.Sort(grid.Columns[random.Next(2)], random.Next(2) == 0 ? ListSortDirection.Ascending : ListSortDirection.Descending);
+                        break;
+                    case 7 when Shown(grid) is { Length: > 0 } shown:
+                        grid.CurrentCell = grid[random.Next(2), shown[random.Next(shown.Length)]];
+                        break;
+                    case 8 when !bound || !grid.AllowUserToAddRows || Shown(grid).Length > 0:
+                        // Down to the row for new records would add one to the table.
+                        Press(form, random.Next(bound && grid.AllowUserToAddRows ? 2 : 4) switch { 0 => Keys.Up, 1 => Keys.Control | Keys.Home, 2 => Keys.PageDown, _ => Keys.Down });
+                        break;
+                    case 9:
+                        grid.SelectAll();
+                        break;
+                    case 10 when bound && count > 0:
+                        DataRowView changed = table.DefaultView[random.Next(count)];
+                        changed["Size"] = random.Next(100);
+                        changed.EndEdit();
+                        grid.ApplyFilters();
+                        break;
+                    case 10 when count > 0:
+                        grid[1, random.Next(count)].Value = random.Next(100);
+                        grid.ApplyFilters();
+                        break;
+                }
+
+                count = grid.Rows.Count - (grid.AllowUserToAddRows ? 1 : 0);
+                int[] expected = [.. Enumerable.Range(0, count).Where(r => (int)grid[1, r].Value! >= atLeast && (grid[0, r].Value!.ToString()!.Contains(search, StringComparison.Ordinal)))];
+                string log = string.Join(", ", steps.TakeLast(6));
+                Assert.True(expected.SequenceEqual(Shown(grid)), log);
+                Assert.True(grid.CurrentCell is null || grid.CurrentRow!.Visible, log);
+                Assert.True(grid.SelectedCells.Cast<DataGridViewCell>().All(c => c.OwningRow!.Visible), log);
+                Assert.Equal(expected.Length, grid.Rows.GetRowCount(DataGridViewElementStates.Visible) - (grid.AllowUserToAddRows ? 1 : 0));
+            }
+
+            grid.ClearFilters();
+            grid.SearchText = "";
+            Assert.All(grid.Rows.Cast<DataGridViewRow>(), r => Assert.True(r.Visible));
+        }
+    }
 }

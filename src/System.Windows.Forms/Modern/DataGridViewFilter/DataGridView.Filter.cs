@@ -718,6 +718,15 @@ public partial class DataGridViewRow
         set => base.State = value;
     }
 
+    /// <summary>Leaves the grid whose filters hid it.</summary>
+    internal void NTShowFiltered()
+    {
+        if ((NTState & DataGridViewRowCollection.Filtered) != 0)
+        {
+            NTState = (NTState & ~DataGridViewRowCollection.Filtered) | DataGridViewElementStates.Visible;
+        }
+    }
+
     // The filter's mark outlives the changes of the other states, until the row is shown.
     private DataGridViewElementStates NTKeepFiltered(DataGridViewElementStates state)
         => (state & DataGridViewElementStates.Visible) != 0 ? state & ~DataGridViewRowCollection.Filtered : state | (base.State & DataGridViewRowCollection.Filtered);

@@ -547,7 +547,7 @@ public partial class DataGridViewColumnHeaderCell : DataGridViewHeaderCell
                         }
                     }
 
-                    preferredSize.Width = Math.Max(preferredSize.Width + filterButtonWidth, 1);
+                    preferredSize.Width = Math.Max(preferredSize.Width, 1);
                     break;
                 }
 
@@ -678,7 +678,7 @@ public partial class DataGridViewColumnHeaderCell : DataGridViewHeaderCell
                 preferredSize.Width += HorizontalTextMarginLeft + HorizontalTextMarginRight;
             }
 
-            preferredSize.Width += borderAndPaddingWidths;
+            preferredSize.Width += borderAndPaddingWidths + filterButtonWidth;
         }
 
         if (freeDimension != DataGridViewFreeDimension.Width)

@@ -1064,6 +1064,12 @@ public partial class DataGridViewRow : DataGridViewBand
         if (dataGridViewRow is not null)
         {
             CloneInternal(dataGridViewRow);
+            if ((NTState & DataGridViewRowCollection.Filtered) != 0)
+            {
+                // NT: the copy belongs to no grid whose filters would show it again.
+                dataGridViewRow.NTState |= DataGridViewElementStates.Visible;
+            }
+
             if (HasErrorText)
             {
                 dataGridViewRow.ErrorText = ErrorTextInternal;
@@ -1150,6 +1156,7 @@ public partial class DataGridViewRow : DataGridViewBand
 
     internal void DetachFromDataGridView()
     {
+        NTShowFiltered();
         if (DataGridView is not null)
         {
             DataGridView = null;

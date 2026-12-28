@@ -129,6 +129,22 @@ public class DataGridViewFilterTests : HeadlessTest
         => Assert.Equal(passes, FilterCondition.Parse(condition, FilterKind.Number, CultureInfo.InvariantCulture).Matches(value, v => $"{v}"));
 
     [Fact]
+    public void Contains_IsTheSameForShortAndLongTexts()
+    {
+        CompareInfo compare = CultureInfo.InvariantCulture.CompareInfo;
+        string padding = new('.', 80);
+        foreach (string text in (string[])["", "Berlin", "berLIN park", "Genève", "[a]", "@`{", "aab", "Z z"])
+        {
+            foreach (string part in (string[])["berlin", "LIN P", "geneve", "{A}", "`", "ab", "zz", " z", "berlin park 2"])
+            {
+                bool expected = compare.IndexOf(text, part, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0;
+                Assert.Equal((text, part, expected), (text, part, FilterValues.Contains(text, part, compare)));
+                Assert.Equal((text, part, expected), (text, part, FilterValues.Contains(padding + text, part, compare)));
+            }
+        }
+    }
+
+    [Fact]
     public void ConditionsAndValuesCombine()
     {
         BindingList<Order> orders = Orders();
@@ -303,6 +319,48 @@ public class DataGridViewFilterTests : HeadlessTest
     }
 
     [Fact]
+    public void HiddenRows_AreVisibleOutsideOfTheirGrid()
+    {
+        (Form form, DataGridView grid) = Create(null, g =>
+        {
+            g.Columns.Add("Name", "Name");
+            g.Rows.Add("a");
+            g.Rows.Add("b");
+            g.Rows.Add("c");
+        });
+        using (form)
+        {
+            grid.Rows[2].Visible = false;
+            Filter(grid, "Name", "a");
+            DataGridViewRow removed = grid.Rows[1];
+            DataGridViewRow hidden = grid.Rows[2];
+            Assert.False(removed.Visible);
+            Assert.True(((DataGridViewRow)removed.Clone()).Visible);
+            Assert.False(((DataGridViewRow)hidden.Clone()).Visible);
+            grid.Rows.Remove(removed);
+            Assert.True(removed.Visible);
+            DataGridViewRow[] rows = [grid.Rows[0], grid.Rows[1]];
+            grid.Rows.Clear();
+            Assert.Equal([true, false], rows.Select(r => r.Visible));
+        }
+    }
+
+    [Fact]
+    public void Headers_AreMeasuredWithTheirButtons()
+    {
+        (Form form, DataGridView grid) = Create(Orders());
+        using (form)
+        {
+            DataGridViewColumn city = grid.Columns["City"]!;
+            Size before = city.HeaderCell.PreferredSize;
+            int width = city.GetPreferredWidth(DataGridViewAutoSizeColumnMode.ColumnHeader, true);
+            grid.AllowUserToFilterRows = true;
+            Assert.Equal(before.Width + grid.NTFilterButtonWidth, city.HeaderCell.PreferredSize.Width);
+            Assert.Equal(width + grid.NTFilterButtonWidth, city.GetPreferredWidth(DataGridViewAutoSizeColumnMode.ColumnHeader, true));
+        }
+    }
+
+    [Fact]
     public void VirtualRows_AreFiltered()
     {
         (Form form, DataGridView grid) = Create(null, g =>
@@ -340,6 +398,34 @@ public class DataGridViewFilterTests : HeadlessTest
             Filter(grid, "Country", "i*");
             Assert.Equal([0, 2], Shown(grid));
             Assert.Equal(["Ireland", "Italy", "Spain"], grid.NTFilterValues(grid.Columns[0], new DataGridViewFilterReader(grid, grid.Columns[0])).Select(v => v.Text));
+        }
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("N2")]
+    [InlineData("C0")]
+    public void Texts_AreThoseOfTheCells(string format)
+    {
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fr-FR");
+        object[] values = [1234567, -5L, (byte)7, 1234.5678m, 0.1 + 0.2, 1e30, 1.5f, new DateTime(2026, 3, 4), new DateTime(2026, 3, 4, 5, 6, 7), new DateOnly(2026, 3, 4), TimeSpan.FromMinutes(90), DayOfWeek.Friday];
+        foreach (object value in values)
+        {
+            if (format.Length > 0 && value is not (int or long or decimal or double))
+            {
+                continue;
+            }
+
+            (Form form, DataGridView grid) = Create(null, g =>
+            {
+                g.Columns.Add("Value", "Value");
+                g.Columns[0].DefaultCellStyle.Format = format;
+                g.Rows.Add(value);
+            });
+            using (form)
+            {
+                Assert.Equal(grid[0, 0].FormattedValue, new DataGridViewFilterReader(grid, grid.Columns[0]).Display(value, 0));
+            }
         }
     }
 
@@ -644,6 +730,33 @@ public class DataGridViewFilterTests : HeadlessTest
     }
 
     [Fact]
+    public void FilterRow_ColumnsAndHeadersGoWhileItIsEdited()
+    {
+        (Form form, DataGridView grid) = Create(Orders(), g => g.ShowFilterRow = true);
+        using (form)
+        {
+            grid.NTBeginFilterBox(grid.Columns["City"]!);
+            WindowOf(form).Type("ber");
+            grid.Columns.Remove("City");
+            DoEvents();
+            Assert.Null(grid.NTFilterBox);
+            Assert.True(grid.Focused);
+            Wait(300);
+            Assert.Equal(20, Shown(grid).Length);
+
+            foreach (Action<DataGridView> hide in (Action<DataGridView>[])[g => g.Columns["Id"]!.Visible = false, g => g.Columns["Amount"]!.CanUserFilter = false, g => g.ColumnHeadersVisible = false, g => g.Columns.Clear()])
+            {
+                grid.NTBeginFilterBox(grid.Columns.Cast<DataGridViewColumn>().First(c => c.Visible && DataGridView.NTCanFilter(c)));
+                Assert.NotNull(grid.NTFilterBox);
+                hide(grid);
+                DoEvents();
+                Assert.Null(grid.NTFilterBox);
+                grid.ColumnHeadersVisible = true;
+            }
+        }
+    }
+
+    [Fact]
     public void FilterRow_WrongConditionIsMarkedAndFiltersNothing()
     {
         (Form form, DataGridView grid) = Create(Orders(), g => g.ShowFilterRow = true);
@@ -807,7 +920,7 @@ public class DataGridViewFilterTests : HeadlessTest
             Assert.InRange(Time("condition on a text", () => Filter(grid, "City", "berlin")), 0, 1500);
             // Rows that no one touched stay shared: a filter costs no memory for each row.
             Assert.Equal(-1, grid.Rows.SharedRow(50_000).Index);
-            Assert.Equal(20_000, Shown(grid).Length);
+            Assert.Equal(20_000, grid.Rows.GetRowCount(DataGridViewElementStates.Visible));
             Assert.InRange(Time("condition on a number", () => Filter(grid, "Amount", ">1000")), 0, 1500);
             Assert.InRange(Time("scroll to the end", () => grid.FirstDisplayedScrollingRowIndex = grid.Rows.GetLastRow(DataGridViewElementStates.Visible)), 0, 500);
             Assert.InRange(Time("filter menu", () => grid.ShowFilterMenu(grid.Columns["Id"]!)), 0, 2000);

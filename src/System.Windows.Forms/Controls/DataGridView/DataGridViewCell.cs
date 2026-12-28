@@ -1565,6 +1565,8 @@ public abstract partial class DataGridViewCell : DataGridViewElement, ICloneable
         return errorText;
     }
 
+    internal TypeConverter? NTValueTypeConverter => ValueTypeConverter;
+
     /// <summary>The text of another value than the cell's own, as this cell would show it (filters).</summary>
     internal string? NTFormattedText(object? value, int rowIndex, DataGridViewCellStyle cellStyle)
     {

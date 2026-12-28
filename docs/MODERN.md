@@ -155,7 +155,18 @@ data source that the application sets to a hidden row leaves the grid without a 
 
 ### Speed
 
-@@SPEED@@
+100,000 objects in a `BindingList` with five columns (text, numbers, date, check box), measured by the test
+`HundredThousandRows` on a 4-core Linux machine, the slowest of three runs:
+
+| | |
+|---|---|
+| condition on a text column | 62 ms |
+| condition on a number column | 64 ms |
+| search for two words in all columns | 263 ms |
+| opening the menu of a column with 20,000 different values | 335 ms |
+| clearing the filters | 38 ms |
+
+The rows stay shared: filtering creates no `DataGridViewRow` objects.
 
 ## DataGridView columns
 

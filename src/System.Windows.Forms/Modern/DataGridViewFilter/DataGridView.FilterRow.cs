@@ -560,7 +560,22 @@ public partial class DataGridView
             return;
         }
 
-        Rectangle bounds = _filterBoxColumn!.DataGridView == this && _filterBoxColumn.Visible ? NTFilterBoxBounds(_filterBoxColumn) : Rectangle.Empty;
+        if (_filterRowHeight == 0 || _filterBoxColumn is not { Visible: true } column || column.DataGridView != this || !NTCanFilter(column))
+        {
+            // The box is gone with its column or the headers.
+            bool focused = box.ContainsFocus;
+            _filterTyping?.Stop();
+            _filterBoxColumn = null;
+            if (focused)
+            {
+                Focus();
+            }
+
+            box.Visible = false;
+            return;
+        }
+
+        Rectangle bounds = NTFilterBoxBounds(column);
         if (bounds.IsEmpty)
         {
             // Scrolled away. It keeps the focus and what is typed.

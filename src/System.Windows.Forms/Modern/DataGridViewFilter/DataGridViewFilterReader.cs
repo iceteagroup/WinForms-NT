@@ -12,6 +12,7 @@ namespace System.Windows.Forms;
 internal sealed class DataGridViewFilterReader
 {
     private const int SampledRows = 200;
+    private static readonly TypeConverter s_stringConverter = TypeDescriptor.GetConverter(typeof(string));
 
     private readonly DataGridView _grid;
     private readonly DataGridViewCellStyle _style;
@@ -22,6 +23,9 @@ internal sealed class DataGridViewFilterReader
     private readonly Dictionary<object, string> _texts = [];
     private readonly Func<object, string> _display;
     private int _row;
+    private Type _numberType;
+    private TypeConverter _converter;
+    private bool _isNumber;
 
     internal DataGridViewFilterReader(DataGridView grid, DataGridViewColumn column)
     {
@@ -115,6 +119,12 @@ internal sealed class DataGridViewFilterReader
             return FormattedText(value, row);
         }
 
+        // Most numbers of a column are different: written faster than they are looked up.
+        if (Column is not DataGridViewComboBoxColumn && IsNumber(value))
+        {
+            return ((IFormattable)value).ToString(_style.Format is { Length: > 0 } format ? format : null, _style.FormatProvider ?? Culture);
+        }
+
         if (!_texts.TryGetValue(value, out string known))
         {
             // Not an endless copy of a column where each value is another one.
@@ -142,14 +152,31 @@ internal sealed class DataGridViewFilterReader
         : key is DateOnly date && value is DateTime { TimeOfDay.Ticks: not 0 } or DateTimeOffset ? date.ToString("d", Culture)
         : Display(value, row);
 
+    private TypeConverter Converter => _converter ??= _grid.Rows.SharedRow(_grid.Rows.Count - 1).Cells[Column.Index].NTValueTypeConverter;
+
+    // The numbers of .NET, unless the application has its own converter for them: ToString is then what the cells do.
+    private bool IsNumber(object value)
+    {
+        Type type = value.GetType();
+        if (type != _numberType)
+        {
+            _numberType = type;
+            _isNumber = !type.IsEnum && Type.GetTypeCode(type) is >= TypeCode.SByte and <= TypeCode.Decimal
+                && TypeDescriptor.GetConverter(type).GetType().Assembly == typeof(TypeConverter).Assembly
+                && (Converter is null || Converter.GetType().Assembly == typeof(TypeConverter).Assembly);
+        }
+
+        return _isNumber;
+    }
+
     private string DisplayInRow(object value) => Display(value, _row);
 
     private string PlainText(object value)
     {
         try
         {
-            // As the text cells do it: a date at midnight shows no time, a type converter gives its text.
-            return Formatter.FormatObject(value, typeof(string), TypeDescriptor.GetConverter(value.GetType()), TypeDescriptor.GetConverter(typeof(string)),
+            // As the text cells do it, with the converter of the property or of the column's type.
+            return Formatter.FormatObject(value, typeof(string), Converter, s_stringConverter,
                 _style.Format, _style.FormatProvider, "", DBNull.Value) as string ?? "";
         }
         catch (Exception exception) when (!exception.IsCriticalException())

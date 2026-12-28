@@ -500,7 +500,7 @@ public partial class DataGridViewRowCollection : ICollection, IList
         if (rowTemplate.Index == -1 && !IsCollectionChangedListenedTo && !newRow)
         {
             Debug.Assert(DataGridView is not null);
-            DataGridViewElementStates rowState = _rowStates[indexSource] & ~dgvesRemove;
+            DataGridViewElementStates rowState = NTCopiedState(_rowStates[indexSource]) & ~dgvesRemove;
             rowState |= dgvesAdd;
             DataGridView.OnAddingRow(rowTemplate, rowState, checkFrozenState: true);   // will throw an exception if the addition is illegal
 
@@ -573,7 +573,7 @@ public partial class DataGridViewRowCollection : ICollection, IList
             throw new ArgumentOutOfRangeException(nameof(count), SR.DataGridViewRowCollection_CountOutOfRange);
         }
 
-        DataGridViewElementStates rowTemplateState = _rowStates[indexSource] & ~dgvesRemove;
+        DataGridViewElementStates rowTemplateState = NTCopiedState(_rowStates[indexSource]) & ~dgvesRemove;
         rowTemplateState |= dgvesAdd;
 
         return AddCopiesPrivate(SharedRow(indexSource), rowTemplateState, count);
@@ -687,7 +687,7 @@ public partial class DataGridViewRowCollection : ICollection, IList
             columnIndex++;
         }
 
-        DataGridViewElementStates rowState = rowTemplate.State & ~(DataGridViewElementStates.Selected | DataGridViewElementStates.Displayed);
+        DataGridViewElementStates rowState = NTCopiedState(rowTemplate.NTState) & ~(DataGridViewElementStates.Selected | DataGridViewElementStates.Displayed);
         if (dataGridViewRow.HasHeaderCell)
         {
             dataGridViewRow.HeaderCell.DataGridView = _dataGridView;
@@ -1678,7 +1678,7 @@ public partial class DataGridViewRowCollection : ICollection, IList
             throw new InvalidOperationException(SR.DataGridViewRowCollection_NoInsertionAfterNewRow);
         }
 
-        DataGridViewElementStates rowTemplateState = GetRowState(indexSource) & ~(DataGridViewElementStates.Selected | DataGridViewElementStates.Displayed);
+        DataGridViewElementStates rowTemplateState = NTCopiedState(NTState(indexSource)) & ~(DataGridViewElementStates.Selected | DataGridViewElementStates.Displayed);
         InsertCopiesPrivate(SharedRow(indexSource), rowTemplateState, indexDestination, count);
     }
 
@@ -1796,7 +1796,7 @@ public partial class DataGridViewRowCollection : ICollection, IList
             columnIndex++;
         }
 
-        DataGridViewElementStates rowState = rowTemplate.State & ~(DataGridViewElementStates.Selected | DataGridViewElementStates.Displayed);
+        DataGridViewElementStates rowState = NTCopiedState(rowTemplate.NTState) & ~(DataGridViewElementStates.Selected | DataGridViewElementStates.Displayed);
         if (dataGridViewRow.HasHeaderCell)
         {
             dataGridViewRow.HeaderCell.DataGridView = _dataGridView;

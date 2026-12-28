@@ -417,7 +417,12 @@ public partial class DataGridView
 
         _trackRow = _trackRowEdge = -1;
 
-        // What the user no longer sees must not be deleted or copied with the rest.
+        NTDeselectRows(hidden);
+    }
+
+    /// <summary>What the user no longer sees must not be deleted or copied with the rest.</summary>
+    private void NTDeselectRows(bool[] hidden)
+    {
         _noSelectionChangeCount++;
         try
         {
@@ -520,7 +525,6 @@ public partial class DataGridView
             }
 
             // Not the row that the user is adding, and not an empty one that the application is about to fill.
-            // A copy of a hidden row comes hidden, whatever its own values are.
             bool hide = row != NewRowIndex && row != _ptCurrentCell.Y && !snapshot.Matches(row) && (DataConnection is not null || VirtualMode || !NTIsEmptyRow(row));
             if (hide != Rows.NTIsFiltered(row))
             {
@@ -574,6 +578,15 @@ public partial class DataGridView
         Rows.NTSetFiltered(to, moved);
         Rows.InvalidateCachedRowCounts();
         Rows.InvalidateCachedRowsHeights();
+
+        // The selection stays at its place, where a hidden row can be now.
+        bool[] hidden = new bool[Rows.Count];
+        for (int row = Math.Min(from, to); row <= Math.Max(from, to); row++)
+        {
+            hidden[row] = Rows.NTIsFiltered(row);
+        }
+
+        NTDeselectRows(hidden);
         NTAfterRowsHidden();
     }
 
@@ -610,6 +623,30 @@ public partial class DataGridView
         return true;
     }
 
+    /// <summary>Where the current cell goes after a sort when the filter hides the row that is at its place now.</summary>
+    private Point NTShownAfterSort(Point cell)
+    {
+        if (cell.X == -1 || cell.Y < 0 || cell.Y >= Rows.Count || !Rows.NTIsFiltered(cell.Y))
+        {
+            return cell;
+        }
+
+        if (_ptCurrentCell.X != -1)
+        {
+            return _ptCurrentCell;
+        }
+
+        int shown = Rows.GetNextRow(cell.Y, DataGridViewElementStates.Visible);
+        if (shown < 0 || shown == NewRowIndex)
+        {
+            int before = Rows.GetPreviousRow(cell.Y, DataGridViewElementStates.Visible);
+            shown = before < 0 ? shown : before;
+        }
+
+        _filterTookCurrentCell = shown < 0;
+        return shown < 0 ? new Point(-1, -1) : new Point(cell.X, shown);
+    }
+
     /// <summary>The columns, their types or their formats changed: the filters read them again when they are needed.</summary>
     private void NTResetFilterSnapshot() => _filterSnapshot = null;
 
@@ -638,6 +675,10 @@ public partial class DataGridViewRowCollection
         DataGridViewRow shared = SharedRow(row);
         return shared.Index == -1 ? _rowStates[row] : shared.NTState;
     }
+
+    // A copy of a row that a filter hides starts out shown: the filters look at it when it is in the grid.
+    private static DataGridViewElementStates NTCopiedState(DataGridViewElementStates state)
+        => (state & Filtered) != 0 ? (state & ~Filtered) | DataGridViewElementStates.Visible : state;
 
     internal bool NTIsFiltered(int row) => NTHasFiltered && row >= 0 && row < Count && (NTState(row) & (Filtered | DataGridViewElementStates.Visible)) == Filtered;
 

@@ -554,6 +554,23 @@ public abstract partial class TextBoxBase
     /// <summary>The height at the top of the vertical scroll bar's strip that it leaves free (RichTextBox's toolbar).</summary>
     private protected virtual int NTScrollBarTopInset => 0;
 
+    internal override IEnumerable<(NTScrollBar Bar, Point Origin)> NTDragBars
+    {
+        get
+        {
+            Point origin = NTWindowOriginOnSurface;
+            if ((NTScrollBarsShown.Vertical ? _ntVBar : null) is { } vertical)
+            {
+                yield return (vertical, origin);
+            }
+
+            if ((NTScrollBarsShown.Horizontal ? _ntHBar : null) is { } horizontal)
+            {
+                yield return (horizontal, origin);
+            }
+        }
+    }
+
     internal override NTScrollBar? NTAccessibleScrollBar(bool vertical) => vertical ? _ntVBar : _ntHBar;
 
     private NTScrollBar NTVBar => _ntVBar ??= NTCreateBar(vertical: true);

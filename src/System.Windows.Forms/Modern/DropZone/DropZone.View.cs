@@ -815,4 +815,8 @@ public partial class DropZone
     internal override bool NTHandlesMouseWheel => _scrollBar?.Visible ?? false;
 
     internal override bool? NTCanScrollFurther(bool vertical, bool forward) => _scrollBar?.CanScrollFurther(vertical, forward) ?? false;
+
+    internal override NTScrollArea? NTScrollArea => _scrollBar?.ScrollArea;
+
+    internal override IEnumerable<(NTScrollBar Bar, Point Origin)> NTDragBars => _scrollBar?.DragBars ?? [];
 }

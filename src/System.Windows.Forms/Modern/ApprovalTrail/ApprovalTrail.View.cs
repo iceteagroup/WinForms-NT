@@ -590,6 +590,10 @@ public partial class ApprovalTrail
 
     internal override bool? NTCanScrollFurther(bool vertical, bool forward) => _scrollBar?.CanScrollFurther(vertical, forward) ?? false;
 
+    internal override NTScrollArea? NTScrollArea => _scrollBar?.ScrollArea;
+
+    internal override IEnumerable<(NTScrollBar Bar, Point Origin)> NTDragBars => _scrollBar?.DragBars ?? [];
+
     private Rectangle ToClient(Rectangle r)
     {
         if (!r.IsEmpty)

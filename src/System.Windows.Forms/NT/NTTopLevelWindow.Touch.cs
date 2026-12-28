@@ -223,7 +223,7 @@ internal sealed partial class NTTopLevelWindow
                 continue;
             }
 
-            bool? can = c.NTCanScrollFurther(vertical, forward);
+            bool? can = c.NTCanScrollFurtherAt(c.NTSurfaceToClient(location), vertical, forward);
             if (can == false)
             {
                 continue;

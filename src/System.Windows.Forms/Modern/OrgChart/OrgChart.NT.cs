@@ -753,8 +753,23 @@ public partial class OrgChart
     internal override bool? NTCanScrollFurther(bool vertical, bool forward)
     {
         EnsureLayout();
-        PlanningScrollBar bar = vertical ? _vScroll : _hScroll;
-        return bar.IsNeeded && (forward ? bar.Value < bar.MaxValue : bar.Value > 0);
+        return (vertical ? _vScroll : _hScroll).CanScrollFurther(forward);
+    }
+
+    internal override NTScrollArea NTScrollArea
+    {
+        get
+        {
+            EnsureLayout();
+            Rectangle client = ClientRectangle;
+            Rectangle bounds = Rectangle.FromLTRB(0, 0, _vScroll.IsNeeded ? _vScroll.Bounds.Left : client.Right, _hScroll.IsNeeded ? _hScroll.Bounds.Top : client.Bottom);
+            return new(bounds, new Point(_hScroll.Value, _vScroll.Value), new Point(_hScroll.MaxValue, _vScroll.MaxValue), 0)
+            {
+                Wheel = _vScroll.WheelStep,
+                WheelX = _hScroll.WheelStep,
+                Bars = [_hScroll.Bar, _vScroll.Bar],
+            };
+        }
     }
 
     /// <summary>
@@ -768,12 +783,8 @@ public partial class OrgChart
         EnsureLayout();
         if (NTTopLevelWindow.IsTouchMovement)
         {
-            PlanningScrollBar bar = deltaY != 0 ? _vScroll : _hScroll;
-            int old = bar.Value;
-
             // A positive vertical delta is the finger moving down (towards the top); a positive horizontal one, left.
-            bar.Value -= deltaY != 0 ? deltaY : -deltaX;
-            return bar.Value != old;
+            return deltaY != 0 ? _vScroll.OnWheel(deltaY) : _hScroll.OnWheel(-deltaX);
         }
 
         if (deltaY != 0 || deltaX == 0)

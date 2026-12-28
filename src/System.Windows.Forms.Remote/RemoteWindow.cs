@@ -419,8 +419,8 @@ internal sealed unsafe class RemoteWindow : IPlatformWindow, INTTouchWindow, IPl
         }
     }
 
-    // The id of each panel in the scroll regions (stable while it lives).
-    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Control, object> s_regionIds = new();
+    // The id of each panel, control or part of one in the scroll regions (stable while it lives).
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, object> s_regionIds = new();
     private static int s_nextRegionId;
 
     /// <summary>
@@ -452,7 +452,7 @@ internal sealed unsafe class RemoteWindow : IPlatformWindow, INTTouchWindow, IPl
             }
         }
 
-        return [.. regions.Select(r => r.Region with { Opaque = [.. r.Opaque] })];
+        return [.. regions.Select(r => r.Region with { Opaque = [.. r.Region.Opaque, .. r.Opaque] })];
 
         // Where the page must wait for the server rather than scroll ahead: a control that takes the wheel, takes pans
         // itself (a Pan handler: docs/TOUCH-GESTURES.md, "Targets"), takes raw touches (TouchDown...), or refreshes when pulled.
@@ -464,9 +464,9 @@ internal sealed unsafe class RemoteWindow : IPlatformWindow, INTTouchWindow, IPl
         {
             if (Panel(control) is { } panel)
             {
-                opaque = Add(panel);
+                opaque = Add([panel]);
             }
-            else if (List(control) is { } list)
+            else if (Areas(control) is [{ } list, ..] areas)
             {
                 // What does not scroll with the list (its scroll bars) is the server's.
                 Rectangle bounds = Device(control.NTVisibleBoundsOnSurface);
@@ -475,7 +475,7 @@ internal sealed unsafe class RemoteWindow : IPlatformWindow, INTTouchWindow, IPl
                 AddOpaque(Rectangle.FromLTRB(bounds.Left, inner.Bottom, bounds.Right, bounds.Bottom));
                 AddOpaque(Rectangle.FromLTRB(bounds.Left, inner.Top, inner.Left, inner.Bottom));
                 AddOpaque(Rectangle.FromLTRB(inner.Right, inner.Top, bounds.Right, inner.Bottom));
-                opaque = Add(list);
+                opaque = Add(areas);
             }
             else if (control != root && TakesMovement(control))
             {
@@ -504,10 +504,11 @@ internal sealed unsafe class RemoteWindow : IPlatformWindow, INTTouchWindow, IPl
             }
         }
 
-        List<Rectangle> Add(RemoteFrames.ScrollRegion region)
+        // The regions of one control: what is opaque in it is so in all of them.
+        List<Rectangle> Add(RemoteFrames.ScrollRegion[] parts)
         {
             List<Rectangle> opaque = [];
-            regions.Add((region, opaque));
+            regions.AddRange(parts.Select(p => (p, opaque)));
             return opaque;
         }
 
@@ -515,7 +516,7 @@ internal sealed unsafe class RemoteWindow : IPlatformWindow, INTTouchWindow, IPl
 
         int Scaled(int value) => (int)Math.Round(value * scale);
 
-        static int IdOf(Control control) => (int)s_regionIds.GetValue(control, _ => Interlocked.Increment(ref s_nextRegionId));
+        static int IdOf(object key) => (int)s_regionIds.GetValue(key, _ => Interlocked.Increment(ref s_nextRegionId));
 
         // NTTopLevelWindow.ScrollChain: a movement goes on to the parents at the end of a control.
         static RemoteFrames.RegionFlags Axes(bool horizontal, bool vertical)
@@ -548,6 +549,28 @@ internal sealed unsafe class RemoteWindow : IPlatformWindow, INTTouchWindow, IPl
             return [.. found];
         }
 
+        // The scroll bars whose thumb the page may drag, where all of their track shows.
+        RemoteFrames.ScrollBarPart[] Bars(Control control, NTScrollBar[]? own = null)
+        {
+            List<RemoteFrames.ScrollBarPart> found = [];
+            Rectangle visible = control.NTVisibleBoundsOnSurface;
+            Point client = control.NTClientOriginOnSurface;
+            foreach ((NTScrollBar bar, Point origin) in own?.Select(b => (b, client)) ?? control.NTDragBars)
+            {
+                if (bar.NTTryGetDragParts(out Rectangle track, out Rectangle thumb))
+                {
+                    track.Offset(origin);
+                    thumb.Offset(origin);
+                    if (visible.Contains(track))
+                    {
+                        found.Add(new(bar.Vertical, Device(track), Device(thumb)));
+                    }
+                }
+            }
+
+            return [.. found];
+        }
+
         RemoteFrames.ScrollRegion? Panel(Control control)
         {
             if (control is not ScrollableControl { Enabled: true } panel || !(panel.NTShowsVScroll || panel.NTShowsHScroll)
@@ -563,18 +586,24 @@ internal sealed unsafe class RemoteWindow : IPlatformWindow, INTTouchWindow, IPl
                 Wheel = panel.NTShowsVScroll ? 120 * scale : 0,
                 WheelX = panel.NTShowsHScroll ? 120 * scale : 0,
                 Fixed = Indicators(panel, client),
+                Bars = Bars(panel),
             };
         }
 
-        RemoteFrames.ScrollRegion? List(Control control)
+        // The areas of a control that scrolls its own content, the one around the others first; none: not predicted.
+        RemoteFrames.ScrollRegion[] Areas(Control control)
         {
             if (control is ScrollableControl || !control.Enabled || !control.NTHasLibraryWheel || control.NTHandlesGesture(NTGesture.Pan)
-                || control.NTHandlesGesture(NTGesture.Touch) || control.NTPullToRefresh || control.BackgroundImage is not null
-                || control.NTScrollArea is not { } area)
+                || control.NTHandlesGesture(NTGesture.Touch) || control.NTPullToRefresh || control.BackgroundImage is not null)
             {
-                return null;
+                return [];
             }
 
+            return [.. control.NTScrollAreas.Select(a => Area(control, a)).OfType<RemoteFrames.ScrollRegion>()];
+        }
+
+        RemoteFrames.ScrollRegion? Area(Control control, NTScrollArea area)
+        {
             Rectangle client = control.NTVisibleClientOnSurface;
             Point origin = control.NTClientOriginOnSurface;
             Rectangle OnSurface(Rectangle rect)
@@ -583,19 +612,22 @@ internal sealed unsafe class RemoteWindow : IPlatformWindow, INTTouchWindow, IPl
                 return Device(Rectangle.Intersect(rect, client));
             }
 
+            IEnumerable<Rectangle> Shown(Rectangle[] rects) => rects.Select(OnSurface).Where(r => r is { Width: > 0, Height: > 0 });
+
             Rectangle bounds = OnSurface(area.Bounds);
-            if (bounds.IsEmpty)
+            if (bounds is not { Width: > 0, Height: > 0 })
             {
                 return null;
             }
 
             bool byRows = area.Line > 0;
             return new(
-                IdOf(control),
+                IdOf(area.Key ?? control),
                 bounds,
                 new Point(Scaled(area.Position.X), byRows ? area.Position.Y : Scaled(area.Position.Y)),
                 new Point(Scaled(area.Max.X), byRows ? area.Max.Y : Scaled(area.Max.Y)),
-                Axes(area.Max.X > 0, area.Max.Y > 0) | (byRows ? RemoteFrames.RegionFlags.Lines : 0))
+                Axes(area.Max.X > 0, area.Max.Y > 0) | (byRows ? RemoteFrames.RegionFlags.Lines : 0)
+                    | (area.TurnsWheel ? RemoteFrames.RegionFlags.TurnsWheel : 0))
             {
                 Wheel = area.Max.Y <= 0 ? 0 : byRows ? area.Wheel : area.Wheel * scale,
                 WheelX = area.Max.X > 0 ? area.WheelX * scale : 0,
@@ -604,8 +636,12 @@ internal sealed unsafe class RemoteWindow : IPlatformWindow, INTTouchWindow, IPl
                 Line = area.Line * scale,
                 Before = [.. area.Before.Select(Scaled)],
                 After = [.. area.After.Select(Scaled)],
-                Fixed = Indicators(control, client),
-                Parts = [.. area.Parts.Select(p => new RemoteFrames.ScrollPart(OnSurface(p.Bounds), p.Horizontal, p.Vertical)).Where(p => !p.Bounds.IsEmpty)],
+                Fixed = [.. Indicators(control, client), .. Shown(area.Fixed)],
+                Opaque = [.. Shown(area.Opaque)],
+                Bars = Bars(control, area.Bars),
+                Keys = area.Keys is not { } keys ? null : new RemoteFrames.ScrollKeys(
+                    keys.Back, keys.Forward, byRows ? keys.Line : Scaled(keys.Line), byRows ? keys.Page : Scaled(keys.Page), (byte)keys.Ends),
+                Parts = [.. area.Parts.Select(p => new RemoteFrames.ScrollPart(OnSurface(p.Bounds), p.Horizontal, p.Vertical)).Where(p => p.Bounds is { Width: > 0, Height: > 0 })],
             };
         }
     }

@@ -1285,6 +1285,39 @@ public partial class SchedulerView
         }
     }
 
+    /// <summary>Scroll chaining: an axis the schedule cannot scroll further passes the movement to the page around it.</summary>
+    internal override bool? NTCanScrollFurther(bool vertical, bool forward)
+    {
+        EnsureLayout();
+        return (vertical ? _vScroll : _hScroll).CanScrollFurther(forward);
+    }
+
+    /// <summary>WM_MOUSEHWHEEL (a touchpad, a sideways swipe) scrolls sideways like Shift+wheel.</summary>
+    internal override bool NTOnMouseWheel(Point location, int deltaX, int deltaY)
+    {
+        if (deltaY != 0 || deltaX == 0)
+        {
+            return base.NTOnMouseWheel(location, deltaX, deltaY);
+        }
+
+        EnsureLayout();
+        return _hScroll.OnWheel(-deltaX);
+    }
+
+    internal override NTScrollArea NTScrollArea
+    {
+        get
+        {
+            EnsureLayout();
+            return new(Viewport, new Point(_hScroll.Value, _vScroll.Value), new Point(_hScroll.MaxValue, _vScroll.MaxValue), 0)
+            {
+                Wheel = _vScroll.WheelStep,
+                WheelX = _hScroll.WheelStep,
+                Bars = [_hScroll.Bar, _vScroll.Bar],
+            };
+        }
+    }
+
     protected override void OnMouseWheel(MouseEventArgs e)
     {
         base.OnMouseWheel(e);

@@ -418,7 +418,10 @@ each remote client gives the script, so each stack flings as it does on the desk
   `RemoteFrames.ScrollRegion`): the visible `ScrollableControl`s that scroll on an axis and take the wheel as
   `ScrollableControl` does (one wheel unit, one pixel; no `MouseWheel` handler, no wheel code of their own), and the
   lists, trees, grids, multiline text boxes and combo box drop-downs (`Control.NTScrollArea`: whether they scroll by rows or pixels, the
-  heights of the rows around the first one, their headers and frozen parts), each with
+  heights of the rows around the first one, their headers and frozen parts), and the controls of
+  `System.Windows.Forms.Modern` that scroll (`GanttView`, `SchedulerView`, `OrgChart`, `HeatmapCalendar`, `Timeline` and
+  the other workflow lists, Markdown and HTML views, `ChatBox`, and `KanbanBoard`, whose board and lanes are regions of their own:
+  `Control.NTScrollAreas`), each with
   its visible client area, scroll position and largest position (device pixels), its axes, the device pixels of a
   wheel unit, and the parts of it where a control takes the wheel itself (controls with wheel code
   or a handler: `Control.NTMayTakeWheel`), where nothing is predicted. `RemoteWindow` collects them at each
@@ -446,6 +449,13 @@ each remote client gives the script, so each stack flings as it does on the desk
   not taken. Measured
   with a 200 px drag on a link of 150 ms each way (Northwind on a phone): the content moves with the finger from the
   first event (43 ms), where it moved 425 ms later in three jumps.
+- **A dragged scroll bar.** A region says where the thumbs of its scroll bars are and where they run
+  (`Control.NTDragBars`; not the overlay indicators): the page moves the thumb with the pointer and the content with it,
+  at the same share of the track as `NTScrollBar`. The arrows and the track of a scroll bar wait for the server.
+- **The keys.** The list, tree or grid with the keyboard says how many presses of an arrow key only move its selection
+  before it scrolls, and what an arrow and a page key then scroll (`NTScrollKeys`): the page counts the presses the
+  server has not answered yet. The selection itself is drawn by the server. Sideways keys, multi-column lists and
+  text boxes wait for the server, and a panel has no scroll keys in Windows Forms.
 - **The focused text box on a phone or tablet** lies under the browser's own text field, which scrolls by itself, at
   once: the page moves the box's pixels to the field's position (`onTextScroll`) and sends it (`TEXTSCROLL`, numbered);
   the server's position goes to the field only after it rested for a second (`MIRROR_REST_MS`), so a late answer never
@@ -457,7 +467,8 @@ each remote client gives the script, so each stack flings as it does on the desk
   does not include yet. So a wrong guess (the server scrolled another control, or nothing, or further) lasts one round
   trip, and the gap shown is never more than the input in flight uncovers. A local scroll no frame acknowledges (the
   server did not repaint) is forgotten after four times the measured acknowledgement time (0.5 to 4 s).
-- Not predicted: a `DataGridView` from right to left, or with more than 5000 rows some of which are hidden,
+- Not predicted: the wheel over the lane headings of a `KanbanBoard` (it scrolls the board sideways), the keys of the
+  Modern controls, a `DataGridView` from right to left, or with more than 5000 rows some of which are hidden,
   controls with their own wheel code, and touchpad momentum beyond what the wheel events say.
 
 `tests/remote/scroll.js` checks each kind behind a link of 100 ms each way: the page moves first, the server ends where

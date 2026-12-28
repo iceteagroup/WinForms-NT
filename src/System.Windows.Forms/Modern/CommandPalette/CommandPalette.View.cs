@@ -708,6 +708,9 @@ public partial class CommandPalette
 
         private WheelPixels _wheel;
 
+        internal override NTScrollArea NTScrollArea
+            => new(_list, new Point(0, _scroll), new Point(0, Math.Max(0, _contentHeight - _list.Height)), 0) { Wheel = 48 };
+
         internal override bool NTHandlesMouseWheel => true;
 
         /// <summary>The bounds of a result row in client coordinates (tests).</summary>

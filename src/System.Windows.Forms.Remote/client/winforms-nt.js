@@ -72,7 +72,11 @@ const state = {
   uploadLimit: 40 * 1024 * 1024, // the most the page uploads at once (setUploadLimit)
   status: null,        // shows a text in the page's status line (winforms-nt-remote.js)
   stats: { presents: 0, presentPixels: 0, presentMs: 0, waits: 0 },
-  seq: 0,              // the last sequence number given to a move, wheel or frame event
+  // The last sequence number given to a move, wheel or frame event. It starts from the clock, so a reloaded page
+  // counts on from the old one: the server's session remembers the highest number it applied.
+  seq: Date.now() >>> 0,
+  keyListener: null,   // the page's local scrolling under the keys
+  barListener: null,   // and under a dragged scroll bar thumb
 };
 
 globalThis.__wfntState = state;
@@ -206,6 +210,12 @@ export async function evalScript(script) {
   }
 
   return json;
+}
+
+/** The page's local scrolling under a key (keys, seq) and a dragged scroll bar thumb (kind, window, x, y, seq). */
+export function setScrollBarListeners(key, bar) {
+  state.keyListener = key;
+  state.barListener = bar;
 }
 
 /**
@@ -797,6 +807,11 @@ function hookPointer(w) {
     state.buttons = e.buttons;
     state.cursor = { x: e.clientX, y: e.clientY };
     push(EV.DOWN, w.id, x, y, e.button, clicks, pointerKind(e), e.timeStamp);
+    if (e.button === 0) {
+      const scale = w.canvas.width / (w.canvas.clientWidth || w.canvas.width);
+      state.barListener?.('down', w.id, x * scale, y * scale, 0);
+    }
+
     touchEvent('down', w, e);
   });
   c.addEventListener('pointermove', (e) => {
@@ -811,6 +826,11 @@ function hookPointer(w) {
     const [x, y] = local(w, e);
     const seq = ++state.seq;
     push(EV.MOVE, w.id, x, y, e.buttons, pointerKind(e), e.timeStamp, seq);
+    if (e.buttons & 1) {
+      const scale = w.canvas.width / (w.canvas.clientWidth || w.canvas.width);
+      state.barListener?.('move', w.id, x * scale, y * scale, seq);
+    }
+
     touchEvent('move', w, e, seq);
   });
   c.addEventListener('pointerup', (e) => {
@@ -834,6 +854,7 @@ function hookPointer(w) {
     }
 
     push(EV.UP, w.id, x, y, e.button, pointerKind(e), e.timeStamp, 0);
+    state.barListener?.('up');
     touchEvent('up', w, e);
   });
   // iPhone Safari lets a focus open the keyboard during touchend, not during pointerup in every version: a keyboard asked
@@ -870,6 +891,7 @@ function hookPointer(w) {
     }
 
     push(EV.UP, w.id, x, y, e.button, pointerKind(e), e.timeStamp, 1);
+    state.barListener?.('up');
     touchEvent('cancel', w, e);
   });
   c.addEventListener('pointerleave', () => push(EV.LEAVE, w.id));
@@ -963,7 +985,9 @@ function onKeyDown(e) {
     return;
   }
 
-  push(EV.KEYDOWN, keys, e.repeat ? 1 : 0);
+  const seq = ++state.seq;
+  push(EV.KEYDOWN, keys, e.repeat ? 1 : 0, 0, 0, 0, 0, seq);
+  state.keyListener?.(keys, seq);
   const printable = e.key && e.key.length === 1 && (!ctrl || altGr) && !(e.altKey && !altGr);
   // Copy and cut: the browser's copy event is raised; the text comes later through the asynchronous Clipboard API.
   const clipboardKey = ctrl && (vk === 67 || vk === 88);

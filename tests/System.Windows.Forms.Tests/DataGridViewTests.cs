@@ -1304,4 +1304,31 @@ public class DataGridViewTests : HeadlessTest
         Assert.Equal(grid.ColumnHeadersDefaultCellStyle.Font, style.Font);
         Assert.Throws<ArgumentOutOfRangeException>(() => new DataGridViewTextBoxCell { DataGridView = grid }.GetInheritedStyle(null, -1, true));
     }
+
+    [Fact]
+    public void TopLeftHeaderCell_PlainHeaderCell_StyleWithoutColors_KeepsTheColors()
+    {
+        DataGridViewHeaderCell cell = new();
+        using DataGridView grid = new() { TopLeftHeaderCell = cell };
+        cell.Style.ForeColor = Color.Blue;
+
+        foreach (Color color in new[] { Color.Empty, Color.Red })
+        {
+            DataGridViewCellStyle style = new()
+            {
+                BackColor = color,
+                ForeColor = color,
+                SelectionBackColor = color,
+                SelectionForeColor = color,
+                SortGlyphColor = color,
+            };
+            Assert.Same(style, cell.GetInheritedStyle(style, -1, includeColors: false));
+            Assert.Equal(color, style.BackColor);
+            Assert.Equal(color, style.ForeColor);
+            Assert.Equal(color, style.SelectionBackColor);
+            Assert.Equal(color, style.SelectionForeColor);
+            Assert.Equal(color, style.SortGlyphColor);
+            Assert.Equal(grid.ColumnHeadersDefaultCellStyle.Font, style.Font);
+        }
+    }
 }

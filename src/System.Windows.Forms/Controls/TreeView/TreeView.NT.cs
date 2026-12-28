@@ -1212,6 +1212,23 @@ public partial class TreeView
 
     internal override NTScrollBar? NTAccessibleScrollBar(bool vertical) => vertical ? _ntVBar : _ntHBar;
 
+    internal override IEnumerable<(NTScrollBar Bar, Point Origin)> NTDragBars
+    {
+        get
+        {
+            Point origin = NTWindowOriginOnSurface;
+            if ((_ntVBarShown ? _ntVBar : null) is { } vertical)
+            {
+                yield return (vertical, origin);
+            }
+
+            if ((_ntHBarShown ? _ntHBar : null) is { } horizontal)
+            {
+                yield return (horizontal, origin);
+            }
+        }
+    }
+
     private NTScrollBar NTVBar => _ntVBar ??= NTCreateBar(vertical: true);
 
     private NTScrollBar NTHBar => _ntHBar ??= NTCreateBar(vertical: false);
@@ -1382,6 +1399,8 @@ public partial class TreeView
                 {
                     Wheel = lines < 0 ? visible : Math.Max(1, lines),
                     WheelX = NTIndent,
+                    Keys = !Focused || SelectedNode is null ? null
+                        : NTScrollKeys.Of(_ntRows.IndexOf(SelectedNode), _ntTopRow, visible, 1, NTScrollEnds.Alone),
                 };
         }
     }

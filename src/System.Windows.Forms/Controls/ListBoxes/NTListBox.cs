@@ -564,6 +564,7 @@ internal sealed class NTListBox
             Wheel = lines < 0 ? PageSize : Math.Max(1, lines),
             Before = before,
             After = after,
+            Keys = NTScrollKeys.Of(_caret, _top, PageSize, 1, NTScrollEnds.Alone),
         };
     }
 

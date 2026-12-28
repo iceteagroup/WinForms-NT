@@ -120,6 +120,20 @@ public partial class DataGridView
     // Above this many rows, some of them hidden, counting the rows above the first one shown costs too much for each frame.
     private const int MaxCountedRows = 5000;
 
+    internal override IEnumerable<(NTScrollBar Bar, Point Origin)> NTDragBars
+    {
+        get
+        {
+            foreach (ScrollBar bar in new ScrollBar[] { _vertScrollBar, _horizScrollBar })
+            {
+                if (bar.Visible && bar.Enabled)
+                {
+                    yield return (bar.NTEngine, bar.NTClientOriginOnSurface);
+                }
+            }
+        }
+    }
+
     internal override NTScrollArea? NTScrollArea
     {
         get
@@ -220,11 +234,32 @@ public partial class DataGridView
                 Wheel = Math.Max(0, lines),
                 WheelX = 120,
                 KeepsWheelRest = true,
+                Keys = vertical ? NTGridKeys(first, cells.Height) : null,
                 Before = distances.Before,
                 After = distances.After,
                 Parts = [.. parts],
             };
         }
+    }
+
+    // The keys of the current row, in a grid with no hidden rows: the arrows move it a row, and Home and End go to the
+    // first and the last row with Control (alone they go to the first and the last column).
+    private NTScrollKeys? NTGridKeys(int first, int height)
+    {
+        if (!Focused || CurrentCell is not { RowIndex: var current } || current < 0 || Rows.GetRowCount(DataGridViewElementStates.Visible) != Rows.Count)
+        {
+            return null;
+        }
+
+        // The rows entirely in view from the first one.
+        int visible = 0;
+        for (int row = first, used = 0; row < Rows.Count && (used += Rows.SharedRow(row).GetHeight(row)) <= height; row++)
+        {
+            visible++;
+        }
+
+        // A page key scrolls the grid by all the rows in view.
+        return NTScrollKeys.Of(current, first, Math.Max(1, visible), 1, NTScrollEnds.WithControl) is { } keys ? keys with { Page = Math.Max(1, visible) } : null;
     }
 
     /// <summary>The visible scrolling rows around one, at index <see cref="NTScrollArea.KnownRows"/> (-1: none).</summary>

@@ -83,12 +83,46 @@
     <ReplacedByFacade Include="System.Drawing.Common;System.Private.Windows.Core;System.Private.Windows.GdiPlus" />
   </ItemGroup>
 
+  <!--
+    The reference assemblies of Microsoft's Windows Desktop framework (metadata only), the input of the facade generator:
+    downloaded here when they are missing, so that a build works from a clean checkout on every system (Windows has no
+    bash for tools/binary-compat/fetch-refpacks.sh, which does the same and must list the same versions).
+  -->
+  <ItemGroup>
+    <RefPack Include="net6.0" Version="6.0.36" />
+    <RefPack Include="net8.0" Version="8.0.34" />
+    <RefPack Include="net9.0" Version="9.0.23" />
+    <RefPack Include="net10.0" Version="10.0.15" />
+  </ItemGroup>
+
+  <Target Name="WinFormsNTFetchRefPacks" BeforeTargets="WinFormsNTCompatFacades" Outputs="%(RefPack.Identity)">
+    <PropertyGroup>
+      <_RefPackTfm>%(RefPack.Identity)</_RefPackTfm>
+      <_RefPackVersion>%(RefPack.Version)</_RefPackVersion>
+      <_RefPackMissing>false</_RefPackMissing>
+      <_RefPackMissing Condition="!Exists('$(RefPacks)$(_RefPackTfm)/System.Windows.Forms.dll')">true</_RefPackMissing>
+      <_RefPackTemp>$(MSBuildProjectDirectory)/obj/refpacks/$(_RefPackTfm)/</_RefPackTemp>
+    </PropertyGroup>
+    <DownloadFile Condition="'$(_RefPackMissing)' == 'true'"
+                  SourceUrl="https://api.nuget.org/v3-flatcontainer/microsoft.windowsdesktop.app.ref/$(_RefPackVersion)/microsoft.windowsdesktop.app.ref.$(_RefPackVersion).nupkg"
+                  DestinationFolder="$(_RefPackTemp)" DestinationFileName="pack.zip" Retries="3" />
+    <Unzip Condition="'$(_RefPackMissing)' == 'true'" SourceFiles="$(_RefPackTemp)pack.zip" DestinationFolder="$(_RefPackTemp)pack" OverwriteReadOnlyFiles="true" />
+    <ItemGroup Condition="'$(_RefPackMissing)' == 'true'">
+      <_RefPackAssembly Remove="@(_RefPackAssembly)" />
+      <_RefPackAssembly Include="$(_RefPackTemp)pack/ref/$(_RefPackTfm)/*.dll" />
+    </ItemGroup>
+    <!-- Only the reference assemblies: no scripts, no analyzers. -->
+    <Copy Condition="'$(_RefPackMissing)' == 'true'" SourceFiles="@(_RefPackAssembly)" DestinationFolder="$(RefPacks)$(_RefPackTfm)" />
+    <RemoveDir Condition="'$(_RefPackMissing)' == 'true'" Directories="$(_RefPackTemp)" />
+    <Message Condition="'$(_RefPackMissing)' == 'true'" Importance="high" Text="$(_RefPackTfm): Microsoft.WindowsDesktop.App.Ref $(_RefPackVersion) -> $(RefPacks)$(_RefPackTfm)" />
+  </Target>
+
   <Target Name="WinFormsNTCompatFacades" AfterTargets="Build">
     <ItemGroup>
       <_RefPackDirectory Include="$([System.IO.Directory]::GetDirectories('$(RefPacks)'))" Condition="Exists('$(RefPacks)')" />
       <_ReplacedFile Include="@(ReplacedByFacade->'$(OutDir)%(Identity).dll');@(ReplacedByFacade->'$(OutDir)%(Identity).pdb');@(ReplacedByFacade->'$(OutDir)%(Identity).xml')" />
     </ItemGroup>
-    <Error Condition="'@(_RefPackDirectory)' == ''" Text="The reference assemblies are missing in $(RefPacks): run tools/binary-compat/fetch-refpacks.sh first." />
+    <Error Condition="'@(_RefPackDirectory)' == ''" Text="The reference assemblies are missing in $(RefPacks): the build could not download them (nuget.org); tools/binary-compat/fetch-refpacks.sh does the same." />
     <Delete Files="@(_ReplacedFile)" />
     <PropertyGroup>
       <_CompatTool>$(MSBuildThisFileDirectory)../CompatTool/bin/$(Configuration)/net10.0/compat-tool.dll</_CompatTool>

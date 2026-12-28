@@ -230,7 +230,25 @@ internal sealed class NTListPopup : Control
 
     internal override int NTTouchLineHeight(bool vertical) => vertical ? _list.GetItemHeight(_list.TopIndex) : 0;
 
-    internal override NTScrollArea? NTScrollArea => _list.ScrollArea();
+    internal override IEnumerable<(NTScrollBar Bar, Point Origin)> NTDragBars
+    {
+        get
+        {
+            Point origin = NTClientOriginOnSurface;
+            if ((_list.AccessibleScrollBar(true)) is { } vertical)
+            {
+                yield return (vertical, origin);
+            }
+
+            if ((_list.AccessibleScrollBar(false)) is { } horizontal)
+            {
+                yield return (horizontal, origin);
+            }
+        }
+    }
+
+    // The keys go to the combo box, not to the list.
+    internal override NTScrollArea? NTScrollArea => _list.ScrollArea() is { } area ? area with { Keys = null } : null;
 
     internal override bool NTOnMouseWheel(Point location, int deltaX, int deltaY)
     {

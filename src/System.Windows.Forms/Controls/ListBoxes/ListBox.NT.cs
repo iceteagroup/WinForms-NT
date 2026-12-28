@@ -684,7 +684,25 @@ public partial class ListBox
     internal override int NTTouchLineHeight(bool vertical)
         => vertical && _ntList is { MultiColumn: false } list ? list.GetItemHeight(list.TopIndex) : 0;
 
-    internal override NTScrollArea? NTScrollArea => _ntList?.ScrollArea();
+    internal override IEnumerable<(NTScrollBar Bar, Point Origin)> NTDragBars
+    {
+        get
+        {
+            Point origin = NTClientOriginOnSurface;
+            if ((_ntList?.AccessibleScrollBar(true)) is { } vertical)
+            {
+                yield return (vertical, origin);
+            }
+
+            if ((_ntList?.AccessibleScrollBar(false)) is { } horizontal)
+            {
+                yield return (horizontal, origin);
+            }
+        }
+    }
+
+    internal override NTScrollArea? NTScrollArea
+        => _ntList?.ScrollArea() is { } area ? area with { Keys = Focused ? area.Keys : null } : null;
 
     internal override bool NTOnMouseWheel(Point location, int deltaX, int deltaY)
     {

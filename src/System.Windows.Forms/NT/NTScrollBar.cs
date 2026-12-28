@@ -126,6 +126,15 @@ internal sealed partial class NTScrollBar
     /// <summary>The bounds of the thumb (empty when the bar cannot scroll).</summary>
     internal Rectangle ThumbBounds => GetRectangle(Part.Thumb);
 
+    /// <summary>Where the thumb of a bar that can be dragged runs, and where it is (not an overlay indicator's).</summary>
+    internal bool NTTryGetDragParts(out Rectangle track, out Rectangle thumb)
+    {
+        (int start, int length) = TrackSpan;
+        track = Rect(start, length);
+        thumb = ThumbBounds;
+        return IsActive && !IsOverlay && !thumb.IsEmpty && !_bounds.IsEmpty;
+    }
+
     /// <summary>
     ///  The rectangle of a part, for the accessible objects of the scroll bar: 0 the decrement arrow, 1 the decrement
     ///  track, 2 the thumb, 3 the increment track, 4 the increment arrow.

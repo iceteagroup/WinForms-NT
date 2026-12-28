@@ -328,4 +328,73 @@ public class ScrollChainTests : HeadlessTest
         DoEvents();
         Assert.False(NTTopLevelWindow.IsTouchMovement);
     }
+
+    [Fact]
+    public void Gantt_FingerMovesItByItsOwnPixels_AndTheEndPassesOn()
+    {
+        Panel page = new() { Bounds = new Rectangle(0, 0, 300, 300), AutoScroll = true };
+        GanttView gantt = new() { Bounds = new Rectangle(0, 0, 260, 200), TimeScale = GanttTimeScale.Days, TaskListWidth = 120 };
+        for (int i = 0; i < 20; i++)
+        {
+            gantt.Tasks.Add(new GanttTask { Id = $"t{i}", Text = $"Task {i}", Start = new DateTime(2026, 1, 1).AddDays(i), End = new DateTime(2026, 1, 3).AddDays(i) });
+        }
+
+        page.Controls.Add(gantt);
+        page.Controls.Add(new Label { Bounds = new Rectangle(0, 990, 10, 10) });
+        using Form form = CreateForm(new Size(300, 300), page);
+        NTTopLevelWindow window = form.NTOwnWindow!;
+        Point over = new(190, 120);
+
+        window.TouchPan(gantt, over, 0, -30);
+        window.TouchPan(gantt, over, 25, 0);
+        Assert.Equal(new Point(25, 30), gantt.NTScrollArea!.Position);
+
+        // The sideways wheel of a touchpad scrolls as Shift+wheel does.
+        window.ChainedMouseWheel(over, 120, 0);
+        Assert.Equal(new Point(25 + gantt.NTScrollArea.WheelX, 30), gantt.NTScrollArea.Position);
+        Assert.Equal(0, PageY(page));
+
+        // At its end the movement goes to the page.
+        window.TouchPan(gantt, over, 0, -5000);
+        Assert.Equal(gantt.NTScrollArea.Max.Y, gantt.NTScrollArea.Position.Y);
+        window.ChainedMouseWheel(over, 0, -120);
+        Assert.True(PageY(page) > 0);
+    }
+
+    [Fact]
+    public void Kanban_LaneScrolls_ThenThePage()
+    {
+        Panel page = new() { Bounds = new Rectangle(0, 0, 300, 300), AutoScroll = true };
+        KanbanBoard board = new() { Bounds = new Rectangle(0, 0, 260, 240), StatusMember = "Status", TitleMember = "Title", ColumnWidth = 200 };
+        board.Columns.Add(new KanbanColumn { Text = "Full", Value = "a" });
+        board.Columns.Add(new KanbanColumn { Text = "Empty", Value = "b" });
+        board.DataSource = Enumerable.Range(0, 20).Select(i => new { Status = "a", Title = $"Card {i}" }).ToList();
+        page.Controls.Add(board);
+        page.Controls.Add(new Label { Bounds = new Rectangle(0, 990, 10, 10) });
+        using Form form = CreateForm(new Size(300, 300), page);
+        NTTopLevelWindow window = form.NTOwnWindow!;
+        NTScrollArea[] Areas() => [.. board.NTScrollAreas];
+        Assert.Equal(2, Areas().Length);   // the board and its full lane
+        Rectangle body = Areas()[1].Bounds;
+        Point lane = new(body.X + (body.Width / 2), body.Y + (body.Height / 2));
+
+        window.TouchPan(board, lane, 0, -40);
+        Assert.Equal(40, Areas()[1].Position.Y);
+        Assert.Equal(0, PageY(page));
+
+        // The wheel on a heading scrolls the board sideways; a finger moving up there scrolls the page.
+        Point heading = new(lane.X, body.Y - 20);
+        window.ChainedMouseWheel(heading, 0, -120);
+        Assert.Equal(Areas()[0].WheelX, Areas()[0].Position.X);
+        window.TouchPan(board, heading, 0, -10);
+        Assert.Equal(10, PageY(page));
+        page.AutoScrollPosition = Point.Empty;
+        window.ChainedMouseWheel(heading, 0, 120);
+
+        // The lane at its end: the page.
+        window.TouchPan(board, lane, 0, -5000);
+        Assert.Equal(Areas()[1].Max.Y, Areas()[1].Position.Y);
+        window.ChainedMouseWheel(lane, 0, -120);
+        Assert.True(PageY(page) > 0);
+    }
 }

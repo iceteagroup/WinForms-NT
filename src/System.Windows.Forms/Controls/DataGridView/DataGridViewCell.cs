@@ -1565,6 +1565,13 @@ public abstract partial class DataGridViewCell : DataGridViewElement, ICloneable
         return errorText;
     }
 
+    /// <summary>The text of another value than the cell's own, as this cell would show it (filters).</summary>
+    internal string? NTFormattedText(object? value, int rowIndex, DataGridViewCellStyle cellStyle)
+    {
+        DataGridViewCellStyle style = new(cellStyle);
+        return GetFormattedValue(value, rowIndex, ref style, null, null, DataGridViewDataErrorContexts.Display) as string;
+    }
+
     internal object? GetFormattedValue(int rowIndex, ref DataGridViewCellStyle cellStyle, DataGridViewDataErrorContexts context)
     {
         if (DataGridView is null)

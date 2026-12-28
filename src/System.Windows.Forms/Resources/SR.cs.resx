@@ -9358,4 +9358,116 @@ Chcete-li nahradit toto výchozí dialogové okno, nastavte popisovač události
     <value>Výška řádku musí být číslo větší než 0.</value>
     <comment>WinForms-NT: machine translation, needs review</comment>
   </data>
+  <data name="NTModern_DataGridViewFilterButtonText" xml:space="preserve">
+    <value>Filtrovat {0}</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterRowText" xml:space="preserve">
+    <value>Řádek filtru</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterBoxPlaceholder" xml:space="preserve">
+    <value>Filtr</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterSelectedText" xml:space="preserve">
+    <value>Vybráno: {0}</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterSearchPlaceholder" xml:space="preserve">
+    <value>Hledat hodnoty</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterAllText" xml:space="preserve">
+    <value>Vybrat vše</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterBlanksText" xml:space="preserve">
+    <value>(Prázdné)</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterConditionText" xml:space="preserve">
+    <value>Podmínka</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterValueText" xml:space="preserve">
+    <value>Hodnota</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterToText" xml:space="preserve">
+    <value>Do</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterValuesText" xml:space="preserve">
+    <value>Hodnoty</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterOkText" xml:space="preserve">
+    <value>OK</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterCancelText" xml:space="preserve">
+    <value>Zrušit</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterClearText" xml:space="preserve">
+    <value>Vymazat filtr</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterContains" xml:space="preserve">
+    <value>obsahuje</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterNotContains" xml:space="preserve">
+    <value>neobsahuje</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterStartsWith" xml:space="preserve">
+    <value>začíná na</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterEndsWith" xml:space="preserve">
+    <value>končí na</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterLike" xml:space="preserve">
+    <value>odpovídá vzoru</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterEqual" xml:space="preserve">
+    <value>je</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterNotEqual" xml:space="preserve">
+    <value>není</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterGreater" xml:space="preserve">
+    <value>je větší než</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterGreaterOrEqual" xml:space="preserve">
+    <value>je alespoň</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterLess" xml:space="preserve">
+    <value>je menší než</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterLessOrEqual" xml:space="preserve">
+    <value>je nejvýše</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterBetween" xml:space="preserve">
+    <value>je mezi</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterBlank" xml:space="preserve">
+    <value>je prázdné</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterNotBlank" xml:space="preserve">
+    <value>není prázdné</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
 </root>

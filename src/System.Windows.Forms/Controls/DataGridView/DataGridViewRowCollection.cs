@@ -1409,7 +1409,7 @@ public partial class DataGridViewRowCollection : ICollection, IList
         DataGridViewRow dataGridViewRow = SharedRow(rowIndex);
         if (dataGridViewRow.Index == -1)
         {
-            return SharedRowState(rowIndex);
+            return SharedRowState(rowIndex) & ~Filtered;
         }
         else
         {

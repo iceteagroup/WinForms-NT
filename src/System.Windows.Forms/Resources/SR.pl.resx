@@ -9358,4 +9358,116 @@ Aby zamienić to domyślne okno dialogowe, obsłuż zdarzenie DataError.</value>
     <value>Wysokość wiersza musi być liczbą większą od 0.</value>
     <comment>WinForms-NT: machine translation, needs review</comment>
   </data>
+  <data name="NTModern_DataGridViewFilterButtonText" xml:space="preserve">
+    <value>Filtruj: {0}</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterRowText" xml:space="preserve">
+    <value>Wiersz filtru</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterBoxPlaceholder" xml:space="preserve">
+    <value>Filtruj</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterSelectedText" xml:space="preserve">
+    <value>Wybrano: {0}</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterSearchPlaceholder" xml:space="preserve">
+    <value>Szukaj wartości</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterAllText" xml:space="preserve">
+    <value>Zaznacz wszystko</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterBlanksText" xml:space="preserve">
+    <value>(Puste)</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterConditionText" xml:space="preserve">
+    <value>Warunek</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterValueText" xml:space="preserve">
+    <value>Wartość</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterToText" xml:space="preserve">
+    <value>Do</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterValuesText" xml:space="preserve">
+    <value>Wartości</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterOkText" xml:space="preserve">
+    <value>OK</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterCancelText" xml:space="preserve">
+    <value>Anuluj</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterClearText" xml:space="preserve">
+    <value>Wyczyść filtr</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterContains" xml:space="preserve">
+    <value>zawiera</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterNotContains" xml:space="preserve">
+    <value>nie zawiera</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterStartsWith" xml:space="preserve">
+    <value>zaczyna się od</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterEndsWith" xml:space="preserve">
+    <value>kończy się na</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterLike" xml:space="preserve">
+    <value>pasuje do wzorca</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterEqual" xml:space="preserve">
+    <value>jest równe</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterNotEqual" xml:space="preserve">
+    <value>jest różne od</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterGreater" xml:space="preserve">
+    <value>jest większe niż</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterGreaterOrEqual" xml:space="preserve">
+    <value>wynosi co najmniej</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterLess" xml:space="preserve">
+    <value>jest mniejsze niż</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterLessOrEqual" xml:space="preserve">
+    <value>wynosi co najwyżej</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterBetween" xml:space="preserve">
+    <value>jest w zakresie</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterBlank" xml:space="preserve">
+    <value>jest puste</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterNotBlank" xml:space="preserve">
+    <value>nie jest puste</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
 </root>

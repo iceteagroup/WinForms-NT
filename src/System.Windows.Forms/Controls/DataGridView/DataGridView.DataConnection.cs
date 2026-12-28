@@ -615,6 +615,7 @@ public partial class DataGridView
                         Debug.Assert(e.NewIndex > -1, "how can we move an item outside of the list?");
                         int lo = Math.Min(e.OldIndex, e.NewIndex);
                         int hi = Math.Max(e.OldIndex, e.NewIndex);
+                        _owner.NTMoveFiltered(e.OldIndex, e.NewIndex);
                         _owner.InvalidateRows(lo, hi);
                         break;
                     case ListChangedType.ItemChanged:
@@ -1247,6 +1248,12 @@ public partial class DataGridView
                 // don't do anything.
                 // NOTE: because the currency manager will fire the list changed event after the position changed event
                 // the data grid view will actually get a second chance at matching the position inside the currency manager.
+
+                // NT: a row that the filters hide stays hidden.
+                if (_owner.NTLeavesHiddenPosition(rowIndex, movedByApplication: _dataConnectionState[DATACONNECTIONSTATE_positionChangingInCurrencyManager]))
+                {
+                    return;
+                }
 
                 // Do not allow to set the current cell to an invisible cell
                 if ((_owner.Rows.GetRowState(rowIndex) & DataGridViewElementStates.Visible) == 0)

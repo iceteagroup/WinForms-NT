@@ -697,6 +697,28 @@ public partial class DataGridViewColumn : DataGridViewBand, IComponent
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public ISite? Site { get; set; }
 
+    /// <summary>
+    ///  Gets or sets whether the user can filter by this column, in the grid's filter menus and filter row
+    ///  (<see cref="DataGridView.AllowUserToFilterRows"/>, <see cref="DataGridView.ShowFilterRow"/>).
+    /// </summary>
+    [DefaultValue(true)]
+    [SRCategory(nameof(SR.CatBehavior))]
+    [Description("Whether the user can filter by this column, when the grid has filter menus or a filter row.")]
+    public bool CanUserFilter
+    {
+        get => _canUserFilter;
+        set
+        {
+            if (_canUserFilter != value)
+            {
+                _canUserFilter = value;
+                DataGridView?.NTOnFilterPartsChanged();
+            }
+        }
+    }
+
+    private bool _canUserFilter = true;
+
     [DefaultValue(DataGridViewColumnSortMode.NotSortable)]
     [SRCategory(nameof(SR.CatBehavior))]
     [SRDescription(nameof(SR.DataGridView_ColumnSortModeDescr))]
@@ -828,6 +850,7 @@ public partial class DataGridViewColumn : DataGridViewBand, IComponent
         dataGridViewColumn._displayIndex = -1;
         dataGridViewColumn.HeaderText = HeaderText;
         dataGridViewColumn.DataPropertyName = DataPropertyName;
+        dataGridViewColumn.CanUserFilter = CanUserFilter;
         dataGridViewColumn.CellTemplate = (DataGridViewCell?)CellTemplate?.Clone();
 
         if (HasHeaderCell)

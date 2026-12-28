@@ -179,7 +179,7 @@ public partial class DataGridView
             if (_layout.ColumnHeadersVisible)
             {
                 Rectangle headers = _layout.ColumnHeaders;
-                parts.Add((new Rectangle(cells.Left, headers.Top, cells.Width, headers.Height), horizontal, false));
+                parts.Add((new Rectangle(cells.Left, headers.Top, cells.Width, headers.Height + _filterRowHeight), horizontal, false));
                 bounds = Rectangle.Union(bounds, headers);
             }
 
@@ -453,11 +453,22 @@ public partial class DataGridView
         _dataGridViewOper[OperationInMouseDown] = true;
         try
         {
-            base.NTOnMouseDown(location, button, clicks);
+            if (!NTFilterMouseDown(location, button))
+            {
+                base.NTOnMouseDown(location, button, clicks);
+            }
         }
         finally
         {
             _dataGridViewOper[OperationInMouseDown] = false;
+        }
+    }
+
+    internal override void NTOnMouseUp(Point location, MouseButtons button)
+    {
+        if (button != MouseButtons.Left || !NTFilterMouseUp())
+        {
+            base.NTOnMouseUp(location, button);
         }
     }
 

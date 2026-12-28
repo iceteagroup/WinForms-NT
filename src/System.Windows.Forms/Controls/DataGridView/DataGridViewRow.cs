@@ -325,6 +325,8 @@ public partial class DataGridViewRow : DataGridViewBand
 
             return GetState(Index);
         }
+
+        internal set => base.State = NTKeepFiltered(value);
     }
 
     [Browsable(false)]
@@ -344,6 +346,12 @@ public partial class DataGridViewRow : DataGridViewBand
             if (DataGridView is not null && Index == -1)
             {
                 throw new InvalidOperationException(string.Format(SR.DataGridView_InvalidPropertySetOnSharedRow, nameof(Visible)));
+            }
+
+            if (!value)
+            {
+                // NT: hidden by the application from now on, whatever the filters say.
+                NTState &= ~DataGridViewRowCollection.Filtered;
             }
 
             base.Visible = value;
@@ -1379,7 +1387,7 @@ public partial class DataGridViewRow : DataGridViewBand
                 throw new ArgumentException(string.Format(SR.InvalidArgument, nameof(rowIndex), rowIndex), nameof(rowIndex));
             }
 
-            return base.State;
+            return base.State & ~DataGridViewRowCollection.Filtered;
         }
         else
         {

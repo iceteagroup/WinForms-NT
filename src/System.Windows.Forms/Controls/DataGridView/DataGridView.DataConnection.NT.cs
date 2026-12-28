@@ -38,6 +38,8 @@ public partial class DataGridView
         }
 
         /// <summary>Gets the property of an index that <see cref="BoundColumnIndex"/> returned.</summary>
+        internal PropertyDescriptor NTGetProperty(int boundColumnIndex) => GetProperty(boundColumnIndex);
+
         private PropertyDescriptor GetProperty(int boundColumnIndex)
             => boundColumnIndex < _props!.Count ? _props[boundColumnIndex] : _itemMembers[boundColumnIndex - _props.Count];
 

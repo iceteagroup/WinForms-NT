@@ -21976,6 +21976,12 @@ public partial class DataGridView
 
     protected override bool ProcessKeyPreview(ref Message m)
     {
+        if (NTFilterBox is { } box && m.HWnd == box.HandleInternal)
+        {
+            // NT: the keys of the filter row are not for the cells.
+            return base.ProcessKeyPreview(ref m);
+        }
+
         if (m.Msg == 0x100 || m.Msg == 0x104 || m.Msg == 0x102)
         {
             if (m.HWnd != HandleInternal && (EditingControl is null || m.HWnd != EditingControl.HandleInternal))

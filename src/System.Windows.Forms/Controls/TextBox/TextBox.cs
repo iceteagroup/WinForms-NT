@@ -730,6 +730,9 @@ public partial class TextBox : TextBoxBase
         TextRenderer.DrawText(g, PlaceholderText, Font, rectangle, SystemColors.GrayText, flags);
     }
 
+    /// <summary>NT: the placeholder stays until something is typed, for a box that has the focus from the start.</summary>
+    internal bool NTShowsPlaceholderWithFocus { get; set; }
+
     /// <summary>Not used: kept for source compatibility (the edit control is managed).</summary>
     [EditorBrowsable(EditorBrowsableState.Advanced)]
     [Obsolete(NTObsoletions.Message, DiagnosticId = NTObsoletions.DiagnosticId)]
@@ -738,6 +741,6 @@ public partial class TextBox : TextBoxBase
     private bool ShouldRenderPlaceHolderText() =>
         !string.IsNullOrEmpty(PlaceholderText) &&
         !GetStyle(ControlStyles.UserPaint) &&
-        !Focused &&
+        (!Focused || NTShowsPlaceholderWithFocus) &&
         TextLength == 0;
 }

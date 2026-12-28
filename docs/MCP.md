@@ -290,7 +290,7 @@ The data comes from, in this order:
 
    | Control | Columns | Details |
    |---|---|---|
-   | DataGridView | the visible columns in display order (or those asked for), the cells as drawn (a visual column's second line, meter text, sparkline values, action buttons); `values`: the cell values | `columns` (index, name, header, type, bound property, sort), `current`, `selected_rows` |
+   | DataGridView | the visible columns in display order (or those asked for), the cells as drawn (a visual column's second line, meter text, sparkline values, action buttons); `values`: the cell values | `columns` (index, name, header, type, bound property, sort), `current`, `selected_rows`; filtered: `search`, `filters`, `row_indexes` (the indexes of the rows given: only those that pass) and `total_rows` |
    | ListView | one per column (the item's text, its sub-items), `Selected`, `Checked` (with check boxes), `Group` (with groups) | `view`, `virtual` |
    | ListBox, ComboBox, DomainUpDown | `Text` (as displayed: DisplayMember, formatting), `Selected` | `selected_index`; a combo box's `text` and `style` |
    | CheckedListBox | `Text`, `Selected`, `Check` (Checked, Unchecked, Indeterminate) | `selected_index` |
@@ -370,7 +370,7 @@ winforms-nt mcp data type:ProductsView --limit 1
 
    | Control | Actions |
    |---|---|
-   | DataGridView | `select` (a row), `select_cell`, `select_rows`, `sort`, `edit_cell` (types into the cell's editor, validation runs), `click_cell`, `click_cell_action` (an action button, chip or avatar of a visual column: Northwind's "ship"), `scroll_to` |
+   | DataGridView | `select` (a row), `select_cell`, `select_rows`, `sort`, `edit_cell` (types into the cell's editor, validation runs), `click_cell`, `click_cell_action` (an action button, chip or avatar of a visual column: Northwind's "ship"), `scroll_to`, `filter` (a column by a condition as in the filter row, or by values), `clear_filter`, `search`, `filter_values` (a column's values with their counts), `open_filter` |
    | ListBox | `select`, `select_items` (several), `click_item` |
    | CheckedListBox | the same, and `check` (checked, unchecked, indeterminate) |
    | ListView | `select`, `select_items`, `check`, `click_item`, `ensure_visible` |

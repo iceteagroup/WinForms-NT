@@ -70,6 +70,7 @@ internal sealed class DataGridViewFilterMenu : ToolStripDropDown
         if (_values.Count >= SearchedFrom)
         {
             _search = Box("search", "SearchPlaceholder", "");
+            _search.NTShowsPlaceholderWithFocus = true;
             _search.TextChanged += (sender, e) =>
             {
                 _typing.Stop();
@@ -269,7 +270,9 @@ internal sealed class DataGridViewFilterMenu : ToolStripDropDown
                 return true;
 
             case Keys.Tab or (Keys.Shift | Keys.Tab):
-                _panel.SelectNextControl(_panel.Controls.Cast<Control>().FirstOrDefault(c => c.ContainsFocus), keyData == Keys.Tab, tabStopOnly: true, nested: true, wrap: true);
+                List<Control> stops = [.. _panel.Controls.Cast<Control>().Where(c => c.CanSelect).OrderBy(c => c.TabIndex)];
+                int next = stops.FindIndex(c => c.ContainsFocus) + (keyData == Keys.Tab ? 1 : -1);
+                stops[(next + stops.Count) % stops.Count].Focus();
                 return true;
 
             case Keys.Down when _search is { Focused: true }:
@@ -313,6 +316,7 @@ internal sealed class DataGridViewFilterMenu : ToolStripDropDown
             CellBorderStyle = DataGridViewCellBorderStyle.None;
             BorderStyle = BorderStyle.None;
             BackgroundColor = SystemColors.Window;
+            ShowCurrentLine(false);
             int text = TextRenderer.MeasureText("Ag", menu._grid.Font).Height;
             RowTemplate.Height = Math.Max(menu.Units(24), text + menu.Units(6));
             Columns.AddRange(
@@ -328,6 +332,31 @@ internal sealed class DataGridViewFilterMenu : ToolStripDropDown
             _lines = lines;
             RowCount = lines.Count;
             Invalidate();
+        }
+
+        // The arrows and Space need a line to begin with.
+        protected override void OnGotFocus(EventArgs e)
+        {
+            if (CurrentCellAddress.Y < 0 && _lines.Count > 0)
+            {
+                CurrentCell = this[1, 0];
+            }
+
+            ShowCurrentLine(true);
+            base.OnGotFocus(e);
+        }
+
+        protected override void OnLostFocus(EventArgs e)
+        {
+            ShowCurrentLine(false);
+            base.OnLostFocus(e);
+        }
+
+        // The check boxes tell what is chosen; the current line matters only to the keyboard.
+        private void ShowCurrentLine(bool show)
+        {
+            DefaultCellStyle.SelectionBackColor = show ? SystemColors.Highlight : SystemColors.Window;
+            DefaultCellStyle.SelectionForeColor = show ? SystemColors.HighlightText : SystemColors.WindowText;
         }
 
         protected override void OnCellValueNeeded(DataGridViewCellValueEventArgs e)
@@ -366,6 +395,15 @@ internal sealed class DataGridViewFilterMenu : ToolStripDropDown
             }
 
             base.OnKeyDown(e);
+        }
+
+        protected override void OnKeyUp(KeyEventArgs e)
+        {
+            // The check box cell would click itself: a second time.
+            if (e.KeyData != Keys.Space)
+            {
+                base.OnKeyUp(e);
+            }
         }
 
         private void Toggle(int row)

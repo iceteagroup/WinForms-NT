@@ -2767,13 +2767,13 @@ public partial class DataGridView : Control, ISupportInitialize
             }
 
             ScrollRectangles(rects, change);
-            NTPlaceFilterBox();
             if (!_dataGridViewState2[State2_StopRaisingHorizontalScroll])
             {
                 OnScroll(scrollEventType, _horizontalOffset + change, _horizontalOffset, ScrollOrientation.HorizontalScroll);
             }
 
             FlushDisplayedChanged();
+            NTPlaceFilterBox();
         }
     }
 

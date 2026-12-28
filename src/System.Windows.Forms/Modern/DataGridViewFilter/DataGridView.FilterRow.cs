@@ -24,6 +24,8 @@ public partial class DataGridView
     private Timer? _filterTyping;
     private bool _updatingFilterBox;
     private DataGridViewFilterMenu? _filterMenu;
+    // The menu that the mouse press being handled closed: its own button does not open it again.
+    private DataGridViewColumn? _filterMenuClosedByPress;
 
     /// <summary>
     ///  Gets or sets whether a row of boxes below the column headers filters the rows while the user types. The boxes take
@@ -76,10 +78,19 @@ public partial class DataGridView
             }
 
             NTInvalidateHeader(column);
+            _filterMenuClosedByPress = e.CloseReason == ToolStripDropDownCloseReason.AppClicked ? column : null;
             // Not while it still handles the key or click that closed it.
             if (IsHandleCreated)
             {
-                BeginInvoke(menu.Dispose);
+                BeginInvoke(() =>
+                {
+                    _filterMenuClosedByPress = null;
+                    menu.Dispose();
+                });
+            }
+            else
+            {
+                menu.Dispose();
             }
         };
         NTInvalidateHeader(column);
@@ -438,9 +449,9 @@ public partial class DataGridView
         if (NTFilterButtonAt(location) is { } column)
         {
             _filterMouseDown = true;
-            if (_filterMenu?.Column == column)
+            if (_filterMenu?.Column == column || _filterMenuClosedByPress == column)
             {
-                _filterMenu.Close();
+                _filterMenu?.Close();
                 return true;
             }
 
@@ -532,7 +543,7 @@ public partial class DataGridView
 
         NTApplyFilterBox();
         _filterBoxColumn = null;
-        if (box.ContainsFocus)
+        if (box.ContainsFocus && !_dataGridViewOper[OperationInDispose])
         {
             Focus();
         }

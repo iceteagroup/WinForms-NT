@@ -9358,4 +9358,116 @@
     <value>行高必须是大于 0 的数字。</value>
     <comment>WinForms-NT: machine translation, needs review</comment>
   </data>
+  <data name="NTModern_DataGridViewFilterButtonText" xml:space="preserve">
+    <value>筛选 {0}</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterRowText" xml:space="preserve">
+    <value>筛选行</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterBoxPlaceholder" xml:space="preserve">
+    <value>筛选</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterSelectedText" xml:space="preserve">
+    <value>已选 {0} 项</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterSearchPlaceholder" xml:space="preserve">
+    <value>搜索值</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterAllText" xml:space="preserve">
+    <value>全选</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterBlanksText" xml:space="preserve">
+    <value>(空白)</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterConditionText" xml:space="preserve">
+    <value>条件</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterValueText" xml:space="preserve">
+    <value>值</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterToText" xml:space="preserve">
+    <value>到</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterValuesText" xml:space="preserve">
+    <value>值列表</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterOkText" xml:space="preserve">
+    <value>确定</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterCancelText" xml:space="preserve">
+    <value>取消</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterClearText" xml:space="preserve">
+    <value>清除筛选</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterContains" xml:space="preserve">
+    <value>包含</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterNotContains" xml:space="preserve">
+    <value>不包含</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterStartsWith" xml:space="preserve">
+    <value>开头是</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterEndsWith" xml:space="preserve">
+    <value>结尾是</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterLike" xml:space="preserve">
+    <value>匹配模式</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterEqual" xml:space="preserve">
+    <value>等于</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterNotEqual" xml:space="preserve">
+    <value>不等于</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterGreater" xml:space="preserve">
+    <value>大于</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterGreaterOrEqual" xml:space="preserve">
+    <value>大于或等于</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterLess" xml:space="preserve">
+    <value>小于</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterLessOrEqual" xml:space="preserve">
+    <value>小于或等于</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterBetween" xml:space="preserve">
+    <value>介于</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterBlank" xml:space="preserve">
+    <value>为空</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterNotBlank" xml:space="preserve">
+    <value>不为空</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
 </root>

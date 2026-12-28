@@ -37,7 +37,53 @@ public partial class DataGridView : IAutomationActions, IAutomationData
         {
             g.FirstDisplayedScrollingRowIndex = g.NTAutomationRow(NTAutomation.Int(a, "row")).Index;
             return null;
-        }));
+        }),
+        NTAutomationActions.Action<DataGridView>("filter", "Filters by a column. The rows that don't pass are hidden, their indexes stay.",
+            [
+                NTAutomation.Parameter("column", typeof(string), "The column: its name, header text or index."),
+                NTAutomation.Parameter("condition", typeof(string), "As in the filter row: berlin (contains; a number or date: equals), =x, <>x, !x, a*, *z, >10, 10..20, = (blank), <> (not blank).", required: false),
+                NTAutomation.Parameter("values", typeof(object[]), "The texts of the values to show (filter_values lists them).", required: false),
+            ],
+            (g, a) => g.NTAutomationFilter(NTAutomation.RequiredText(a, "column"), NTAutomation.Text(a, "condition"), a.GetValueOrDefault("values") is null ? null : NTAutomation.List(a, "values"))),
+        NTAutomationActions.Action<DataGridView>("clear_filter", "Removes the filter of a column, or all filters and the search.",
+            [NTAutomation.Parameter("column", typeof(string), "The column: its name, header text or index (default: all).", required: false)],
+            (g, a) =>
+            {
+                if (NTAutomation.Text(a, "column") is { Length: > 0 } name)
+                {
+                    g.NTSetFilter(g.NTAutomationColumn(name), "", null);
+                }
+                else
+                {
+                    g.ClearFilters();
+                }
+
+                return g.NTAutomationFiltered();
+            }),
+        NTAutomationActions.Action<DataGridView>("search", "Shows only the rows that contain each of the words in any column (empty: all rows).",
+            [NTAutomation.Parameter("text", typeof(string), "The words.")],
+            (g, a) =>
+            {
+                g.SearchText = NTAutomation.Text(a, "text") ?? "";
+                return g.NTAutomationFiltered();
+            }),
+        NTAutomationActions.Action<DataGridView>("filter_values", "Lists the values of a column that the other filters let through, with their counts (the first 200).",
+            [NTAutomation.Parameter("column", typeof(string), "The column: its name, header text or index.")],
+            (g, a) =>
+            {
+                DataGridViewColumn column = g.NTAutomationFilterColumn(NTAutomation.RequiredText(a, "column"));
+                List<FilterValue> values = g.NTFilterValues(column, new DataGridViewFilterReader(g, column));
+                return new Dictionary<string, object?>
+                {
+                    ["column"] = column.Name,
+                    ["total"] = values.Count,
+                    ["values"] = values.Take(200).Select(v => new Dictionary<string, object?> { ["text"] = v.Text, ["count"] = v.Count, ["checked"] = v.IsChecked }).ToArray(),
+                };
+            }),
+        NTAutomationActions.Action<DataGridView>("open_filter", "Opens the filter menu of a column (AllowUserToFilterRows).",
+            [NTAutomation.Parameter("column", typeof(string), "The column: its name, header text or index.")],
+            (g, a) => g.ShowFilterMenu(g.NTAutomationFilterColumn(NTAutomation.RequiredText(a, "column")))
+                ? null : throw new NTAutomationException("the grid has no filter menus (AllowUserToFilterRows), or the column has none (CanUserFilter)")));
 
     IEnumerable<AutomationActionInfo> IAutomationActions.GetActions() => s_automationActions.Infos;
 
@@ -54,9 +100,12 @@ public partial class DataGridView : IAutomationActions, IAutomationData
         int count = Rows.Count - (AllowUserToAddRows && NewRowIndex >= 0 ? 1 : 0);
         var rows = new List<IReadOnlyList<object?>>();
         var values = options.UnderlyingValues ? new List<IReadOnlyList<object?>>() : null;
+        // Filtered: the rows that the user sees, with their indexes.
+        List<int>? passing = Rows.NTHasFiltered ? [.. Enumerable.Range(0, count).Where(r => !Rows.NTIsFiltered(r))] : null;
+        count = passing?.Count ?? count;
         for (int r = Math.Max(0, offset); r < Math.Min(count, offset + limit); r++)
         {
-            DataGridViewRow row = Rows[r];
+            DataGridViewRow row = Rows[passing?[r] ?? r];
             var cells = new object?[shown.Count];
             var raw = values is null ? null : new object?[shown.Count];
             for (int c = 0; c < shown.Count; c++)
@@ -115,6 +164,36 @@ public partial class DataGridView : IAutomationActions, IAutomationData
             }).ToArray(),
             ["selected_rows"] = SelectedRows.Cast<DataGridViewRow>().Select(r => r.Index).Order().Take(100).ToArray(),
         };
+        if (passing is not null)
+        {
+            details["row_indexes"] = passing.Skip(Math.Max(0, offset)).Take(Math.Max(0, limit)).ToArray();
+            details["total_rows"] = Rows.Count - (AllowUserToAddRows && NewRowIndex >= 0 ? 1 : 0);
+        }
+
+        if (_searchText.Length > 0)
+        {
+            details["search"] = _searchText;
+        }
+
+        if (_filters is { Count: > 0 })
+        {
+            details["filters"] = _filters.Where(f => !f.IsEmpty).Select(f =>
+            {
+                var filter = new Dictionary<string, object?> { ["column"] = NTFilteredColumn(f.Member)?.Name ?? f.Member };
+                if (f.Condition.Length > 0)
+                {
+                    filter["condition"] = f.Condition;
+                }
+
+                if (f.Values is not null)
+                {
+                    filter["values"] = f.Values.Take(100).Select(NTAutomation.Cell).ToArray();
+                }
+
+                return filter;
+            }).ToArray();
+        }
+
         if (CurrentCell is { } current)
         {
             details["current"] = new Dictionary<string, object?> { ["row"] = current.RowIndex, ["column"] = current.OwningColumn?.Name };
@@ -131,6 +210,35 @@ public partial class DataGridView : IAutomationActions, IAutomationData
             ?? Columns.Cast<DataGridViewColumn>().FirstOrDefault(c => NTAutomation.Plain(c.HeaderText).Equals(NTAutomation.Plain(spec), StringComparison.OrdinalIgnoreCase))
             ?? (int.TryParse(spec, NumberStyles.Integer, CultureInfo.InvariantCulture, out int index) && index >= 0 && index < Columns.Count ? Columns[index] : null)
             ?? throw new NTAutomationException($"the grid has no column '{spec}' (columns: {string.Join(", ", Columns.Cast<DataGridViewColumn>().Select(c => c.Name))})");
+
+    private DataGridViewColumn NTAutomationFilterColumn(string spec)
+        => NTAutomationColumn(spec) is var column && DataGridViewFilterReader.CanFilter(column) ? column
+            : throw new NTAutomationException($"the column '{column.Name}' has no values to filter by");
+
+    private Dictionary<string, object?> NTAutomationFiltered()
+        => new() { ["rows"] = Rows.GetRowCount(DataGridViewElementStates.Visible) - (NewRowIndex >= 0 ? 1 : 0), ["total_rows"] = Rows.Count - (NewRowIndex >= 0 ? 1 : 0) };
+
+    private Dictionary<string, object?> NTAutomationFilter(string spec, string? condition, IEnumerable<object?>? texts)
+    {
+        DataGridViewColumn column = NTAutomationFilterColumn(spec);
+        object[]? values = null;
+        if (texts is not null)
+        {
+            DataGridViewFilterReader reader = new(this, column);
+            List<FilterValue> known = NTFilterValues(column, reader);
+            values = [.. texts.Select(t => Convert.ToString(t, CultureInfo.CurrentCulture) ?? "").Select(t =>
+                (known.Find(v => v.Text == t) ?? known.Find(v => v.Text.Equals(t, StringComparison.OrdinalIgnoreCase))
+                    ?? throw new NTAutomationException($"no row has the value '{t}' in the column '{column.Name}' (filter_values lists them)")).Value)];
+        }
+
+        if (NTIsWrongCondition(column, condition ?? ""))
+        {
+            throw new NTAutomationException($"'{condition}' is not a condition for the column '{column.Name}'");
+        }
+
+        NTSetFilter(column, condition ?? "", values);
+        return NTAutomationFiltered();
+    }
 
     private DataGridViewCell NTAutomationCell(int row, string? column)
     {

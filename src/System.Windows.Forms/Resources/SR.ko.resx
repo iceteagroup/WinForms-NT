@@ -9358,4 +9358,116 @@
     <value>줄 높이는 0보다 큰 숫자여야 합니다.</value>
     <comment>WinForms-NT: machine translation, needs review</comment>
   </data>
+  <data name="NTModern_DataGridViewFilterButtonText" xml:space="preserve">
+    <value>{0} 필터링</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterRowText" xml:space="preserve">
+    <value>필터 행</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterBoxPlaceholder" xml:space="preserve">
+    <value>필터</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterSelectedText" xml:space="preserve">
+    <value>{0}개 선택됨</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterSearchPlaceholder" xml:space="preserve">
+    <value>값 검색</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterAllText" xml:space="preserve">
+    <value>모두 선택</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterBlanksText" xml:space="preserve">
+    <value>(비어 있음)</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterConditionText" xml:space="preserve">
+    <value>조건</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterValueText" xml:space="preserve">
+    <value>값</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterToText" xml:space="preserve">
+    <value>끝 값</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterValuesText" xml:space="preserve">
+    <value>값 목록</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterOkText" xml:space="preserve">
+    <value>확인</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterCancelText" xml:space="preserve">
+    <value>취소</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterClearText" xml:space="preserve">
+    <value>필터 지우기</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterContains" xml:space="preserve">
+    <value>포함</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterNotContains" xml:space="preserve">
+    <value>포함하지 않음</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterStartsWith" xml:space="preserve">
+    <value>시작 문자</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterEndsWith" xml:space="preserve">
+    <value>끝 문자</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterLike" xml:space="preserve">
+    <value>패턴 일치</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterEqual" xml:space="preserve">
+    <value>같음</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterNotEqual" xml:space="preserve">
+    <value>같지 않음</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterGreater" xml:space="preserve">
+    <value>보다 큼</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterGreaterOrEqual" xml:space="preserve">
+    <value>크거나 같음</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterLess" xml:space="preserve">
+    <value>보다 작음</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterLessOrEqual" xml:space="preserve">
+    <value>작거나 같음</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterBetween" xml:space="preserve">
+    <value>범위 안</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterBlank" xml:space="preserve">
+    <value>비어 있음</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
+  <data name="NTModern_DataGridViewFilterNotBlank" xml:space="preserve">
+    <value>비어 있지 않음</value>
+    <comment>WinForms-NT: machine translation, needs review</comment>
+  </data>
 </root>

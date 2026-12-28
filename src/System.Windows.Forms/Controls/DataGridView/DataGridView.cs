@@ -2773,6 +2773,7 @@ public partial class DataGridView : Control, ISupportInitialize
             }
 
             FlushDisplayedChanged();
+            NTPlaceFilterBox();
         }
     }
 

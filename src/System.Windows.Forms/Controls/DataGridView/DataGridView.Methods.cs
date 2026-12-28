@@ -4453,9 +4453,15 @@ public partial class DataGridView
             insideLeft.Height -= colHeaders.Height;
             Debug.Assert(insideLeft.Height >= 0);
             newLayout.ColumnHeaders = colHeaders;
+
+            // NT: the filter row, between the headers and the rows.
+            int filterRow = NTMeasureFilterRow(insideLeft.Height);
+            insideLeft.Y += filterRow;
+            insideLeft.Height -= filterRow;
         }
         else
         {
+            _filterRowHeight = 0;
             newLayout.ColumnHeaders = Rectangle.Empty;
         }
 
@@ -5615,6 +5621,7 @@ public partial class DataGridView
                     keyboardToolTip.Dispose();
                 }
 
+                NTDisposeFilter();
                 UnwireDataSources();
 
                 // Remove any Columns contained in this control
@@ -8299,8 +8306,8 @@ public partial class DataGridView
 
             if (_layout.ColumnHeadersVisible)
             {
-                columnRect.Height += _layout.ColumnHeaders.Height;
-                columnRect.Y -= _layout.ColumnHeaders.Height;
+                columnRect.Height += _layout.ColumnHeaders.Height + _filterRowHeight;
+                columnRect.Y -= _layout.ColumnHeaders.Height + _filterRowHeight;
             }
 
             return columnRect;
@@ -8999,7 +9006,7 @@ public partial class DataGridView
 
         if (ColumnHeadersVisible)
         {
-            minimumHeight += ColumnHeadersHeight;
+            minimumHeight += ColumnHeadersHeight + NTMeasureFilterRow(int.MaxValue);
         }
 
         int preferredHeight = Math.Min(minimumHeight + Rows.GetRowsHeight(DataGridViewElementStates.Visible), proposedConstraints.Height);
@@ -10338,7 +10345,7 @@ public partial class DataGridView
             if (_layout.ColumnHeadersVisible)
             {
                 vertScrollBarTop = _layout.ColumnHeaders.Y;
-                vertScrollBarHeight += _layout.ColumnHeaders.Height;
+                vertScrollBarHeight += _layout.ColumnHeaders.Height + _filterRowHeight;
             }
             else if (SingleHorizontalBorderAdded)
             {
@@ -11711,6 +11718,7 @@ public partial class DataGridView
     {
         CheckEventArgsIndexesUpperBounds(e);
         GetEvent<DataGridViewCellEventHandler>(s_cellEndEditEvent)?.Invoke(this, e);
+        NTFilterAfterEdit();
     }
 
     internal void OnCellEnter(ref DataGridViewCell? dataGridViewCell, int columnIndex, int rowIndex)
@@ -13243,6 +13251,7 @@ public partial class DataGridView
 
     internal void OnColumnCollectionChanged_PreNotification(CollectionChangeEventArgs ccea)
     {
+        NTResetFilterSnapshot();
         // we need to map columns w/ DataPropertyName to bound columns
         if (DataSource is not null && !_dataGridViewOper[OperationInRefreshColumns])
         {
@@ -13338,6 +13347,7 @@ public partial class DataGridView
 
     protected virtual void OnColumnDefaultCellStyleChanged(DataGridViewColumnEventArgs e)
     {
+        NTResetFilterSnapshot();
         if (e.Column.DataGridView != this)
         {
             throw new ArgumentException(SR.DataGridView_ColumnDoesNotBelongToDataGridView);
@@ -15665,6 +15675,12 @@ public partial class DataGridView
             return;
         }
 
+        if (NTFilterKey(e))
+        {
+            e.Handled = true;
+            return;
+        }
+
         // Forward key down to current cell if any
         if (_ptCurrentCell.X != -1)
         {
@@ -16136,6 +16152,8 @@ public partial class DataGridView
 
     protected override void OnMouseLeave(EventArgs e)
     {
+        NTFilterMouseMove(null);
+
         // when the mouse leaves the dataGridView control, reset the cursor to the previously cached one
         if (_dataGridViewState1[State1_CustomCursorSet])
         {
@@ -16174,6 +16192,7 @@ public partial class DataGridView
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);
+        NTFilterMouseMove(e.Location);
 
         HitTestInfo hti = HitTest(e.X, e.Y);
 
@@ -18380,8 +18399,11 @@ public partial class DataGridView
     protected internal virtual void OnRowPrePaint(DataGridViewRowPrePaintEventArgs e) =>
         GetEvent<DataGridViewRowPrePaintEventHandler>(s_rowPrePaintEvent)?.Invoke(this, e);
 
-    internal void OnRowsAddedInternal(int rowIndex, int rowCount) =>
+    internal void OnRowsAddedInternal(int rowIndex, int rowCount)
+    {
+        NTFilterAddedRows(rowIndex, rowCount);
         OnRowsAdded(new DataGridViewRowsAddedEventArgs(rowIndex, rowCount));
+    }
 
     protected virtual void OnRowsAdded(DataGridViewRowsAddedEventArgs e) =>
         GetEvent<DataGridViewRowsAddedEventHandler>(s_rowsAddedEvent)?.Invoke(this, e);
@@ -19220,8 +19242,8 @@ public partial class DataGridView
         int visibleRowsHeight = Rows.GetRowsHeight(DataGridViewElementStates.Displayed);
         if (_layout.ColumnHeadersVisible)
         {
-            rcBelowRows.Y += _layout.ColumnHeaders.Height;
-            rcBelowRows.Height -= _layout.ColumnHeaders.Height;
+            rcBelowRows.Y += _layout.ColumnHeaders.Height + _filterRowHeight;
+            rcBelowRows.Height -= _layout.ColumnHeaders.Height + _filterRowHeight;
         }
         else if (SingleHorizontalBorderAdded && visibleRowsHeight > 0)
         {
@@ -19537,7 +19559,8 @@ public partial class DataGridView
                 g.Clip = clipRegion;
             }
 
-            int columnHeadersHeight = _layout.ColumnHeaders.Height;
+            NTPaintFilterRow(g, clipRect);
+            int columnHeadersHeight = _layout.ColumnHeaders.Height + _filterRowHeight;
             rc.Y += columnHeadersHeight;
             rc.Height -= columnHeadersHeight;
 
@@ -19756,6 +19779,8 @@ public partial class DataGridView
                 {
                     PositionEditingControl(setLocation: true, setSize: false, setFocus: false);
                 }
+
+                NTPlaceFilterBox();
             }
             else
             {
@@ -21951,6 +21976,12 @@ public partial class DataGridView
 
     protected override bool ProcessKeyPreview(ref Message m)
     {
+        if (NTFilterBox is { } box && m.HWnd == box.HandleInternal)
+        {
+            // NT: the keys of the filter row are not for the cells.
+            return base.ProcessKeyPreview(ref m);
+        }
+
         if (m.Msg == 0x100 || m.Msg == 0x104 || m.Msg == 0x102)
         {
             if (m.HWnd != HandleInternal && (EditingControl is null || m.HWnd != EditingControl.HandleInternal))
@@ -25541,6 +25572,7 @@ public partial class DataGridView
 
     private void RefreshRows(bool scrollIntoView)
     {
+        NTResetFilterSnapshot();
         bool startBeginUpdate = Visible;
         if (startBeginUpdate)
         {
@@ -27573,6 +27605,12 @@ public partial class DataGridView
         ArgumentOutOfRangeException.ThrowIfNegative(rowIndex);
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(rowIndex, Rows.Count);
 
+        if (selected && Rows.NTIsFiltered(rowIndex))
+        {
+            // NT: rows that the filters hide are not selected, so Ctrl+A and Delete keep them.
+            return;
+        }
+
         // cell selection changes
         DataGridViewRow dataGridViewRow = Rows.SharedRow(rowIndex);
         DataGridViewElementStates rowState = Rows.GetRowState(rowIndex);
@@ -28018,6 +28056,12 @@ public partial class DataGridView
     {
         ArgumentOutOfRangeException.ThrowIfNegative(rowIndex);
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(rowIndex, Rows.Count);
+
+        if (selected && Rows.NTIsFiltered(rowIndex))
+        {
+            // NT: rows that the filters hide are not selected, so Ctrl+A and Delete keep them.
+            return;
+        }
 
         _noSelectionChangeCount++;
         try

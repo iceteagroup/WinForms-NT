@@ -503,6 +503,7 @@ public partial class DataGridViewColumnHeaderCell : DataGridViewHeaderCell
         // approximate preferred sizes
         // Intentionally not using GetFormattedValue because header cells don't typically perform formatting.
         string? valStr = GetValue(rowIndex) as string;
+        int filterButtonWidth = DataGridView.NTShowsFilterButton(OwningColumn) ? DataGridView.NTFilterButtonWidth : 0;
 
         switch (freeDimension)
         {
@@ -552,7 +553,7 @@ public partial class DataGridViewColumnHeaderCell : DataGridViewHeaderCell
 
             case DataGridViewFreeDimension.Height:
                 {
-                    int allowedWidth = constraintSize.Width - borderAndPaddingWidths;
+                    int allowedWidth = constraintSize.Width - borderAndPaddingWidths - filterButtonWidth;
                     Size glyphSize;
                     preferredSize = new Size(0, 0);
 
@@ -677,7 +678,7 @@ public partial class DataGridViewColumnHeaderCell : DataGridViewHeaderCell
                 preferredSize.Width += HorizontalTextMarginLeft + HorizontalTextMarginRight;
             }
 
-            preferredSize.Width += borderAndPaddingWidths;
+            preferredSize.Width += borderAndPaddingWidths + filterButtonWidth;
         }
 
         if (freeDimension != DataGridViewFreeDimension.Width)
@@ -893,6 +894,21 @@ public partial class DataGridViewColumnHeaderCell : DataGridViewHeaderCell
         bool displaySortGlyph = false;
         Point sortGlyphLocation = new(0, 0);
         string? formattedValueStr = formattedValue as string;
+
+        // NT: the filter button takes its place from the text and the sort glyph.
+        if (DataGridView.NTShowsFilterButton(OwningColumn) && cellBounds.Width >= DataGridView.NTFilterButtonWidth)
+        {
+            Rectangle button = DataGridView.NTFilterButtonIn(cellBounds);
+            valBounds = DataGridView.RightToLeftInternal
+                ? Rectangle.FromLTRB(Math.Max(valBounds.Left, button.Right), valBounds.Top, valBounds.Right, valBounds.Bottom)
+                : Rectangle.FromLTRB(valBounds.Left, valBounds.Top, Math.Min(valBounds.Right, button.Left), valBounds.Bottom);
+            if (paint && PaintContentForeground(paintParts))
+            {
+                DataGridView.NTPaintFilterButton(g, button, OwningColumn!, DataGridView.ApplyVisualStylesToHeaderCells
+                    ? DataGridViewColumnHeaderCellRenderer.VisualStyleRenderer.GetColor(ColorProperty.TextColor)
+                    : cellSelected ? cellStyle.SelectionForeColor : cellStyle.ForeColor);
+            }
+        }
 
         // Font independent margins
         valBounds.Y += VerticalMargin;

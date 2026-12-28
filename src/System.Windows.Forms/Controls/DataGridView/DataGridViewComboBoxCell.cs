@@ -1574,6 +1574,11 @@ public partial class DataGridViewComboBoxCell : DataGridViewCell
         return base.KeyEntersEditMode(e);
     }
 
+    /// <summary>The text that the list has for a value, or null when the value is its own text (filters).</summary>
+    internal string? NTDisplayText(object value, int rowIndex)
+        => (ValueMemberProperty is not null || DisplayMemberProperty is not null || !string.IsNullOrEmpty(ValueMember) || !string.IsNullOrEmpty(DisplayMember))
+            && LookupDisplayValue(rowIndex, value, out object? text) ? Convert.ToString(text, CultureInfo.CurrentCulture) : null;
+
     /// <summary>
     ///  Lookup the display text for the given value.
     ///

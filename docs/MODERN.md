@@ -36,6 +36,7 @@ The modern controls of Wisej.NET 4.2 (`Wisej/Wisej.Framework/Web/Controls/Modern
 | Workflow | Stepper, Timeline, ApprovalTrail, ActionCard, ActionCardList, CommandPalette, DropZone, QueryBuilder/Filtering, DiffViewer | done |
 | Planning | KanbanBoard, GanttView, SchedulerView, OrgChart, MapView | done (tiles: OSM/Azure/custom via HttpClient, off in tests) |
 | Grid columns | DataGridViewSubtitleColumn, DataGridViewChipColumn, DataGridViewAvatarColumn, DataGridViewMeterColumn, DataGridViewSparklineColumn, DataGridViewActionsColumn (DataGridViewVisualCell) | done |
+| Grid filters | DataGridView: filter menus, filter row and search; a WinForms-NT addition, see [below](#datagridview-filters) | done |
 | Chat | ChatBox, MarkdownView, HtmlView: WinForms-NT additions, not in Wisej; see [below](#chatbox-markdownview-and-htmlview) | done |
 
 ## MediaPlayerView
@@ -111,6 +112,61 @@ Messages out of view are laid out and not drawn. Code is shown without syntax co
 
 ![ChatBox, light](images/modern/chatbox-light.png)
 ![ChatBox, dark](images/modern/chatbox-dark.png)
+
+## DataGridView filters
+
+Any `DataGridView` filters and searches its rows: bound to a list, a `DataTable` or a `BindingSource`, unbound, or virtual.
+The names and conditions are those of WPF NT's `DataGridFilter`.
+
+```csharp
+grid.AllowUserToFilterRows = true;                          // a filter button in each column header
+grid.ShowFilterRow = true;                                  // a box below each header
+grid.Filters.Set("Total", ">=100");                         // in code: the property or the name of the column
+grid.Filters.Set("City", "", ["Berlin", "Paris"]);
+grid.SearchText = "smith \"new york\"";                     // each of the words, in any column
+```
+
+- **Filter menu** (`AllowUserToFilterRows`, Ctrl+Shift+L, `ShowFilterMenu(column)`): a condition that fits the type of the
+  column, and the column's values with their number of rows, with a search box when there are more than eight. The values are
+  those of the rows that the other columns' filters let through. Enter applies, Escape closes.
+- **Filter row** (`ShowFilterRow`): filters while the user types. Enter applies at once, Escape clears the box, Tab goes to
+  the next one, Down into the rows, Up from the first row back. It takes `berlin` (contains; a number or a date: equals),
+  `=x`, `<>x`, `!x` (does not contain), `a*`, `*z`, `a*b?`, `>10`, `>=10`, `<10`, `<=10`, `10..20`, `=` (blank), `<>` (not
+  blank); dates also by year or month (`2026`, `2026-03`). A condition that can't be read is red and filters nothing. A check
+  box column has a check box: all rows, the checked ones, the others.
+- Texts are compared as the cells show them (`Format`, `CellFormatting`, the list of a combo box column), without case and
+  accents. Numbers and dates are read in the culture of the column's cell style, else the current one.
+- `CanUserFilter` of a column: false for no button, no box, and no search in it. Button, image, sparkline and actions
+  columns have no values to filter by.
+- **Rows** that don't pass are hidden, not removed: indexes, `DataBoundItem`, the data source and its own filter stay as they
+  are. A row that the application hides stays hidden when the filters are cleared. Rows that a filter hides can't be
+  selected, so Ctrl+A and Delete leave them alone. The current cell goes to the nearest row that is shown.
+- An edited row stays until the filters change (`ApplyFilters` filters again); added rows are filtered at once.
+- `Filtering` with `Handled = true` leaves the filtering to the application, for example in a database; `FilterChanged` follows
+  each change. `Filters` is a collection of `DataGridViewColumnFilter` (`Member`, `Condition`, `Values`) to save and restore;
+  `Update` makes several changes at once.
+- Colors: the palette names `DataGridViewFilter.Active` (the button of a filtered column) and `DataGridViewFilter.Error`.
+- MCP: `filter`, `clear_filter`, `search`, `filter_values`, `open_filter` ([MCP.md](MCP.md)).
+
+Not covered: one condition per column (a range counts as one). The filter row needs the column headers. A position of the
+data source that the application sets to a hidden row leaves the grid without a current cell.
+
+![Filter menu and filter row, light and dark](images/modern/datagridview-filter.png)
+
+### Speed
+
+100,000 objects in a `BindingList` with five columns (text, numbers, date, check box), measured by the test
+`HundredThousandRows` on a 4-core Linux machine, the slowest of three runs:
+
+| | |
+|---|---|
+| condition on a text column | 62 ms |
+| condition on a number column | 64 ms |
+| search for two words in all columns | 263 ms |
+| opening the menu of a column with 20,000 different values | 335 ms |
+| clearing the filters | 38 ms |
+
+The rows stay shared: filtering creates no `DataGridViewRow` objects.
 
 ## DataGridView columns
 

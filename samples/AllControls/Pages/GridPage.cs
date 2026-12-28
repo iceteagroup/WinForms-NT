@@ -7,7 +7,8 @@ namespace AllControls.Pages;
 
 /// <summary>
 ///  DataGridView: 10,000 orders in a DataTable bound through a BindingSource (sorting, filtering, editing, validation,
-///  BindingNavigator, every column type); a virtual grid of a million rows; the modern columns.
+///  BindingNavigator, every column type); a virtual grid of a million rows; the modern columns; filter menus, filter row and
+///  search over 100,000 orders.
 /// </summary>
 public sealed class GridPage : DemoPage
 {
@@ -21,6 +22,7 @@ public sealed class GridPage : DemoPage
     private readonly BindingList<Person> _people;
     private readonly DataGridView _modern = new() { Name = "ModernGrid", Dock = DockStyle.Fill, AutoGenerateColumns = false, RowHeadersVisible = false, AllowUserToAddRows = false, CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal, SelectionMode = DataGridViewSelectionMode.FullRowSelect };
     private readonly BindingSource _peopleSource = new();
+    private readonly DataGridView _filtered = new() { Name = "FilterGrid", Dock = DockStyle.Fill, ReadOnly = true, AllowUserToAddRows = false, AllowUserToDeleteRows = false, AllowUserToFilterRows = true, ShowFilterRow = true, AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill };
     private readonly TabControl _tabs = new() { Dock = DockStyle.Fill, Alignment = TabAlignment.Left, Multiline = true, Name = "GridTabs" };
     private int _extraColumns;
 
@@ -35,7 +37,9 @@ public sealed class GridPage : DemoPage
         bound.Controls.Add(CreateBound());
         virtualPage.Controls.Add(CreateVirtual());
         modern.Controls.Add(CreateModern());
-        tabs.TabPages.AddRange([bound, virtualPage, modern]);
+        TabPage filters = new("Filters") { Padding = new Padding(4) };
+        filters.Controls.Add(CreateFilters());
+        tabs.TabPages.AddRange([bound, virtualPage, modern, filters]);
 
         // The million rows are created when their tab is first shown (setting RowCount adds the shared rows).
         tabs.SelectedIndexChanged += (s, e) =>
@@ -43,6 +47,10 @@ public sealed class GridPage : DemoPage
             if (tabs.SelectedTab == virtualPage)
             {
                 EnsureVirtualRows();
+            }
+            else if (tabs.SelectedTab == filters)
+            {
+                EnsureFilterRows();
             }
         };
         Controls.Add(tabs);
@@ -393,8 +401,49 @@ public sealed class GridPage : DemoPage
         _people.ResetBindings();
     }
 
+    // Filters ------------------------------------------------------------------------------------------------------
+
+    private Control CreateFilters()
+    {
+        Panel panel = new() { Dock = DockStyle.Fill };
+        TextBox search = new() { Name = "SearchOrders", Width = 200, PlaceholderText = "Search all columns" };
+        search.TextChanged += (s, e) => _filtered.SearchText = search.Text;
+        Label rows = Caption(string.Empty);
+        void Count() => rows.Text = $"{_filtered.Rows.GetRowCount(DataGridViewElementStates.Visible):N0} of {_filtered.Rows.Count:N0} orders";
+        _filtered.FilterChanged += (s, e) => Count();
+        _filtered.DataBindingComplete += (s, e) => Count();
+        panel.Controls.Add(_filtered);
+        panel.Controls.Add(CommandBar(
+            search,
+            Command("Clear filters", (s, e) => { search.Clear(); _filtered.ClearFilters(); }),
+            Command("Large open orders", (s, e) => _filtered.Filters.Update(() =>
+            {
+                _filtered.Filters.Set("Total", ">=1000");
+                _filtered.Filters.Set("Status", "", ["Open", "Overdue"]);
+            })),
+            rows));
+        return panel;
+    }
+
+    private void EnsureFilterRows()
+    {
+        if (_filtered.DataSource is null)
+        {
+            _filtered.DataSource = DemoData.Orders(Context.Count(100_000, 200));
+        }
+    }
+
     public override void RunSmoke(Smoke smoke)
     {
+        smoke.Step("filter menus, filter row and search", () =>
+        {
+            EnsureFilterRows();
+            string city = (string)_filtered.Rows[0].Cells["City"].Value!;
+            _filtered.Filters.Set("City", "=" + city);
+            Smoke.Check(_filtered.Rows.Cast<DataGridViewRow>().All(r => r.Visible == Equals(r.Cells["City"].Value, city)), "only the rows of the city");
+            _filtered.ClearFilters();
+            Smoke.Equal(_filtered.Rows.Count, _filtered.Rows.GetRowCount(DataGridViewElementStates.Visible), "all rows after clearing");
+        });
         smoke.Step("sort by total both ways", () =>
         {
             _grid.Sort(_grid.Columns["Total"]!, ListSortDirection.Descending);

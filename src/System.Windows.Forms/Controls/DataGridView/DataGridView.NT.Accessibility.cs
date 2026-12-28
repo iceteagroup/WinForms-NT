@@ -25,6 +25,7 @@ public partial class DataGridView
     {
         private readonly DataGridView _owner;
         private DataGridViewTopRowAccessibleObject? _topRow;
+        private NTFilterRowAccessibleObject? _filterRow;
 
         public DataGridViewAccessibleObject(DataGridView owner) : base(owner) => _owner = owner;
 
@@ -35,7 +36,7 @@ public partial class DataGridView
         public override int GetChildCount()
         {
             int count = _owner.Rows.GetRowCount(DataGridViewElementStates.Visible);
-            return _owner.ColumnHeadersVisible ? count + 1 : count;
+            return (_owner.ColumnHeadersVisible ? count + 1 : count) + (_owner.NTFilterRowHeight > 0 ? 1 : 0);
         }
 
         public override AccessibleObject? GetChild(int index)
@@ -55,9 +56,10 @@ public partial class DataGridView
                 index--;
             }
 
-            if (index >= _owner.Rows.GetRowCount(DataGridViewElementStates.Visible))
+            int rows = _owner.Rows.GetRowCount(DataGridViewElementStates.Visible);
+            if (index >= rows)
             {
-                return null;
+                return index == rows && _owner.NTFilterRowHeight > 0 ? _filterRow ??= new NTFilterRowAccessibleObject(_owner) : null;
             }
 
             int rowIndex = _owner.NTRowIndexOfVisible(index);
@@ -65,7 +67,8 @@ public partial class DataGridView
         }
 
         public override AccessibleObject? GetFocused()
-            => _owner.Focused && _owner.CurrentCell is { } cell ? cell.AccessibilityObject : null;
+            => _owner.NTFilterBox is { Focused: true } box ? box.AccessibilityObject
+                : _owner.Focused && _owner.CurrentCell is { } cell ? cell.AccessibilityObject : null;
 
         private NTSelectedCellsAccessibleObject? _selectedCells;
 
@@ -126,6 +129,11 @@ public partial class DataGridView
                     {
                         children.Add(i + offset);
                     }
+                }
+
+                if (_owner.NTFilterRowHeight > 0)
+                {
+                    children.Add(count + offset);
                 }
 
                 return children;
@@ -1107,6 +1115,29 @@ public partial class DataGridViewTextBoxCell
 
 public partial class DataGridViewColumnHeaderCell
 {
+    /// <summary>The filter button of a header, while it has one.</summary>
+    private struct NTFilterButtonAccessibleObjectHolder
+    {
+        private DataGridView.NTFilterButtonAccessibleObject? _button;
+        private DataGridView? _grid;
+
+        public AccessibleObject? Get(AccessibleObject header, DataGridViewCell owner)
+        {
+            if (owner.DataGridView is not { } grid || owner.OwningColumn is not { } column || !grid.NTShowsFilterButton(column))
+            {
+                return null;
+            }
+
+            if (_button is null || _grid != grid)
+            {
+                _grid = grid;
+                _button = new DataGridView.NTFilterButtonAccessibleObject(grid, column, header);
+            }
+
+            return _button;
+        }
+    }
+
     protected class DataGridViewColumnHeaderCellAccessibleObject : DataGridViewCellAccessibleObject
     {
         public DataGridViewColumnHeaderCellAccessibleObject(DataGridViewColumnHeaderCell? owner) : base(owner)
@@ -1127,6 +1158,12 @@ public partial class DataGridViewColumnHeaderCell
         public override AccessibleStates State => AccessibleStates.Selectable;
 
         public override string Value => Name;
+
+        private NTFilterButtonAccessibleObjectHolder _filterButton;
+
+        public override int GetChildCount() => _filterButton.Get(this, OwnerOrThrow) is null ? 0 : 1;
+
+        public override AccessibleObject? GetChild(int index) => index == 0 ? _filterButton.Get(this, OwnerOrThrow) : null;
 
         public override void DoDefaultAction()
         {

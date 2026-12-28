@@ -34,7 +34,7 @@ public partial class DataGridView
                 return;
             }
 
-            if (value != _owner._horizScrollBar && value != _owner._vertScrollBar && value != _owner._editingPanel)
+            if (value != _owner._horizScrollBar && value != _owner._vertScrollBar && value != _owner._editingPanel && !_owner.NTIsFilterBox(value))
             {
                 base.Remove(value);
             }
@@ -49,7 +49,7 @@ public partial class DataGridView
         {
             for (int i = 0; i < Count; i++)
             {
-                if (this[i] == _owner._horizScrollBar || this[i] == _owner._vertScrollBar || this[i] == _owner._editingPanel)
+                if (this[i] == _owner._horizScrollBar || this[i] == _owner._vertScrollBar || this[i] == _owner._editingPanel || _owner.NTIsFilterBox(this[i]))
                 {
                     continue;
                 }

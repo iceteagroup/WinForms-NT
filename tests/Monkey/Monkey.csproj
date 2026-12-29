@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Random, repeatable input on every control, headless (docs/MONKEY.md). MonkeyDriver.cs is the same file in WinForms-NT,
+    WPF-NT and MAUI-NT.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Monkey</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <ReferencesSdm>true</ReferencesSdm>
+    <NoWarn>$(NoWarn);WFNT0001;WFO5001;CA1416</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The options of the runner (docs/RUNNER.md) are not read from this program's command line. -->
+    <RuntimeHostConfigurationOption Include="System.Windows.Forms.Scripts.IsSupported" Value="false" Trim="true" />
+    <ProjectReference Include="../../src/System.Windows.Forms/System.Windows.Forms.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -32,7 +32,9 @@ public partial class ToolStripOverflowButton : ToolStripDropDownButton
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing && HasDropDownItems)
+        // Not HasDropDownItems: the tool strip disposes its items first, so none are left here. The drop-down has a window
+        // of its own that would stay registered, and keep the tool strip and its form in memory.
+        if (disposing && HasDropDown)
         {
             DropDown.Dispose();
         }

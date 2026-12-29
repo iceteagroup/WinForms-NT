@@ -1236,6 +1236,20 @@ public partial class DateTimePicker
         }
     }
 
+    /// <summary>The calendar is a window of its own, not a child: it would keep the control and its form in memory.</summary>
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _ntDroppedDown = false;
+            _ntCalendar?.Dispose();
+            _ntCalendar = null;
+            _ntSpinTimer?.Stop();
+        }
+
+        base.Dispose(disposing);
+    }
+
     /// <summary>The calendar of the dropdown: a popup that does not take the focus and closes the dropdown.</summary>
     internal sealed class NTDropDownCalendar : MonthCalendar
     {

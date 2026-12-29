@@ -99,7 +99,19 @@ internal static class NTWindowManager
 
     private static bool BelongsTo(Control? control, NTTopLevelWindow window)
     {
-        return control is not null && (control.IsDisposed || control.NTTopLevel == window);
+        if (control is null)
+        {
+            return false;
+        }
+
+        // By the root: a form that closes has let go of its window (NTTopLevel) before it is unregistered.
+        Control root = control;
+        while (root.ParentInternal is { } parent)
+        {
+            root = parent;
+        }
+
+        return control.IsDisposed || root == window.Root;
     }
 
     internal static void RequestPaint()

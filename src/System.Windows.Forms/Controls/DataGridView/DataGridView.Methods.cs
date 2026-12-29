@@ -6061,7 +6061,7 @@ public partial class DataGridView
             int delta = y - _layout.ColumnHeaders.Y - ColumnHeadersHeight + 1;
             if (_trackRowAnchor != y && delta != 0)
             {
-                ColumnHeadersHeight += delta;
+                ColumnHeadersHeight = Math.Max(MinimumColumnHeadersHeight, ColumnHeadersHeight + delta);
             }
         }
         finally
@@ -6315,7 +6315,7 @@ public partial class DataGridView
 
             if (_trackColAnchor != x && delta != 0)
             {
-                RowHeadersWidth += delta;
+                RowHeadersWidth = Math.Max(MinimumRowHeadersWidth, RowHeadersWidth + delta);
             }
         }
         finally

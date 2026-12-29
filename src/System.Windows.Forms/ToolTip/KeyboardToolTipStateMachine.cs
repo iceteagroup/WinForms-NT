@@ -231,7 +231,8 @@ internal sealed partial class KeyboardToolTipStateMachine
 
     private void StartTimer(int interval, EventHandler eventHandler)
     {
-        _timer.Interval = interval;
+        // The delays of a tooltip can be 0, as in the DataGridView's; a timer's interval can't.
+        _timer.Interval = Math.Max(1, interval);
         _timer.Tick += eventHandler;
         _timer.Start();
     }

@@ -1432,7 +1432,19 @@ public partial class Control
         }
 
         _ntPaintedHalo = null;
-        NTPaintClientCore(e);
+
+        // The controls of a window are painted on one Graphics, where Windows Forms gives each its own: what this one
+        // leaves set (PageUnit, an open container, a mode...) must not reach the others or the window frame.
+        Drawing.Drawing2D.GraphicsState state = e.Graphics.Save();
+        try
+        {
+            NTPaintClientCore(e);
+        }
+        finally
+        {
+            e.Graphics.Restore(state);
+        }
+
         if (_ntPaintedHalo != NTHalo)
         {
             // Raised, pressed or disabled since the last time: what is around the control shows it too.

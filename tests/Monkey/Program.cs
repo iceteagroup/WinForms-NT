@@ -37,6 +37,7 @@ internal sealed class WinFormsStack : IMonkeyStack
     private Form? _form;
     private Control? _control;
     private Timer? _modalCloser;
+    private System.Diagnostics.Stopwatch? _input;
 
     public string[] Namespaces => ["System.Windows.Forms.", "Microsoft.Web.", "System.Drawing."];
 
@@ -52,13 +53,20 @@ internal sealed class WinFormsStack : IMonkeyStack
     {
         _app = HeadlessApp.Start();
 
-        // An action may open a dialog, whose loop would wait for a user: close it a moment later.
+        // An action may open a dialog, whose loop would wait for a user: close it a moment later. So may a drop-down
+        // (PropertyGrid): a timer that ticks while an input is still being handled runs in such a loop, and a user would
+        // press Escape. A loop that Escape doesn't end is still reported as a hang.
         _modalCloser = new Timer { Interval = 50 };
         _modalCloser.Tick += (_, _) =>
         {
             if (Application.OpenForms.Cast<Form>().LastOrDefault(f => f.Modal) is { } dialog)
             {
                 dialog.DialogResult = DialogResult.Cancel;
+            }
+            else if (_input is { ElapsedMilliseconds: > 300 } && _app.Platform.Windows.LastOrDefault(w => w.Visible) is { } window)
+            {
+                window.Sink.OnKeyDown(Keys.Escape, repeat: false);
+                window.Sink.OnKeyUp(Keys.Escape);
             }
         };
         _modalCloser.Start();
@@ -212,7 +220,18 @@ internal sealed class WinFormsStack : IMonkeyStack
     // Input arrives from the platform's queue, as in a running application.
     private void Post(Action input)
     {
-        _app!.Platform.Post(input);
+        _app!.Platform.Post(() =>
+        {
+            _input = System.Diagnostics.Stopwatch.StartNew();
+            try
+            {
+                input();
+            }
+            finally
+            {
+                _input = null;
+            }
+        });
         _app.DoEvents();
     }
 

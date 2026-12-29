@@ -78,15 +78,28 @@ internal static class NTWindowManager
             KeyboardPopup = null;
         }
 
-        if (s_focused?.NTTopLevel == window)
+        // Nothing here may keep the controls of a closed window in memory.
+        if (BelongsTo(s_focused, window))
         {
             s_focused = null;
         }
 
-        if (s_capture?.NTTopLevel == window)
+        if (BelongsTo(PreviousFocusedControl, window))
+        {
+            PreviousFocusedControl = null;
+        }
+
+        if (BelongsTo(s_capture, window))
         {
             s_capture = null;
         }
+
+        ToolTip.NTOnMouseLeave(window);
+    }
+
+    private static bool BelongsTo(Control? control, NTTopLevelWindow window)
+    {
+        return control is not null && (control.IsDisposed || control.NTTopLevel == window);
     }
 
     internal static void RequestPaint()

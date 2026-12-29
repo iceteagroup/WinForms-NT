@@ -4,6 +4,7 @@
 using System.Collections;
 using System.Collections.Specialized;
 using System.ComponentModel;
+using System.Data;
 using System.Drawing;
 using System.Globalization;
 
@@ -440,6 +441,13 @@ public partial class DataGridView
                         while (DataBoundRowsCount() < CurrencyManager!.Count);
                     }
 
+                    // NT: the application added an item in front of the new record that the user is typing.
+                    // The edit goes on in the record's new row, or the text would end up in the added item.
+                    if (_owner.IsCurrentRowDirty && CurrencyManager!.Position == e.NewIndex && _owner.CurrentCellAddress.Y == e.NewIndex - 1)
+                    {
+                        _owner.MoveEditToRow(e.NewIndex);
+                    }
+
                     _dataConnectionState[DATACONNECTIONSTATE_finishedAddNew] = true;
                     MatchCurrencyManagerPosition(scrollIntoView: true, clearSelection: true);
                     return;
@@ -478,6 +486,25 @@ public partial class DataGridView
                             AddNew();
                         }
                     }
+                }
+
+                return;
+            }
+
+            // NT: the application added an item, and the list kept the user's untouched new record for it.
+            // It is a record like the others now: the grid needs its row, and another one for new records.
+            if (e.ListChangedType == ListChangedType.ItemAdded && IsNewRecordKept(e.NewIndex))
+            {
+                _dataConnectionState[DATACONNECTIONSTATE_finishedAddNew] = true;
+                _dataConnectionState[DATACONNECTIONSTATE_listWasReset] = true;
+                try
+                {
+                    _owner.RefreshRows(scrollIntoView: !_owner.InSortOperation);
+                    _owner.PushAllowUserToAddRows();
+                }
+                finally
+                {
+                    ResetDataConnectionState();
                 }
 
                 return;
@@ -753,6 +780,28 @@ public partial class DataGridView
             {
                 _dataConnectionState[DATACONNECTIONSTATE_positionChangingInCurrencyManager] = false;
             }
+        }
+
+        /// <summary>
+        ///  Whether an item that was added elsewhere ended the AddNew of the row for new records, which the user is on
+        ///  but has not changed. The lists don't tell: a DataView marks its new record, a BindingList keeps it always.
+        /// </summary>
+        private bool IsNewRecordKept(int addedIndex)
+        {
+            int newRowIndex = _owner.NewRowIndex;
+            if (_dataConnectionState[DATACONNECTIONSTATE_finishedAddNew]
+                || _dataConnectionState[DATACONNECTIONSTATE_inAddNew]
+                || _dataConnectionState[DATACONNECTIONSTATE_inEndCurrentEdit]
+                || _dataConnectionState[DATACONNECTIONSTATE_inDeleteOperation]
+                || _dataConnectionState[DATACONNECTIONSTATE_rowValidatingInAddNew]
+                || _dataConnectionState[DATACONNECTIONSTATE_cancellingRowEdit]
+                || newRowIndex == -1 || _owner.CurrentCellAddress.Y != newRowIndex || _owner.IsCurrentRowDirty
+                || CurrencyManager?.List is not { Count: > 0 } list)
+            {
+                return false;
+            }
+
+            return list[^1] is DataRowView last ? !last.IsNew : addedIndex > newRowIndex || list is ICancelAddNew;
         }
 
         //

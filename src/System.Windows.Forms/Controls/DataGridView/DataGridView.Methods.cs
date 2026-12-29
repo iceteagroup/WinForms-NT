@@ -15516,6 +15516,26 @@ public partial class DataGridView
         }
     }
 
+    /// <summary>
+    ///  Moves the current cell to another row of the same column, without ending the edit or touching the data.
+    /// </summary>
+    internal void MoveEditToRow(int rowIndex)
+    {
+        int columnIndex = _ptCurrentCell.X;
+        bool rowDirty = IsCurrentRowDirty;
+        _dataGridViewState1[State1_TemporarilyResetCurrentCell] = true;
+        SetCurrentCellAddressCore(-1, -1, setAnchorCellAddress: true, validateCurrentCell: false, throughMouseClick: false);
+        SetAndSelectCurrentCellAddress(
+            columnIndex,
+            rowIndex,
+            setAnchorCellAddress: true,
+            validateCurrentCell: false,
+            throughMouseClick: false,
+            clearSelection: true,
+            forceCurrentCellSelection: false);
+        IsCurrentRowDirtyInternal = rowDirty;
+    }
+
     internal void OnInsertingRow(
         int rowIndexInserted,
         DataGridViewRow dataGridViewRow,

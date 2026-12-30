@@ -24,6 +24,7 @@
   </Folder>
   <Folder Name="/samples/">
     <Project Path="samples/AllControls/AllControls.csproj" />
+    <Project Path="samples/AnimatedDialog/AnimatedDialog.csproj" />
     <Project Path="samples/Gallery/Gallery.csproj" />
     <Project Path="samples/FluentMarkup/FluentMarkup.csproj" />
     <Project Path="samples/ThemeGallery/ThemeGallery.csproj" />

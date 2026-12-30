@@ -169,6 +169,7 @@ InitializeComponent, with visual inheritance between forms of either kind. See [
 | tests/System.Windows.Forms.Win32.Tests | Win32 backend tests (platform-neutral parts everywhere, real windows on Windows) |
 | tests/System.Windows.Forms.UpstreamTests | dotnet/winforms' own unit tests run against WinForms-NT, see [docs/HARDENING.md](docs/HARDENING.md) |
 | samples/AllControls | Every public control and component in one window: large generated data sets, dynamic actions, headless screenshots and a smoke run (see below) |
+| samples/AnimatedDialog | A sign-in dialog in which everything that moves is an animation: the window opening, shaking and closing, the controls, the avatar's ring that turns into a check mark: [docs/ANIMATIONS.md](docs/ANIMATIONS.md) |
 | samples/FluentMarkup | A customer editor and a small dashboard written in fluent markup: layout, bindings, styles, themes and the modern controls in one expression, no designer file: [docs/MARKUP.md](docs/MARKUP.md) |
 | samples/ThemeGallery | One page of controls in every built-in theme, with a theme picker; --shots renders them all headless: [docs/THEME-GALLERY.md](docs/THEME-GALLERY.md) |
 | samples/ThemeBuilder | A theme editor: a built-in base theme plus overrides (palette, metrics, fonts, animations, parts), with a live preview of every control, saved as a theme file: [docs/THEME-BUILDER.md](docs/THEME-BUILDER.md) |

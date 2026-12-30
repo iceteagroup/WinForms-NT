@@ -56,6 +56,8 @@
     <!-- The macOS backend: the system file dialogs (IPlatformSystemFileDialogs). -->
     <InternalsVisibleTo Include="System.Windows.Forms.Mac" />
     <InternalsVisibleTo Include="System.Windows.Forms.WebView2" />
+    <!-- The Suite package (docking...), which asks for exactly this version of WinForms-NT. -->
+    <InternalsVisibleTo Include="System.Windows.Forms.Suite" />
     <InternalsVisibleTo Include="System.Windows.Forms.WebView.Linux" />
     <!-- The MCP agent (docs/MCP.md) works with the automation of the controls, the platform and input. -->
     <InternalsVisibleTo Include="System.Windows.Forms.Mcp" />

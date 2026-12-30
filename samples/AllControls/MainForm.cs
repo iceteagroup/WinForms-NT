@@ -29,6 +29,7 @@ public sealed class MainForm : Form
         ("Modern: Workflow", "modern-workflow", c => new ModernWorkflowPage(c)),
         ("Modern: Planning", "modern-planning", c => new ModernPlanningPage(c)),
         ("Modern: Chat", "modern-chat", c => new ModernChatPage(c)),
+        ("Suite: Docking", "suite-docking", c => new DockingPage(c)),
         ("Media, Web & Images", "media-web", c => new MediaWebPage(c)),
         ("Dialogs & Components", "dialogs", c => new DialogsPage(c)),
         ("Printing", "printing", c => new PrintingPage(c)),

@@ -23,6 +23,8 @@
     <ProjectReference Include="../../src/System.Windows.Forms/System.Windows.Forms.csproj" />
     <ProjectReference Include="../../src/System.Windows.Forms.Mcp/System.Windows.Forms.Mcp.csproj" />
     <ProjectReference Include="../../src/System.Windows.Forms.Hosting/System.Windows.Forms.Hosting.csproj" />
+    <!-- The Suite package (Suite/: docking). -->
+    <ProjectReference Include="../../src/System.Windows.Forms.Suite/System.Windows.Forms.Suite.csproj" />
     <!-- The type editors of the design assembly. -->
     <ProjectReference Include="../../src/System.Windows.Forms.Design/System.Windows.Forms.Design.csproj" />
     <!-- The pure parts of the Windows and macOS web view hosts (mappings, headers, versions) are tested on every OS. -->

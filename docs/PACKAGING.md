@@ -44,6 +44,11 @@ to nuget.org with trusted publishing (`NuGet/login`, no API key). The nuget.org 
 nuget.org account that owns it. The `NUGET_API_KEY` secret is no longer used. Pushing a tag `v<version>` runs it as a
 release: that version for the package, the runner and the templates, pushed to nuget.org.
 
+A release needs passing tests: run `tools/test-release.sh` on Linux with everything committed and merge the record it writes
+(`tools/release-tests.txt`) with the pull request. The workflow looks for the record of exactly this source and runs no
+tests itself, so any later change needs a new run. A manual run can go without in an emergency ("Publish without
+tests"); a tag can not. `--no-record` only runs the tests; `tools/release-tests.sh` lists them.
+
 Checked (1.0.0-preview.20261122, `tools/pack.sh no-ios`): a new `Microsoft.NET.Sdk.WebAssembly` application referencing
 only the package (its own `index.html` and `main.js`, no WinForms-NT project or file of the repository) publishes with the
 interpreter, gets `winforms-nt.js` and the native wait from the package, and runs in Chromium with and without JSPI (a form,

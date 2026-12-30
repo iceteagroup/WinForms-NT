@@ -20,6 +20,34 @@ this platform", the WebView2 control's `EnsureCoreWebView2Async` throws `WebView
 names the missing library and the package to install, and the same text goes to the standard error once
 (`NTWebViewSite.ReportEngineUnavailable`, from the host's `LastError`).
 
+**WebKit's sandbox on Ubuntu 24.04.** WebKitGTK 6.0 and WPE WebKit run web pages in a sandbox (bubblewrap), which needs
+unprivileged user namespaces. Ubuntu 24.04 allows these only to programs with an AppArmor profile, and has none for
+bubblewrap; WebKit then ends the whole process. The Linux host therefore starts bubblewrap once before WebKit
+(`WebKitSandbox`): when that fails, the application goes on without web views, as without the engine, and the controls,
+the exception and the standard error say why and what to do. The sandbox is never turned off. (Ubuntu 25.04 and later
+install a profile for bubblewrap.) To allow it:
+
+- On one computer, for example a developer's, Ubuntu's own profile:
+
+  ```sh
+  sudo apt install apparmor-profiles
+  sudo cp /usr/share/apparmor/extra-profiles/bwrap-userns-restrict /etc/apparmor.d/
+  sudo apparmor_parser -r /etc/apparmor.d/bwrap-userns-restrict
+  ```
+
+- With an application you ship, a profile for its executable only, installed by its package (.deb) as
+  `/etc/apparmor.d/myapp` and loaded with `apparmor_parser -r` after the installation. It applies to the application's own
+  executable, not to `dotnet MyApp.dll`:
+
+  ```
+  abi <abi/4.0>,
+  include <tunables/global>
+
+  profile myapp /opt/myapp/MyApp flags=(unconfined) {
+    userns,
+  }
+  ```
+
 The rule "no native calls in the controls" stays: the engines live in the platform layer, exactly like SDL3. The
 `WebBrowser` control in the core talks to an abstraction and never sees a handle.
 

@@ -400,11 +400,11 @@ public partial class WebBrowser
         {
             TextRenderer.DrawText(
                 g,
-                NTNoEngineText,
+                NTWebViewSite.EngineNotice ?? NTNoEngineText,
                 Font,
                 ClientRectangle,
                 NTTheme.Resolve(SystemColors.GrayText),
-                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak);
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix);
         }
     }
 

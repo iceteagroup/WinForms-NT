@@ -45,6 +45,12 @@ internal static unsafe partial class GLib
     [return: MarshalAs(UnmanagedType.I4)]
     internal static partial bool SetEnv(string name, string value, [MarshalAs(UnmanagedType.I4)] bool overwrite);
 
+    [LibraryImport(Lib, EntryPoint = "g_getenv", StringMarshalling = StringMarshalling.Utf8)]
+    private static partial nint GetEnvCore(string name);
+
+    /// <summary>A variable of the native environment (<c>g_getenv</c>; the string is not ours to free).</summary>
+    internal static string? GetEnv(string name) => Marshal.PtrToStringUTF8(GetEnvCore(name));
+
     [LibraryImport(Lib, EntryPoint = "g_uri_to_string")]
     internal static partial nint UriToString(nint uri);
 

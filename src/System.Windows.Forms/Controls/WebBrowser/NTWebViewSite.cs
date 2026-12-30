@@ -65,6 +65,12 @@ internal sealed class NTWebViewSite
     internal static string? EngineError { get; private set; }
 
     /// <summary>
+    ///  A reason the user of the application can act on, which the controls show in place of their general text; set by
+    ///  an engine host (WebKit's sandbox cannot start).
+    /// </summary>
+    internal static string? EngineNotice { get; set; }
+
+    /// <summary>
     ///  The backend's web engine host gave no view: the reason is kept (<see cref="EngineError"/>, in the exception of
     ///  the WebView2 control) and printed once to the standard error.
     /// </summary>

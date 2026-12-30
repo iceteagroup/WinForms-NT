@@ -60,6 +60,13 @@ public static class WebKitGtk
                     return null;
                 }
 
+                if (WebKitSandbox.FindProblem() is { } problem)
+                {
+                    LastError = problem;
+                    NTWebViewSite.EngineNotice = problem;
+                    return null;
+                }
+
                 // GTK must talk to the same X server as the host window: the X11 backend, never Wayland.
                 Gtk.GdkSetAllowedBackends("x11");
                 s_available = Gtk.InitCheck();

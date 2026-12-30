@@ -57,6 +57,13 @@ public static class WpeWebKit
                     return null;
                 }
 
+                if (WebKitSandbox.FindProblem() is { } problem)
+                {
+                    LastError = problem;
+                    NTWebViewSite.EngineNotice = problem;
+                    return null;
+                }
+
                 WebKitLibraries.UseWpe();
 
                 // The frames are read from shared memory: the web process renders with Mesa's software rasterizer

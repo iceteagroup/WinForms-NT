@@ -118,7 +118,8 @@ ApplicationHighDpiMode, ApplicationDefaultFont, ApplicationVisualStyles and Appl
   webkitgtk-6.0) or WPE WebKit 2.0 (WINFORMSNT\_WEBVIEW=WPE, and on Wayland: libwpewebkit-2.0-1,
   libwpebackend-fdo-1.0-1). Without them the rest of the application runs; EnsureCoreWebView2Async throws
   WebView2RuntimeNotFoundException naming the missing library and the standard error says how to install it
-  ([docs/WEBBROWSER.md](docs/WEBBROWSER.md)).
+  ([docs/WEBBROWSER.md](docs/WEBBROWSER.md)). Ubuntu 24.04 also needs an AppArmor profile for WebKit's sandbox; without
+  it the controls show what to do (same page).
 
 The project SDK works for desktop and mobile projects too (&lt;Project Sdk="IceTeaGroup.WinForms-NT/1.0.0-preview.21"&gt;, no
 PackageReference; WinExe becomes Exe on Android and iOS by itself). Details:

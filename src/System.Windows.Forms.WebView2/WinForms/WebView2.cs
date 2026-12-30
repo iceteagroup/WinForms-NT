@@ -554,11 +554,11 @@ public class WebView2 : Control, ISupportInitialize
         {
             TextRenderer.DrawText(
                 g,
-                NoEngineText,
+                NTWebViewSite.EngineNotice ?? NoEngineText,
                 Font,
                 ClientRectangle,
                 SystemColors.GrayText,
-                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak);
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix);
         }
 
         base.OnPaint(e);

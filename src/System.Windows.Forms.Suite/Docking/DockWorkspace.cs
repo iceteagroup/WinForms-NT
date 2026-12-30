@@ -614,7 +614,7 @@ public partial class DockWorkspace : ContainerControl
             {
                 DockEdge edge = EdgeOf(group) ?? pane.Edge;
                 pane.SetEdgeCore(edge);
-                pane.PaneSize = DockTree.IsSideBySide(edge) ? new Size(group.Bounds.Width, pane.PaneSize.Height) : new Size(pane.PaneSize.Width, group.Bounds.Height);
+                pane.SetPaneSizeCore(DockTree.IsSideBySide(edge) ? new Size(group.Bounds.Width, pane.PaneSize.Height) : new Size(pane.PaneSize.Width, group.Bounds.Height));
             }
 
             if (keepHome)
@@ -1076,6 +1076,38 @@ public partial class DockWorkspace : ContainerControl
         else
         {
             Change(() => ForgetHome(pane));
+        }
+    }
+
+    /// <summary>The application gave a pane another size: the place it is docked in, at a side of the documents, takes it.</summary>
+    internal void OnPaneSizeChanged(DockPane pane)
+    {
+        if (pane.Group is not { IsDocuments: false } group)
+        {
+            return;
+        }
+
+        if (group == _flyout.Node)
+        {
+            _flyout.PlaceAgain();
+            return;
+        }
+
+        if (!IsInWorkspace(group) || EdgeOf(group) is not { } edge)
+        {
+            return;
+        }
+
+        bool sideBySide = DockTree.IsSideBySide(edge);
+        for (DockNode node = group; node.Parent is { } parent; node = parent)
+        {
+            if (parent.SideBySide == sideBySide && parent.Fills && !node.Fills)
+            {
+                node.Length = SizeAt(pane, edge);
+                Commit();
+                NoteLayoutChanged();
+                return;
+            }
         }
     }
 

@@ -173,8 +173,15 @@ public class DockPane : Panel
     public Size PaneSize
     {
         get => _paneSize;
-        set => _paneSize = new Size(Math.Max(DockSurface.MinimumGroupSize, value.Width), Math.Max(DockSurface.MinimumGroupSize, value.Height));
+        set
+        {
+            SetPaneSizeCore(value);
+            Workspace?.OnPaneSizeChanged(this);
+        }
     }
+
+    internal void SetPaneSizeCore(Size size)
+        => _paneSize = new Size(Math.Max(DockSurface.MinimumGroupSize, size.Width), Math.Max(DockSurface.MinimumGroupSize, size.Height));
 
     /// <summary>The bounds of the pane's own window on the screen: where it was last, or where it will open.</summary>
     [Category("Docking")]

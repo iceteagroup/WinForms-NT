@@ -807,6 +807,29 @@ public class DockWorkspaceTests : HeadlessTest
         Assert.All(references, r => Assert.False(r.IsAlive, r.Target?.ToString()));
     }
 
+    [Fact]
+    public void PaneSize_OfADockedPane_ResizesItsPlace()
+    {
+        using Host host = Create();
+        host["files"].PaneSize = new Size(310, 100);
+        host["log"].PaneSize = new Size(100, 90);
+        DoEvents();
+        Assert.Equal(310, View(host["files"]).Width);
+        Assert.Equal(90, View(host["log"]).Height);
+
+        // The hidden tab of the same place counts too, a document does not.
+        host["search"].PaneSize = new Size(260, 100);
+        host["a"].PaneSize = new Size(100, 100);
+        DoEvents();
+        Assert.Equal(260, View(host["files"]).Width);
+
+        host["properties"].AutoHide();
+        host.Workspace.Activate(host["properties"]);
+        int before = View(host["properties"]).Width;
+        host["properties"].PaneSize += new Size(40, 0);
+        Assert.Equal(before + 40, View(host["properties"]).Width);
+    }
+
     /// <summary>Random moves of all kinds, with the tree checked after each and the layout loaded again.</summary>
     [Theory]
     [InlineData(1, 120)]

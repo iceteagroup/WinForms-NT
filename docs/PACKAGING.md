@@ -27,6 +27,9 @@ libraries for Windows, macOS and Linux) and `Microsoft.Web.WebView2` (runtime on
 on the desktop; `System.Formats.Nrbf` on Android, iOS and in WebAssembly applications (the `net10.0` group lists it too:
 their runtime packs lack it).
 
+**IceTeaGroup.WinForms-NT.Suite** ([SUITE.md](SUITE.md)), the larger controls of business applications, is an add-on package
+built by `tools/pack-suite.sh`. It depends on exactly the same version of IceTeaGroup.WinForms-NT.
+
 ```bash
 tools/pack.sh                       # every target framework (macOS: android and ios workloads)
 tools/pack.sh no-ios                # Linux with the android workload (ANDROID_SDK_ROOT=/path/to/sdk)

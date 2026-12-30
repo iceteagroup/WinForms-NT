@@ -329,7 +329,7 @@ public partial class DockWorkspace
         {
             SavedPane state = saved[name];
             pane.SetEdgeCore(state.Edge);
-            pane.PaneSize = state.Size;
+            pane.SetPaneSizeCore(state.Size);
             pane.FloatingBounds = state.Floating;
             pane.StateBeforeHidden = state.Before;
         }

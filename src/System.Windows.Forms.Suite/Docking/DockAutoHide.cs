@@ -334,6 +334,8 @@ internal sealed class DockFlyout : Control
 
     internal void StopTimer() => _timer.Dispose();
 
+    internal void PlaceAgain() => Place(_area);
+
     internal void Place(Rectangle area)
     {
         _area = area;
@@ -424,7 +426,7 @@ internal sealed class DockFlyout : Control
                 moved = -moved;
             }
 
-            pane.PaneSize = sideBySide ? new Size(_dragSize.Width + moved, _dragSize.Height) : new Size(_dragSize.Width, _dragSize.Height + moved);
+            pane.SetPaneSizeCore(sideBySide ? new Size(_dragSize.Width + moved, _dragSize.Height) : new Size(_dragSize.Width, _dragSize.Height + moved));
             Place(_area);
             _workspace.NoteLayoutChanged();
         }

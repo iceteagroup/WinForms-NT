@@ -17,7 +17,7 @@
     <ProjectReference Include="../../src/System.Windows.Forms.Mac/System.Windows.Forms.Mac.csproj" />
     <!--
       The web engine hosts, found by Win32Platform/SdlPlatform.CreateWebView next to the application: WebView2 (Windows), WKWebView
-      (macOS), WebKitGTK 6.0 (Linux). All three build everywhere; each only runs on its platform.
+      (macOS), WebKitGTK 4.1 (Linux). All three build everywhere; each only runs on its platform.
     -->
     <ProjectReference Include="../../src/System.Windows.Forms.WebView.Windows/System.Windows.Forms.WebView.Windows.csproj" />
     <ProjectReference Include="../../src/System.Windows.Forms.WebView.Mac/System.Windows.Forms.WebView.Mac.csproj" />

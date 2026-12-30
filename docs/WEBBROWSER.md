@@ -7,18 +7,50 @@ of each platform:
 |---|---|---|
 | Windows 10/11 | Microsoft Edge WebView2 (Chromium, evergreen runtime preinstalled on Windows 10/11) | `Microsoft.Web.WebView2` package, Core API only (`CoreWebView2Environment`, `CoreWebView2Controller`); not its WinForms control |
 | macOS | `WKWebView` (WebKit.framework, part of the OS) | Objective-C runtime interop (`objc_msgSend`, a small hand-written binding), because the TFM stays `net10.0` (no `net10.0-macos` workload) |
-| Linux, X11 (and XWayland): the X11 backend, or SDL3 on X11 | WebKitGTK 6.0 (GTK 4), a child window of the backend's X window | P/Invoke to `libwebkitgtk-6.0.so.4` |
-| Linux, Wayland: the Wayland backend, or SDL3 on Wayland | WPE WebKit 2.0, rendered offscreen and painted by the control | P/Invoke to `libWPEWebKit-2.0.so.1`, libwpe 1.x, WPEBackend-fdo 1.x |
+| Linux: the X11, Wayland and SDL3 backends | WebKitGTK 4.1 (GTK 3), rendered off screen and painted by the control | P/Invoke to `libwebkit2gtk-4.1.so.0` |
 | Android | `android.webkit.WebView` above the WinForms-NT view | the .NET for Android bindings (`System.Windows.Forms.Android`) |
 | iOS | `WKWebView`, a subview of the WinForms-NT view | the .NET for iOS bindings (`System.Windows.Forms.iOS`) |
 
-**Linux requirements.** The engines are the system's and are not in the package. WebKitGTK 6.0 is not installed by
-default on Ubuntu 24.04: `sudo apt install libwebkitgtk-6.0-4` (it pulls GTK 4; Fedora: `webkitgtk6.0`, Arch:
-`webkitgtk-6.0`). WPE WebKit 2.0: `libwpewebkit-2.0-1` and `libwpebackend-fdo-1.0-1` (Debian 13, Ubuntu 25.04+,
-Fedora 40+). Without the engine the rest of the application runs: `WebBrowser` shows "Web content is not available on
+**Linux requirements.** The engine is the system's and is not in the package: WebKitGTK 4.1, version 2.40 or later, the
+same one as WPF-NT and MAUI-NT use. Ubuntu, Debian: `sudo apt install libwebkit2gtk-4.1-0`; Fedora: `webkit2gtk4.1`;
+Arch: `webkit2gtk-4.1`. Without it the rest of the application runs: `WebBrowser` shows "Web content is not available on
 this platform", the WebView2 control's `EnsureCoreWebView2Async` throws `WebView2RuntimeNotFoundException` whose message
 names the missing library and the package to install, and the same text goes to the standard error once
 (`NTWebViewSite.ReportEngineUnavailable`, from the host's `LastError`).
+
+**WebKit's sandbox.** WebKitGTK can run web pages in a sandbox made with bubblewrap (`bwrap`), which keeps the user's
+files and the network from a page that breaks out of the engine. It is off by default, as in WebKitGTK 4.1 itself, so that
+web views work on every distribution. `NativeUI.WebViewSandbox = true` (or `WinFormsNt.WebViewSandbox`,
+`WINFORMSNT_WEBVIEWSANDBOX=1`), set before the first web view, turns it on for the application: consider it when the
+application shows pages it does not control. The property does nothing on Windows, macOS, Android and iOS, whose web views
+always have their system's sandbox.
+
+The sandbox needs unprivileged user namespaces. Ubuntu 24.04 allows these only to programs with an AppArmor profile, and
+has none for bubblewrap; WebKit then ends the whole process. The Linux host therefore starts bubblewrap once before WebKit
+(`WebKitSandbox`): when that fails, the application goes on without web views, as without the engine, and the controls,
+the exception and the standard error say why and what to do. (Ubuntu 25.04 and later install a profile for bubblewrap.)
+To allow it:
+
+- On one computer, for example a developer's, Ubuntu's own profile:
+
+  ```sh
+  sudo apt install apparmor-profiles
+  sudo cp /usr/share/apparmor/extra-profiles/bwrap-userns-restrict /etc/apparmor.d/
+  sudo apparmor_parser -r /etc/apparmor.d/bwrap-userns-restrict
+  ```
+
+- With an application you ship, a profile for its executable only, installed by its package (.deb) as
+  `/etc/apparmor.d/myapp` and loaded with `apparmor_parser -r` after the installation. It applies to the application's own
+  executable, not to `dotnet MyApp.dll`:
+
+  ```
+  abi <abi/4.0>,
+  include <tunables/global>
+
+  profile myapp /opt/myapp/MyApp flags=(unconfined) {
+    userns,
+  }
+  ```
 
 The rule "no native calls in the controls" stays: the engines live in the platform layer, exactly like SDL3. The
 `WebBrowser` control in the core talks to an abstraction and never sees a handle.
@@ -50,15 +82,14 @@ flowchart TB
   (Edge WebView2 only; the other engines keep the defaults: no switch, nothing opens), events: `NavigationStarting`
   (cancelable), `NavigationCompleted`, `SourceChanged`, `TitleChanged`, `NewWindowRequested`, `ProgressChanged`,
   `WebMessageReceived`, `FocusLeaving(forward)`, `ContextMenuRequested`.
-- Hosting model: **native child view over the window surface** ("airspace"). The engine view is a child of the SDL
-  window (WebView2 controller parented to the window HWND; `WKWebView` added to the NSWindow content view; on Linux
-  see below). WinForms-NT keeps it positioned on the control's bounds: the control tracks its window position after
+- Hosting model: **native child view over the window surface** ("airspace"). The engine view is a child of the
+  backend's window (WebView2 controller parented to the window HWND; `WKWebView` added to the NSWindow content view). WinForms-NT keeps it positioned on the control's bounds: the control tracks its window position after
   layout, scrolling of parents and form moves, and clips the view to the visible part of the control (parents' client
   areas). Controls of the same window drawn over the browser are hidden by it (same limitation as WinForms with a
   native WebBrowser). Menus, drop-downs and tooltips are separate platform popup windows, so they still appear above.
-- Offscreen rendering is the alternative where the platform supports it well: the engine renders into a buffer that
-  the control paints like any other bitmap (no airspace limits, correct z-order, transparency, themes). It is used on
-  Linux with WPE WebKit and as the `DrawToBitmap`/snapshot path everywhere (`CaptureAsync`).
+- Offscreen rendering is the alternative, used on Linux: the engine renders into a buffer that
+  the control paints like any other bitmap (no airspace limits, correct z-order, transparency, themes). It is also
+  the `DrawToBitmap`/snapshot path everywhere (`CaptureAsync`).
 
 ### Windows: WebView2
 
@@ -84,18 +115,10 @@ flowchart TB
 - Script bridge: `evaluateJavaScript:completionHandler:`, `userContentController addScriptMessageHandler:` for
   `window.external`/`ObjectForScripting`, the prompt panel for its synchronous calls (see "Windows and macOS hosts").
 
-### Linux: WebKit
+### Linux: WebKitGTK
 
-Two candidates, decided by a spike (first milestone):
-
-1. **WPE WebKit 2.44+ with the WPE Platform API (preferred)**: the web view renders offscreen into shared-memory or
-   dma-buf buffers; the control copies each frame into its bitmap and forwards mouse, wheel, keyboard and IME events.
-   No airspace problem and it works the same under X11, Wayland and headless. Packages: `libwpewebkit-2.0`,
-   `libwpe-platform` (Debian/Ubuntu 24.04+, Fedora 40+).
-2. **WebKitGTK 6.0 (GTK 4)**, the standard Linux web view: needs a GTK main loop (pumped from the WinForms-NT
-   dispatcher with `g_main_context_iteration(null, false)`) and a GTK window. On X11 the GTK window is made a child
-   of the backend's X window (`XReparentWindow`) and kept on the control's bounds; on Wayland GTK cannot be embedded in
-   another client's surface, so it would be a borderless popup that follows the control (acceptable fallback).
+WebKitGTK 4.1 renders into a GTK 3 offscreen window; the control paints the frames and gives the engine its input. It is
+the same on X11, on Wayland and with SDL3. See "Linux host" below.
 
 ### Mobile
 
@@ -111,11 +134,10 @@ no separate assembly): see "Android" and "iOS" below.
 | `HeadlessWebView` (headless platform) | done: records placement/focus/navigations/scripts, navigation events, history, tiny DOM + bridge, `Simulate*` helpers; `HeadlessPlatform.WebViewSupported`/`WebViewCreated` configure it |
 | Tests | `tests/System.Windows.Forms.Tests/WebBrowserTests.cs` (control on the headless engine), `WebViewHostSupportTests.cs` (shared host code, pure parts of the Windows/macOS hosts, prelude + bridge in Node.js) |
 | Shared host support (prelude, clip layout, deferred events, `ReleaseFocus`) | done (`src/System.Windows.Forms/Platform/WebViewHostSupport.cs`) |
-| Linux host: WebKitGTK 6.0 embedded in the SDL X11 window | working, verified locally under Xvfb, run by CI (`src/System.Windows.Forms.WebView.Linux`, `samples/WebBrowserDemo`) |
+| Linux host: WebKitGTK 4.1 off screen (`WebKitGtkWebView`, `IPlatformOffscreenWebView`) | working, verified under Xvfb on the X11 and SDL3 backends, run by CI (`src/System.Windows.Forms.WebView.Linux`, `samples/WebBrowserDemo`) |
 | Windows host: WebView2 Core API in a clipping child window | written, compile-checked; first runs on CI's `windows-latest` (`src/System.Windows.Forms.WebView.Windows`) |
 | macOS host: WKWebView through the Objective-C runtime | written, compile-checked; first runs on CI's `macos-latest`, arm64 (`src/System.Windows.Forms.WebView.Mac`) |
-| Linux POST bodies and extra headers (WebKitGTK and WPE) | done, verified (`WebBrowserDemo --auto`: POST body, extra headers, cookie set by the POST response sent with the next request) |
-| Linux Wayland host: WPE WebKit 2.0 offscreen (`WpeWebView`, `IPlatformOffscreenWebView`) | working, verified with WPE WebKit 2.48.3 (Debian 13) with SDL's offscreen driver (no X11, no Wayland compositor): `WebBrowserDemo --auto` and `WebView2Demo --auto`, input given through the control |
+| Linux POST bodies and extra headers | done, verified (`WebBrowserDemo --auto`: POST body, extra headers, cookie set by the POST response sent with the next request) |
 | Android host: `android.webkit.WebView` (`System.Windows.Forms.Android/AndroidWebView.cs`) | working, verified on the API 28 emulator (WebView 66): `Gallery.Android`, deep link `winformsnt://gallery/web-test` |
 | iOS host: `WKWebView` (`System.Windows.Forms.iOS/IOSWebView.cs`) | written against the documented Microsoft.iOS WebKit API, not compiled here (no ios workload); the gallery smoke run of the iOS CI job checks it (`samples/Gallery.iOS/WebSmoke.cs`) |
 
@@ -170,58 +192,62 @@ no separate assembly): see "Android" and "iOS" below.
   `Print`/`ShowPrintDialog`/`ShowPrintPreviewDialog` run `window.print()`; the other dialogs do nothing; `IsOffline`
   is `false`; `Version` is the engine version.
 
-## Linux spike result
-
-Environment of the spike: Ubuntu 24.04 container, no GPU, Xvfb, `apt` available. WPE WebKit 2.x is **not packaged**
-for Ubuntu 24.04 (`libwpewebkit-2.0`/`libwpe-platform` come with Debian 13, Ubuntu 25.04+, Fedora 40+); WebKitGTK 6.0
-is (`apt install libwebkitgtk-6.0-4`: WebKitGTK 2.52.6, it pulls GTK 4). So the spike implements option 2, and it
-works:
+## Linux host
 
 ![WebKitGTK in a WinForms-NT form](images/webbrowser-webkitgtk-x11.png)
 
-- `System.Windows.Forms.WebView.Linux` (P/Invoke to GLib/GObject, GTK 4, WebKitGTK 6.0, JavaScriptCore, X11,
-  Xext): a GTK toplevel window holding a `WebKitWebView` is realized (not mapped), reparented under the SDL X11 window
-  (`SDL_PROP_WINDOW_X11_WINDOW_NUMBER`) with `XReparentWindow`, then mapped, so no window manager ever manages it.
-  Placement is `XMoveResizeWindow` in window pixels (× `IPlatformWindow.Scale`), clipping is `XShapeCombineRectangles`
-  with the visible region (the gold `Label` over the page in the screenshot is a WinForms-NT control drawn by SDL: the
-  view is shaped around it), focus is `XSetInputFocus` + `gtk_widget_grab_focus`.
-- GTK runs on the UI thread with the X11 backend forced (`gdk_set_allowed_backends("x11")`, the same X server as SDL,
-  also in a Wayland session through XWayland). `SdlPlatform` got `AddEventPump`: while a pump is registered,
-  `ProcessEvents` waits for SDL events in 8 ms slices and dispatches the GLib main context between them.
-- `SdlPlatform.CreateWebView` loads `System.Windows.Forms.WebView.Linux` by reflection when the application deploys
-  it (the SDL backend does not depend on WebKit); `WINFORMSNT_WEBVIEW=None` disables web views.
-- Events: `decide-policy` (navigation → `NavigationStarting`, new window → `NewWindowRequested`, unsupported MIME
+`System.Windows.Forms.WebView.Linux` (P/Invoke to GLib/GObject, GTK 3, WebKitGTK 4.1, JavaScriptCore) holds each
+`WebKitWebView` in a GTK offscreen window. The engine has no surface on the screen, so there are no airspace limits:
+controls, menus and tooltips over the browser keep their z-order, animations apply to it, and `DrawToBitmap` captures it.
+A native child window, which this host used before with WebKitGTK 6.0, is not possible on Wayland and hides what the form
+draws over it.
+
+- **Contract**: `IPlatformOffscreenWebView : IPlatformWebView` (core): `PaintFrame(Graphics, Rectangle)`, `FrameReady`,
+  `SendMouse`, `SendKey`, `SendCharacter`, and what the control shows for the page: `PageCursor`, `PageToolTip`,
+  `MenuRequested` (the context menu and the list of a `select`) and `ScriptDialogRequested` (`alert`, `confirm`, `prompt`
+  and the question before a page is left). `NTWebViewSite` (shared by `WebBrowser` and the `WebView2` control) repaints
+  the control on `FrameReady`, and the controls forward their `OnPaint`, mouse, wheel and key events (after the form's
+  shortcuts: `ProcessCmdKey` sees the keys first, naturally); `IsInputKey` gives every key but Alt combinations to the
+  page; Tab past the page's last element moves to the next control (the prelude's hand-off). `SetClip` is not needed.
+- **Menus and dialogs** are WinForms-NT's (`ContextMenuStrip`, `MessageBox`, `NTWebScriptDialog`): GTK would open its own
+  at the place of the offscreen window. While a dialog of the page is open the page runs no script, so `InvokeScript` and
+  the `HtmlDocument` members return at once without a result.
+- **Input**: GDK events with the key values of `GdkInput` (unit-tested): navigation, editing and function keys from
+  `KeyDown`, characters from `KeyPress`, Ctrl/Alt letters as shortcuts.
+- **Event loop**: GTK runs on the UI thread. While a view exists the backend waits for its own events in 8 ms slices and
+  dispatches the GLib main context between them (`AddEventPump`).
+- **Loading**: `CreateWebView` of the X11, Wayland and SDL3 backends loads the assembly by reflection when the application
+  deploys it (the backends do not depend on WebKit); `WINFORMSNT_WEBVIEW=None` disables web views. `WebKitGtk.Create`
+  returns `null` (placeholder) when the engine cannot run; `WebKitGtk.LastError` tells why.
+- **Events**: `decide-policy` (navigation → `NavigationStarting`, new window → `NewWindowRequested`, unsupported MIME
   type → `DownloadStarting`), `load-changed` (committed/finished), `load-failed`,
-  `notify::title/uri/estimated-load-progress/has-focus`, `mouse-target-changed` (status text), `context-menu`, a
-  capture-phase GTK key controller (shortcuts), the `wfnt` script message handler (`__wfntPostMessage`) and
-  `script-dialog` (`__wfntSendSync`: synchronous `window.external`). Tab hand-off: a document script reports Tab on the
-  last focusable element. `CaptureAsync` uses `webkit_web_view_get_snapshot` (a `GdkTexture` downloaded into a bitmap).
-- Demo: `samples/WebBrowserDemo` serves a page from an in-process `HttpListener`; `--auto <png>` runs the scenario
+  `notify::title/uri/estimated-load-progress`, `mouse-target-changed` (status text), `context-menu`, the `wfnt` script
+  message handler (`__wfntPostMessage`) and `script-dialog` (`__wfntSendSync`: synchronous `window.external`).
+- **Developer tools**: the Web Inspector opens in its own GTK window.
+- **Demo**: `samples/WebBrowserDemo` serves a page from an in-process `HttpListener`; `--auto <png>` runs the scenario
   (page → host `window.external.Hello/Add`, host → page `Document.InvokeScript`, `GetElementById` and
-  `InvokeMember("click")`, link navigation and `GoBack`), takes the screenshot and exits (exit code 0 = passed):
+  `InvokeMember("click")`, link navigation and `GoBack`, POST, headers, cookies, a click and typing given through the
+  control), takes the screenshot and exits (exit code 0 = passed):
 
   ```bash
-  sudo apt install libwebkitgtk-6.0-4 xvfb imagemagick     # a developer desktop only needs libwebkitgtk-6.0-4
+  sudo apt install libwebkit2gtk-4.1-0 xvfb imagemagick     # a developer desktop only needs libwebkit2gtk-4.1-0
   dotnet build samples/WebBrowserDemo
   xvfb-run -a -s "-screen 0 1024x700x24" dotnet samples/WebBrowserDemo/bin/Debug/net10.0/WebBrowserDemo.dll --auto shot.png
   ```
 
-  Output: `Navigating/Navigated/DocumentCompleted http://127.0.0.1:<port>/`, `InvokeScript('setFromHost') -> page got
-  hi from WinForms`, `ObjectForScripting calls: Hello(page), Add(20, 22)`, then the second page and back.
-- No GPU needed: GTK falls back to its Cairo renderer (its GL/Vulkan renderers fail on Xvfb with warnings), WebKit
-  renders in software. The WebKit sandbox (bubblewrap) works in the container: no environment variable is needed.
+  It needs no GPU and no environment variable.
 
-Limits and next steps of the Linux host (milestone 4):
+Limits:
 
-- Wayland (no X11 window): WPE WebKit offscreen, see "Linux on Wayland: WPE WebKit offscreen" below.
-- POST data and extra headers: see "POST bodies and extra headers on Linux" below.
-- `window.open` opens in the same view; HiDPI is scaled but untested; IME goes to GTK directly.
+- Input methods: the characters they commit reach the page, but the composition is not shown in it.
+- Drag and drop into and out of the page is not forwarded.
+- Every frame is copied through memory, so video over the whole screen costs more than in a native view.
+- `window.open` opens in the same view.
 - The first `DocumentCompleted` can come before WebKit reports the title (`DocumentTitleChanged` follows).
-- Unit tests run on the headless engine; CI runs `WebBrowserDemo --auto` under Xvfb.
 
 ### POST bodies and extra headers on Linux
 
-The WebKit GLib API (WebKitGTK 6.0 and WPE 2.0) loads requests without a body (`webkit_web_view_load_request` sends a
+The WebKit GLib API loads requests without a body (`webkit_web_view_load_request` sends a
 GET), so `WebBrowser.Navigate(url, frame, postData, headers)` works this way (`WebKitWebViewBase.Navigate`,
 `WebKitPost`):
 
@@ -229,7 +255,7 @@ GET), so `WebBrowser.Navigate(url, frame, postData, headers)` works this way (`W
   (`webkit_uri_request_get_http_headers`) loaded with `webkit_web_view_load_request`: WebKit sends them, everything
   else (cookies, history, cache) is the engine's own.
 - **A POST** is sent with libsoup 3 (the HTTP library of WebKit itself): `NavigationStarting` is raised first
-  (cancelable); the request carries the cookies of the view's network session for the address
+  (cancelable); the request carries the cookies of the view's web context for the address
   (`webkit_cookie_manager_get_cookies`, given to a `SoupCookieJar` of the request's session, which also keeps them through
   redirects), the extra headers, the view's user agent and the body with the `Content-Type` of the headers (default
   `application/x-www-form-urlencoded`, as Internet Explorer). The response is loaded with `webkit_web_view_load_bytes`
@@ -243,54 +269,6 @@ GET), so `WebBrowser.Navigate(url, frame, postData, headers)` works this way (`W
 - Limits: the POST document is a history item at the response's address; going back or forward to it, or reloading it,
   requests that address again with a GET (no "resend the form" prompt). The TLS certificate of the response is not
   shown to WebKit. A POST with `file:` or other non-HTTP addresses is loaded without its body.
-
-### Linux on Wayland: WPE WebKit offscreen
-
-On Wayland (the Wayland backend, or SDL3 on its Wayland driver) the window has no X11 handle and GTK cannot put a view into another client's surface (a GTK
-popup that follows the control would be a separate toplevel that Wayland does not let a client position). The chosen
-approach is **WPE WebKit rendered offscreen** (`System.Windows.Forms.WebView.Linux/WpeWebView.cs`): no native surface at
-all, the control paints the engine's frames like any other picture, so it works on any display server (Wayland, X11 with
-`WINFORMSNT_WEBVIEW=WPE`, even SDL's offscreen driver) and has no airspace limits (controls, menus and tooltips drawn
-over the browser keep their z-order, the form can be captured with `DrawToBitmap`).
-
-![WPE WebKit painted by the WebBrowser control (DrawToBitmap of the form)](images/webbrowser-wpe-offscreen.png)
-
-- **Contract**: `IPlatformOffscreenWebView : IPlatformWebView` (core): `PaintFrame(Graphics, Rectangle)`, `FrameReady`,
-  `SendMouse`, `SendKey`, `SendCharacter`. `NTWebViewSite` (shared by `WebBrowser` and the `WebView2` control) repaints
-  the control on `FrameReady`, and the controls forward their `OnPaint`, mouse, wheel and key events (after the form's
-  shortcuts: `ProcessCmdKey` sees the keys first, naturally); `IsInputKey` gives every key but Alt combinations to the
-  page; Tab past the page's last element moves to the next control (the prelude's hand-off). `SetClip` is not needed.
-- **Engine**: WPE WebKit 2.0 with the libwpe view backend of WPEBackend-fdo in SHM mode (`wpe_loader_init`,
-  `wpe_fdo_initialize_shm`, `wpe_view_backend_exportable_fdo_create`): the web process renders into `wl_shm` buffers of
-  WPEBackend-fdo's internal Wayland display, each frame comes back through `export_shm_buffer`; the host copies it into a
-  bitmap, releases the buffer, completes the frame (`dispatch_frame_complete`) and the control repaints. The host forces
-  Mesa's software rasterizer for the web process (`LIBGL_ALWAYS_SOFTWARE=1` unless set) so that frames are SHM buffers
-  (a GPU would export EGL buffers, which this host does not read). Size and device scale: `wpe_view_backend_dispatch_set_size`
-  and `..._set_device_scale_factor`; visibility and focus: activity states.
-- **Input**: libwpe pointer (buttons 1 left, 2 right, 3 middle), 2D smooth axis (wheel: 40 px per notch) and keyboard
-  events (keysyms: navigation/editing/function keys from `KeyDown`, characters from `KeyPress` as Latin-1 or
-  `0x01000000 + code point` keysyms, Ctrl/Alt letters as shortcuts); the mapping is `WpeInput` (unit-tested).
-- **Engine code shared with WebKitGTK**: both ports export the same WebKit GLib API, so navigation, history, the script
-  bridge, settings, events and POST are `WebKitWebViewBase`; a `DllImportResolver` sends the `libwebkitgtk-6.0`/
-  `libjavascriptcoregtk-6.0` imports to `libWPEWebKit-2.0.so.1` once WPE is chosen (one port per process).
-  `WebKitGtkWebView` (X11 child window) and `WpeWebView` (offscreen) only differ in placement, focus, capture and input.
-- **Selection**: the Wayland backend always uses WPE (`WaylandPlatform.CreateWebView`); the X11 backend
-  (`X11Platform.CreateWebView`) and SDL3 (`SdlPlatform.CreateWebView`) use WebKitGTK, or WPE with
-  `WINFORMSNT_WEBVIEW=WPE` (and SDL3 when its window has no X11 handle); `WINFORMSNT_WEBVIEW=None` disables web views. `WpeWebKit.Create` returns `null` (placeholder) when WPE WebKit 2.0, libwpe or WPEBackend-fdo are
-  not installed (`WpeWebKit.LastError` tells which).
-- **Packages**: Debian 13 / Ubuntu 25.04+: `libwpewebkit-2.0-1 libwpebackend-fdo-1.0-1`; Fedora: `wpewebkit
-  wpebackend-fdo`. Ubuntu 24.04 does not package WPE: there, the Wayland backend shows the placeholder, and
-  `WINFORMS_NT_PLATFORM=X11` (through XWayland) gives WebKitGTK.
-- **Why not the WPE Platform API** (`WPEDisplay`/`WPEView`, WPE 2.44+): Debian 13's WPE 2.48 is built without it, and
-  the libwpe + WPEBackend-fdo API is what distributions ship today; the platform API is the next step once it is common
-  (WebKit plans to retire libwpe).
-- **Verified**: with WPE WebKit 2.48.3 from Debian 13 in a chroot (this machine runs Ubuntu 24.04), SDL's offscreen video
-  driver (no X server, no compositor), the WebKit sandbox on: `WebBrowserDemo --auto` (page, `window.external` both ways,
-  InvokeScript, link, GoBack, POST, headers, cookies, a click and typing given through the control's input path, the
-  picture above is `DrawToBitmap` of the form) and `WebView2Demo --auto`; `tools/linux/wpe-chroot.sh` (`setup`, `run`,
-  `clean`) reproduces it on Ubuntu 24.04. Not verified: a real Wayland compositor session
-  (the offscreen path does not depend on it), HiDPI scale factors, IME (characters only, no composition), drag and drop
-  into the page, the mouse cursor shape of the page (the control keeps its cursor).
 
 ### Android: `android.webkit.WebView`
 
@@ -547,7 +525,7 @@ exception), 2 = timeout (90 s), 3 = no web engine (the host's `LastError` is pri
 
 `.github/workflows/ci.yml` builds the solution and runs the headless tests on `ubuntu-latest`, `windows-latest` and
 `macos-latest`, then runs `WebBrowserDemo --auto webbrowser.png` on each: WebKitGTK under Xvfb on Linux
-(`libwebkitgtk-6.0-4`; the AppArmor restriction of unprivileged user namespaces is lifted for the WebKit sandbox),
+(`libwebkit2gtk-4.1-0`),
 WebView2 on Windows (the runtime is preinstalled), WKWebView on macOS. A failed check fails the job; the screenshots are
 uploaded as the `webbrowser-<os>` artifact.
 
@@ -572,19 +550,19 @@ uploaded as the `webbrowser-<os>` artifact.
 - The shared host code and the platform-neutral parts of the hosts are unit-tested on every OS
   (`WebViewHostSupportTests`), including the prelude and the bridge script run in Node.js against stubs of each
   engine's channels.
-- The mobile and Wayland hosts' shared parts (`WebViewHostMobileTests`): region arithmetic against windows drawn in the
+- The mobile and Linux hosts' shared parts (`WebViewHostMobileTests`): region arithmetic against windows drawn in the
   same view, document scripts in HTML and the per-document claim, HTTP helpers, the error mappings (Android, NSURL,
-  GLib), the navigation tracker, the Android and iOS preludes with the bridge in Node.js, and the WPE input mapping.
+  GLib), the navigation tracker, the Android and iOS preludes with the bridge in Node.js, and the GDK input mapping. `WebKitSandboxTests`
+  tests the sandbox's property and its check; `WebViewOffscreenTests` what the control does for an offscreen engine.
 - CI: `WebBrowserDemo --auto` on the real engine of each runner (WebView2 on `windows-latest`, WKWebView on
   `macos-latest`, WebKitGTK under Xvfb on `ubuntu-latest`), see "What CI verifies" above; the iOS job runs the gallery's
   web page in the simulator.
 
 ## Milestones
 
-1. Abstraction (`IPlatformWebView`), `WebBrowser` API with the headless engine, tests. Linux engine spike (WPE vs
-   WebKitGTK embedding).
+1. Abstraction (`IPlatformWebView`), `WebBrowser` API with the headless engine, tests. Linux engine spike.
 2. Windows WebView2 host (navigation, events, bounds/clip, focus, script bridge).
 3. macOS WKWebView host.
 4. Linux host (the spike's choice).
 5. `HtmlDocument` subset, `DrawToBitmap` via capture, printing hooks.
-6. Mobile hosts (done: Android verified, iOS on CI) and the Wayland host (WPE offscreen, verified).
+6. Mobile hosts (done: Android verified, iOS on CI) and Linux on Wayland.

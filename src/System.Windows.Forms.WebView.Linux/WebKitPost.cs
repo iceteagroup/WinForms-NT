@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 namespace System.Windows.Forms.Platform.WebKit;
 
 /// <summary>
-///  A POST navigation of <see cref="WebKitWebViewBase.Navigate"/>: the WebKit GLib API (WebKitGTK 6.0, WPE 2.0) has no request body
+///  A POST navigation of <see cref="WebKitWebViewBase.Navigate"/>: the WebKit GLib API (WebKitGTK 4.1) has no request body
 ///  (<c>webkit_web_view_load_request</c> only sends GETs), so the request is sent with libsoup 3 (the HTTP library
 ///  WebKitGTK itself uses) and the response is loaded into the view with <c>webkit_web_view_load_bytes</c> at the address
 ///  of the response (after redirects), with its MIME type and charset: the document has the right URL, origin and base
@@ -13,7 +13,7 @@ namespace System.Windows.Forms.Platform.WebKit;
 /// </summary>
 /// <remarks>
 ///  <para>
-///  Cookies stay shared: the request carries the cookies of the view's network session for the address
+///  Cookies stay shared: the request carries the cookies of the view's web context for the address
 ///  (<c>webkit_cookie_manager_get_cookies</c>, put into a <c>SoupCookieJar</c> of the request's session, which also
 ///  follows redirects with them), and the cookies of the jar are given back to the view's cookie manager after the
 ///  response (<c>Set-Cookie</c> of the response and of its redirects). The user agent is the view's.
@@ -50,7 +50,7 @@ internal sealed unsafe class WebKitPost
     /// <summary>Starts the request; the result comes back through <see cref="WebKitWebViewBase.OnPostResponse"/> or <see cref="WebKitWebViewBase.OnPostFailed"/>.</summary>
     internal static void Start(WebKitWebViewBase owner, nint webView, Uri uri, byte[] body, string? headers, string? userAgent)
     {
-        nint cookieManager = WebKitNative.NetworkSessionGetCookieManager(WebKitNative.GetNetworkSession(webView));
+        nint cookieManager = WebKitNative.WebContextGetCookieManager(WebKitNative.GetContext(webView));
         WebKitPost post = new(owner, cookieManager, uri, body, headers, userAgent);
         post._self = GCHandle.Alloc(post);
         WebKitNative.CookieManagerGetCookies(cookieManager, uri.AbsoluteUri, 0, (nint)(delegate* unmanaged<nint, nint, nint, void>)&OnCookies, GCHandle.ToIntPtr(post._self));

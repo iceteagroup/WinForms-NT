@@ -1,9 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The Linux web engine host of WinForms-NT: WebKitGTK 6.0 (GTK 4) through P/Invoke. Loaded by the SDL platform
-    (SdlPlatform.CreateWebView) when present next to the application; the core assembly never references it.
-    Runtime packages (Debian/Ubuntu): libwebkitgtk-6.0-4 (pulls libgtk-4-1, libjavascriptcoregtk-6.0-1).
+    The Linux web engine host of WinForms-NT: WebKitGTK 4.1 (GTK 3) through P/Invoke. Loaded by the X11, Wayland and SDL
+    platforms (CreateWebView) when present next to the application; the core assembly never references it.
+    Runtime packages (Debian/Ubuntu): libwebkit2gtk-4.1-0 (pulls libgtk-3-0, libjavascriptcoregtk-4.1-0).
   -->
   <PropertyGroup>
     <AssemblyName>System.Windows.Forms.WebView.Linux</AssemblyName>

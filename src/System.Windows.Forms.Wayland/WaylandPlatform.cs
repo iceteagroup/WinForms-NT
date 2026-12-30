@@ -684,9 +684,8 @@ public sealed unsafe class WaylandPlatform : IPlatform, IPlatformPrimarySelectio
 
     /// <summary>
     ///  Creates the web view of a <see cref="WebBrowser"/> with System.Windows.Forms.WebView.Linux when it is deployed
-    ///  (loaded by reflection, so that this backend does not depend on it): WPE WebKit 2.0 rendered offscreen and painted
-    ///  by the control, as SDL3 does on Wayland (a Wayland surface cannot host GTK's X11 child window). Its GLib main
-    ///  context runs as an event pump. WINFORMSNT_WEBVIEW=None (NativeUI.WebView) disables web views.
+    ///  (loaded by reflection, so that this backend does not depend on it): WebKitGTK 4.1 rendered offscreen and painted
+    ///  by the control. Its GLib main context runs as an event pump. WINFORMSNT_WEBVIEW=None (NativeUI.WebView) disables web views.
     /// </summary>
     public IPlatformWebView? CreateWebView(IPlatformWindow host)
     {
@@ -695,7 +694,7 @@ public sealed unsafe class WaylandPlatform : IPlatform, IPlatformPrimarySelectio
             return null;
         }
 
-        return InvokeWebViewFactory("System.Windows.Forms.Platform.WebKit.WpeWebKit, System.Windows.Forms.WebView.Linux", [host, (Action<Func<bool>>)AddEventPump]);
+        return InvokeWebViewFactory("System.Windows.Forms.Platform.WebKit.WebKitGtk, System.Windows.Forms.WebView.Linux", [host, (Action<Func<bool>>)AddEventPump]);
     }
 
     private static IPlatformWebView? InvokeWebViewFactory(string typeName, object?[] arguments)

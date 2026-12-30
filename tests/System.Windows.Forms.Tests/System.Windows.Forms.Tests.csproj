@@ -29,7 +29,7 @@
     <!-- The WebView2 control (Microsoft.Web.WebView2.* namespaces): it must not clash with the WebView2 package of the Windows host. -->
     <ProjectReference Include="../../src/System.Windows.Forms.WebView2/System.Windows.Forms.WebView2.csproj" />
     <ProjectReference Include="../../src/System.Windows.Forms.WebView.Mac/System.Windows.Forms.WebView.Mac.csproj" />
-    <!-- The pure parts of the Linux web view hosts (WPE input mapping). -->
+    <!-- The pure parts of the Linux web view hosts (input mapping, the sandbox's test). -->
     <ProjectReference Include="../../src/System.Windows.Forms.WebView.Linux/System.Windows.Forms.WebView.Linux.csproj" />
     <ProjectReference Include="../../src/System.Windows.Forms.Mac/System.Windows.Forms.Mac.csproj" />
     <!-- The pure parts of the SDL3 backend (clipboard MIME types, XDND messages). -->

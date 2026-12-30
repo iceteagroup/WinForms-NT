@@ -122,6 +122,10 @@ internal sealed class NTWebViewSite
         if (view is IPlatformOffscreenWebView offscreen)
         {
             offscreen.FrameReady += OnViewFrameReady;
+            offscreen.PageCursorChanged += OnViewCursorChanged;
+            offscreen.PageToolTipChanged += OnViewToolTipChanged;
+            offscreen.MenuRequested += OnViewMenuRequested;
+            offscreen.ScriptDialogRequested += OnViewScriptDialogRequested;
         }
 
         _attach(view);
@@ -148,8 +152,14 @@ internal sealed class NTWebViewSite
         if (view is IPlatformOffscreenWebView offscreen)
         {
             offscreen.FrameReady -= OnViewFrameReady;
+            offscreen.PageCursorChanged -= OnViewCursorChanged;
+            offscreen.PageToolTipChanged -= OnViewToolTipChanged;
+            offscreen.MenuRequested -= OnViewMenuRequested;
+            offscreen.ScriptDialogRequested -= OnViewScriptDialogRequested;
         }
 
+        _toolTip?.Dispose();
+        _toolTip = null;
         _detach(view);
         view.Dispose();
         _snapshotMode = false;
@@ -422,6 +432,101 @@ internal sealed class NTWebViewSite
     public bool IsOffscreen => View is IPlatformOffscreenWebView;
 
     private void OnViewFrameReady(object? sender, EventArgs e) => _owner.Invalidate();
+
+    /// <summary>The cursor of the page, which the owner has unless the application set one (<c>DefaultCursor</c>).</summary>
+    public Cursor? PageCursor => (View as IPlatformOffscreenWebView)?.PageCursor;
+
+    private void OnViewCursorChanged(object? sender, EventArgs e) => _owner.NTRefreshCursor();
+
+    private ToolTip? _toolTip;
+
+    private void OnViewToolTipChanged(object? sender, EventArgs e)
+    {
+        string? text = (View as IPlatformOffscreenWebView)?.PageToolTip;
+        if (string.IsNullOrEmpty(text))
+        {
+            _toolTip?.Hide(_owner);
+            return;
+        }
+
+        // Below the pointer, as Windows places tooltips. The engine waited for the pointer to rest.
+        Point location = _owner.PointToClient(Control.MousePosition);
+        location.Offset(0, 20);
+        _toolTip ??= new ToolTip();
+        _toolTip.Show(text, _owner, location);
+    }
+
+    /// <summary>
+    ///  A menu of the page, as a <see cref="ContextMenuStrip"/>. Shown after the engine's event: the menu runs the form's
+    ///  events, and the page may be closed by them.
+    /// </summary>
+    private void OnViewMenuRequested(object? sender, WebViewMenuEventArgs e)
+        => NTDispatcher.Post(() =>
+        {
+            if (View != sender || !_owner.IsHandleCreated || !_owner.Visible)
+            {
+                e.Choose(-1);
+                return;
+            }
+
+            ShowMenu(e);
+        });
+
+    private void ShowMenu(WebViewMenuEventArgs e)
+    {
+        ContextMenuStrip menu = new() { ShowImageMargin = false, ShowCheckMargin = e.Items.Any(i => i.Checked) };
+        ToolStripMenuItem? selected = null;
+        for (int i = 0; i < e.Items.Count; i++)
+        {
+            WebViewMenuItem item = e.Items[i];
+            if (item.IsSeparator)
+            {
+                menu.Items.Add(new ToolStripSeparator());
+                continue;
+            }
+
+            int index = i;
+            ToolStripMenuItem entry = new(item.Text) { Enabled = item.Enabled && !item.IsHeader, Checked = item.Checked };
+            entry.Click += (_, _) => e.Choose(index);
+            menu.Items.Add(entry);
+            selected ??= item.Checked ? entry : null;
+        }
+
+        menu.MinimumSize = new Size(e.Bounds.Width, 0);
+
+        // The click of an item comes after the menu closed.
+        menu.Closed += (_, _) => NTDispatcher.Post(() =>
+        {
+            e.Choose(-1);
+            menu.Dispose();
+        });
+        menu.Show(_owner, e.Bounds.IsEmpty ? e.Bounds.Location : new Point(e.Bounds.Left, e.Bounds.Bottom));
+        selected?.Select();
+    }
+
+    /// <summary>Whether a dialog of the page is open: its scripts wait for the answer, so a script of the application can't run.</summary>
+    internal bool ScriptDialogOpen { get; private set; }
+
+    /// <summary><c>alert</c>, <c>confirm</c> and <c>prompt</c> of the page, after the engine's event. The page waits for the answer.</summary>
+    private void OnViewScriptDialogRequested(object? sender, WebViewScriptDialogEventArgs e)
+        => NTDispatcher.Post(() =>
+        {
+            bool accepted = false;
+            string text = string.Empty;
+            try
+            {
+                if (View == sender && _owner.IsHandleCreated)
+                {
+                    ScriptDialogOpen = true;
+                    accepted = NTWebScriptDialog.Show(_owner, e, out text);
+                }
+            }
+            finally
+            {
+                ScriptDialogOpen = false;
+                e.Complete(accepted, text);
+            }
+        });
 
     /// <summary>
     ///  The owner's <c>OnPaint</c>: paints the last frame of an offscreen view, or the picture of a native view while an

@@ -80,14 +80,6 @@ internal sealed class NTPlatformSelection
     /// <summary>The type of a backend named by its assembly-qualified type name, or null.</summary>
     internal Func<string, Type?> FindExternalBackend { get; init; } = FindExternalBackendType;
 
-    /// <summary>
-    ///  Whether the application ships the Linux web engine host (System.Windows.Forms.WebView.Linux) and only the X11
-    ///  side of it can run: WebKitGTK 6.0 is installed and WPE WebKit 2.0, which a Wayland window needs, is not
-    ///  (Ubuntu 24.04 and earlier, and Fedora, have no WPE WebKit 2.0 package). Then a session with both Wayland and
-    ///  X11 (XWayland) starts on X11, where the web views work, instead of on Wayland, where they would not.
-    /// </summary>
-    internal Func<bool> WebViewNeedsX11 { get; init; } = DefaultWebViewNeedsX11;
-
     /// <summary>Creates the headless platform (WINFORMS_NT_HEADLESS_SCREEN, WINFORMS_NT_SCALE).</summary>
     internal Func<IPlatform> CreateHeadless { get; init; } = static () => throw new InvalidOperationException("No headless factory.");
 
@@ -244,7 +236,6 @@ internal sealed class NTPlatformSelection
                 bool x11 = !string.IsNullOrEmpty(GetVariable("DISPLAY"));
                 return (wayland, x11) switch
                 {
-                    (true, true) when WebViewNeedsX11() => ["X11", "Wayland", "Sdl"],
                     (true, true) => ["Wayland", "X11", "Sdl"],
                     (true, false) => ["Wayland", "Sdl"],
                     (false, true) => ["X11", "Sdl"],
@@ -261,34 +252,6 @@ internal sealed class NTPlatformSelection
     private bool NoDisplay() => Os == OperatingSystemKind.Windows && !WindowsHasDesktop();
 
     internal static string AssemblyFile(string name) => $"System.Windows.Forms.{name}.dll";
-
-    /// <summary>See <see cref="WebViewNeedsX11"/>: probes the files next to the application and the native libraries.</summary>
-    private static bool DefaultWebViewNeedsX11()
-    {
-        // Assembly.Load, not a file check: a single-file application carries the assembly inside its bundle.
-        try
-        {
-            Assembly.Load(new AssemblyName("System.Windows.Forms.WebView.Linux"));
-        }
-        catch (Exception e) when (e is FileNotFoundException or FileLoadException or BadImageFormatException)
-        {
-            return false;
-        }
-
-        bool wpe = CanLoad("libWPEWebKit-2.0.so.1") && CanLoad("libWPEBackend-fdo-1.0.so.1");
-        return !wpe && CanLoad("libwebkitgtk-6.0.so.4");
-
-        static bool CanLoad(string library)
-        {
-            if (!System.Runtime.InteropServices.NativeLibrary.TryLoad(library, out nint handle))
-            {
-                return false;
-            }
-
-            System.Runtime.InteropServices.NativeLibrary.Free(handle);
-            return true;
-        }
-    }
 
     /// <summary>A backend's reason, without its own "WinForms-NT: " prefix and final period, to quote in a sentence.</summary>
     private static string Reason(Exception e)

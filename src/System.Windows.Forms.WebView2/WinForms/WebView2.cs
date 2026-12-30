@@ -569,7 +569,10 @@ public class WebView2 : Control, ISupportInitialize
         // OnPaint fills the whole control.
     }
 
-    // Input of offscreen engines (WPE WebKit): the control receives it and gives it to the engine.
+    // Input of offscreen engines (WebKitGTK): the control receives it and gives it to the engine.
+
+    /// <summary>The cursor of an offscreen engine's page, unless the application set <see cref="Control.Cursor"/>.</summary>
+    protected override Cursor DefaultCursor => _site?.PageCursor ?? base.DefaultCursor;
 
     protected override void OnMouseMove(MouseEventArgs e)
     {

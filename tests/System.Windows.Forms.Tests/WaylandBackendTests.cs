@@ -74,7 +74,6 @@ public partial class WaylandBackendTests
         NTPlatformSelection selection = new()
         {
             Os = NTPlatformSelection.OperatingSystemKind.Linux,
-            WebViewNeedsX11 = () => false,
             GetSwitch = _ => null,
             GetVariable = name => name switch
             {

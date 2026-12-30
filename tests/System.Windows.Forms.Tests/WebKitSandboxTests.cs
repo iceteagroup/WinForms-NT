@@ -4,11 +4,17 @@ using System.Windows.Forms.Platform.WebKit;
 
 namespace System.Windows.Forms.Tests;
 
-/// <summary>The test of WebKit's sandbox before WebKit starts (docs/WEBBROWSER.md, "WebKit's sandbox on Ubuntu 24.04").</summary>
+/// <summary>
+///  The switch of WebKit's sandbox (<see cref="NativeUI.WebViewSandbox"/>) and its test before WebKit starts
+///  (docs/WEBBROWSER.md, "WebKit's sandbox").
+/// </summary>
 public class WebKitSandboxTests
 {
     private static Func<string, string?> Environment(params string[] variables)
         => name => variables.FirstOrDefault(v => v.StartsWith(name + "=", StringComparison.Ordinal))?[(name.Length + 1)..];
+
+    [Fact]
+    public void TheSandbox_IsOffByDefault() => Assert.False(NativeUI.WebViewSandbox);
 
     [Theory]
     [InlineData(true)]
@@ -40,6 +46,7 @@ public class WebKitSandboxTests
         string restricted = WebKitSandbox.Describe(Error, restrictedByAppArmor: true);
         Assert.Contains(Error, restricted);
         Assert.Contains("bwrap-userns-restrict", restricted);
+        Assert.Contains("NativeUI.WebViewSandbox", restricted);
 
         string other = WebKitSandbox.Describe(Error, restrictedByAppArmor: false);
         Assert.Contains(Error, other);

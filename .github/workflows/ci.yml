@@ -178,35 +178,21 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' && runner.os == 'Linux' }}
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libwebkitgtk-6.0-4 xvfb imagemagick
-          # Ubuntu 24.04 restricts unprivileged user namespaces, which the WebKit sandbox (bubblewrap) needs.
-          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-0 xvfb imagemagick
 
       - name: WebBrowser demo (WebKitGTK, SDL3, Xvfb)
         if: ${{ !cancelled() && steps.build.outcome == 'success' && runner.os == 'Linux' }}
         timeout-minutes: 10
-        # Xvfb has no DRI3/EGL: WebKitGTK and GTK 4 crash when they try OpenGL, so render in software.
         env:
           WINFORMS_NT_PLATFORM: sdl
-          GSK_RENDERER: cairo
-          WEBKIT_DISABLE_DMABUF_RENDERER: "1"
-          WEBKIT_DISABLE_COMPOSITING_MODE: "1"
-          LIBGL_ALWAYS_SOFTWARE: "1"
-          GTK_A11Y: none
         run: xvfb-run -a -s "-screen 0 1024x700x24" dotnet samples/WebBrowserDemo/bin/Release/net10.0/WebBrowserDemo.dll --auto webbrowser.png
 
-      # The same scenario on the native X11 backend (docs/ARCHITECTURE.md, X11 backend): WebKitGTK in a child window of
-      # the backend's X11 window.
+      # The same scenario on the native X11 backend (docs/ARCHITECTURE.md, X11 backend).
       - name: WebBrowser demo (WebKitGTK, X11 backend, Xvfb)
         if: ${{ !cancelled() && steps.build.outcome == 'success' && runner.os == 'Linux' }}
         timeout-minutes: 10
         env:
           WINFORMS_NT_PLATFORM: x11
-          GSK_RENDERER: cairo
-          WEBKIT_DISABLE_DMABUF_RENDERER: "1"
-          WEBKIT_DISABLE_COMPOSITING_MODE: "1"
-          LIBGL_ALWAYS_SOFTWARE: "1"
-          GTK_A11Y: none
         run: xvfb-run -a -s "-screen 0 1024x700x24" dotnet samples/WebBrowserDemo/bin/Release/net10.0/WebBrowserDemo.dll --auto webbrowser-x11.png
 
       # The WebView2 control (docs/WEBVIEW2.md): samples/WebView2Demo --auto (chrome.webview messages both ways, host
@@ -216,11 +202,6 @@ jobs:
         timeout-minutes: 10
         env:
           WINFORMS_NT_PLATFORM: sdl
-          GSK_RENDERER: cairo
-          WEBKIT_DISABLE_DMABUF_RENDERER: "1"
-          WEBKIT_DISABLE_COMPOSITING_MODE: "1"
-          LIBGL_ALWAYS_SOFTWARE: "1"
-          GTK_A11Y: none
         run: xvfb-run -a -s "-screen 0 1024x700x24" dotnet samples/WebView2Demo/bin/Release/net10.0/WebView2Demo.dll --auto webbrowser-webview2.png
 
       - name: WebView2 demo (WebKitGTK, X11 backend, Xvfb)
@@ -228,11 +209,6 @@ jobs:
         timeout-minutes: 10
         env:
           WINFORMS_NT_PLATFORM: x11
-          GSK_RENDERER: cairo
-          WEBKIT_DISABLE_DMABUF_RENDERER: "1"
-          WEBKIT_DISABLE_COMPOSITING_MODE: "1"
-          LIBGL_ALWAYS_SOFTWARE: "1"
-          GTK_A11Y: none
         run: xvfb-run -a -s "-screen 0 1024x700x24" dotnet samples/WebView2Demo/bin/Release/net10.0/WebView2Demo.dll --auto webbrowser-webview2-x11.png
 
       - name: Gallery smoke (SDL3, Xvfb)

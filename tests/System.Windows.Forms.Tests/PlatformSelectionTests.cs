@@ -100,10 +100,7 @@ public class PlatformSelectionTests
                 return Backends.GetValueOrDefault(name);
             },
             CreateHeadless = () => new HeadlessPlatform(),
-            WebViewNeedsX11 = () => WebViewNeedsX11,
         };
-
-        public bool WebViewNeedsX11 { get; set; }
 
         public IPlatform Create() => Selection.Create();
     }
@@ -252,19 +249,6 @@ public class PlatformSelectionTests
             machine.Variables["WAYLAND_DISPLAY"] = wayland ? "wayland-0" : "";
             Assert.Equal(expected, machine.Selection.DefaultCandidates());
         }
-    }
-
-    [Fact]
-    public void X11ComesFirst_WhenOnlyItsWebEngineIsInstalled()
-    {
-        Machine machine = new() { WebViewNeedsX11 = true };
-        machine.Variables["DISPLAY"] = ":0";
-        machine.Variables["WAYLAND_DISPLAY"] = "wayland-0";
-        Assert.Equal(["X11", "Wayland", "Sdl"], machine.Selection.DefaultCandidates());
-
-        // A Wayland session without XWayland keeps Wayland: X11 could not start at all.
-        machine.Variables["DISPLAY"] = null;
-        Assert.Equal(["Wayland", "Sdl"], machine.Selection.DefaultCandidates());
     }
 
     [Fact]

@@ -6,10 +6,10 @@ using System.Diagnostics;
 namespace System.Windows.Forms.Platform.WebKit;
 
 /// <summary>
-///  Tests whether WebKit's sandbox can start on this computer, before WebKit does. WebKitGTK 6.0 and WPE WebKit 2.0 run
-///  web pages in a sandbox made with bubblewrap (<c>bwrap</c>), which needs unprivileged user namespaces; where these are
-///  not allowed (Ubuntu 24.04 restricts them with AppArmor) WebKit ends the whole process (<c>g_error</c>), which
-///  nothing in the application can catch. The host reports the reason instead and gives no view (docs/WEBBROWSER.md).
+///  Tests whether WebKit's sandbox (<see cref="NativeUI.WebViewSandbox"/>) can start on this computer, before WebKit
+///  starts it. It is made with bubblewrap (<c>bwrap</c>), which needs unprivileged user namespaces; where these are not
+///  allowed (Ubuntu 24.04 restricts them with AppArmor) WebKit ends the whole process (<c>g_error</c>), which nothing in
+///  the application can catch. The host reports the reason instead and gives no view (docs/WEBBROWSER.md).
 /// </summary>
 internal static class WebKitSandbox
 {
@@ -66,12 +66,12 @@ internal static class WebKitSandbox
     /// <summary>The message for bubblewrap's <paramref name="error"/>.</summary>
     internal static string Describe(string error, bool restrictedByAppArmor)
     {
-        string start = $"WebKit's sandbox cannot start on this computer ({error}), and WebKit would close the application. ";
+        string start = $"WebKit's sandbox cannot start on this computer ({error}). ";
         return restrictedByAppArmor
-            ? start + "AppArmor does not allow it, as on Ubuntu 24.04. To allow it, install Ubuntu's profile and start the application again: "
+            ? start + "AppArmor does not allow it, as on Ubuntu 24.04. Turn NativeUI.WebViewSandbox off, or install Ubuntu's profile and start the application again: "
                 + "sudo apt install apparmor-profiles && sudo cp /usr/share/apparmor/extra-profiles/bwrap-userns-restrict /etc/apparmor.d/ "
                 + "&& sudo apparmor_parser -r /etc/apparmor.d/bwrap-userns-restrict"
-            : start + "It uses bubblewrap (bwrap), which needs unprivileged user namespaces: allow them and start the application again.";
+            : start + "It uses bubblewrap (bwrap), which needs unprivileged user namespaces: turn NativeUI.WebViewSandbox off, or allow them and start the application again.";
     }
 
     private static bool IsRestrictedByAppArmor()

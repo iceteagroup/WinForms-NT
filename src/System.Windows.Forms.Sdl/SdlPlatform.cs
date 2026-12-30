@@ -401,8 +401,8 @@ public sealed unsafe class SdlPlatform : IPlatform, IPlatformPrimarySelection, I
     ///  Creates the web view of a <see cref="WebBrowser"/> with the engine host of the platform, when its assembly is
     ///  deployed with the application (loaded by reflection, so that this backend does not depend on it):
     ///  System.Windows.Forms.WebView.Windows (WebView2) on Windows, System.Windows.Forms.WebView.Mac (WKWebView) on
-    ///  macOS, System.Windows.Forms.WebView.Linux on Linux (WebKitGTK 6.0 on X11, WPE WebKit offscreen on Wayland). Set WINFORMSNT_WEBVIEW=None (NativeUI.WebView) to
-    ///  disable web views.
+    ///  macOS, System.Windows.Forms.WebView.Linux on Linux (WebKitGTK 4.1). Set
+    ///  WINFORMSNT_WEBVIEW=None (NativeUI.WebView) to disable web views.
     /// </summary>
     public IPlatformWebView? CreateWebView(IPlatformWindow host)
     {
@@ -431,15 +431,8 @@ public sealed unsafe class SdlPlatform : IPlatform, IPlatformPrimarySelection, I
 
         if (OperatingSystem.IsLinux())
         {
-            // X11 (and XWayland): WebKitGTK in a child window of the SDL window. Wayland (no X11 window), or
-            // WINFORMSNT_WEBVIEW=WPE: WPE WebKit rendered offscreen, painted by the control (docs/WEBBROWSER.md).
-            (nint display, ulong xwindow) = window.X11Handles;
-            if (xwindow == 0 || NativeUI.WebViewIs("WPE"))
-            {
-                return InvokeWebViewFactory("System.Windows.Forms.Platform.WebKit.WpeWebKit, System.Windows.Forms.WebView.Linux", [host, (Action<Func<bool>>)AddEventPump]);
-            }
-
-            return InvokeWebViewFactory("System.Windows.Forms.Platform.WebKit.WebKitGtk, System.Windows.Forms.WebView.Linux", [host, display, xwindow, (Action<Func<bool>>)AddEventPump]);
+            // WebKitGTK rendered offscreen, painted by the control (docs/WEBBROWSER.md).
+            return InvokeWebViewFactory("System.Windows.Forms.Platform.WebKit.WebKitGtk, System.Windows.Forms.WebView.Linux", [host, (Action<Func<bool>>)AddEventPump]);
         }
 
         return null;

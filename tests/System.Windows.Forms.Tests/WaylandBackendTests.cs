@@ -182,12 +182,12 @@ public partial class WaylandBackendTests
         return (context, keymap, Xkb.xkb_state_new(keymap));
     }
 
-    [Fact]
+    [SkippableFact]
     public void XkbKeymap_KeysAndShiftedKeysyms()
     {
         if (UsKeymap() is not var (context, keymap, state))
         {
-            return;
+            throw new SkipException("libxkbcommon or its keyboard data is not installed.");
         }
 
         try
@@ -688,7 +688,7 @@ public partial class WaylandBackendTests
 ///  XDG_RUNTIME_DIR, or a path), e.g. sway or weston with their headless backends. Skipped without it; with
 ///  <see cref="NeedsVirtualInput"/>, also skipped when the compositor has no virtual pointer and keyboard (wlroots).
 /// </summary>
-public sealed class WaylandFactAttribute : FactAttribute
+public sealed class WaylandFactAttribute : SkippableFactAttribute
 {
     internal static string? Display => Environment.GetEnvironmentVariable("WINFORMS_NT_TEST_WAYLAND_DISPLAY");
 

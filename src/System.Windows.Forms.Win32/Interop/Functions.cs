@@ -91,6 +91,9 @@ internal static unsafe partial class User32
     public static partial nint BeginPaint(nint hwnd, PAINTSTRUCT* paint);
 
     [LibraryImport(Lib)]
+    public static partial int FillRect(nint hdc, RECT* rect, nint brush);
+
+    [LibraryImport(Lib)]
     public static partial int EndPaint(nint hwnd, PAINTSTRUCT* paint);
 
     [LibraryImport(Lib)]
@@ -267,6 +270,12 @@ internal static unsafe partial class Gdi32
     public static partial int DeleteDC(nint hdc);
 
     [LibraryImport(Lib)]
+    public static partial nint CreateRectRgn(int x1, int y1, int x2, int y2);
+
+    [LibraryImport(Lib)]
+    public static partial nint GetStockObject(int index);
+
+    [LibraryImport(Lib)]
     public static partial int BitBlt(nint hdc, int x, int y, int cx, int cy, nint hdcSrc, int x1, int y1, uint rop);
 
     [LibraryImport(Lib)]
@@ -405,6 +414,9 @@ internal static unsafe partial class Dwmapi
 {
     [LibraryImport("dwmapi.dll")]
     public static partial int DwmSetWindowAttribute(nint hwnd, uint attribute, void* value, uint size);
+
+    [LibraryImport("dwmapi.dll")]
+    public static partial int DwmEnableBlurBehindWindow(nint hwnd, DWM_BLURBEHIND* blur);
 
     [LibraryImport("dwmapi.dll")]
     public static partial int DwmGetColorizationColor(uint* color, int* opaqueBlend);

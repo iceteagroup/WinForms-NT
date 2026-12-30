@@ -83,6 +83,8 @@ internal sealed unsafe partial class Win32Window : IPlatformWindow, IPlatformTex
     private nint _oldBitmap;
     private uint* _dibBits;
     private Size _dibSize;
+    private WindowPresenter? _presenter;        // shows the surface while the GPU holds its pixels (PresentFromGpu)
+    private bool _onGpu;
 
     // Icons, cursor, drop target
     private nint _bigIcon;
@@ -185,7 +187,7 @@ internal sealed unsafe partial class Win32Window : IPlatformWindow, IPlatformTex
     public float Scale => _scale;
 
     /// <summary>Whether the surface is presented with UpdateLayeredWindow.</summary>
-    internal bool UsesLayeredPresent => _layeredSurface && !_regionMode;
+    internal bool UsesLayeredPresent => _layeredSurface && !_regionMode && !_onGpu;
 
     /// <summary>The physical size of a logical size at the window's scale (the size of its back buffer).</summary>
     private Size NativeSize(Size logical) => DesktopScaling.ToNativeSize(new Size(Math.Max(1, logical.Width), Math.Max(1, logical.Height)), _scale);
@@ -501,6 +503,16 @@ internal sealed unsafe partial class Win32Window : IPlatformWindow, IPlatformTex
 
             using (Platform.EnterCall())
             {
+                if (_onGpu)
+                {
+                    // The next frame comes from memory, with the opacity (PresentFromGpu).
+                    ExposeLater();
+                    if (_layeredSurface)
+                    {
+                        return;
+                    }
+                }
+
                 if (UsesLayeredPresent)
                 {
                     // The constant alpha of UpdateLayeredWindow: present the DIB again (unless the window changed size: a
@@ -693,6 +705,11 @@ internal sealed unsafe partial class Win32Window : IPlatformWindow, IPlatformTex
             return;
         }
 
+        if (PresentFromGpu(surface, window))
+        {
+            return;
+        }
+
         // The window shows the visible frame: the surface from the margin's offset. area is in surface pixels, target
         // the same pixels in the DIB (window pixels).
         bool full = EnsureDib(window);
@@ -738,6 +755,106 @@ internal sealed unsafe partial class Win32Window : IPlatformWindow, IPlatformTex
                 Gdi32.BitBlt(hdc, blit.X, blit.Y, blit.Width, blit.Height, _memDc, blit.X, blit.Y, SRCCOPY);
                 User32.ReleaseDC(_hwnd, hdc);
             }
+        }
+    }
+
+    /// <summary>
+    ///  Lets System.Drawing.Managed show the surface when the GPU holds its pixels, without a copy to memory. Returns
+    ///  <see langword="false"/> when the pixels are in memory, always without its GPU package.
+    /// </summary>
+    /// <remarks>
+    ///  The picture is a DirectComposition visual over what GDI draws in the window. A layered window has no place for one:
+    ///  while the GPU shows its picture, the window is not layered, and DWM blends it by the alpha of its pixels.
+    /// </remarks>
+    private bool PresentFromGpu(Bitmap surface, Size window)
+    {
+        Rectangle area = new(_margin.Left, _margin.Top, window.Width, window.Height);
+        bool possible = !_regionMode && _opacity >= 1 && _options.Kind is PlatformWindowKind.Normal or PlatformWindowKind.Owned
+            && new Rectangle(Point.Empty, surface.Size).Contains(area) && WindowPresenter.CanPresent(surface);
+        PresentResult result = PresentResult.InMemory;
+        if (possible)
+        {
+            _presenter ??= WindowPresenter.ForWin32Window(_hwnd, opaque: !_layeredSurface);
+            result = _presenter.TryPresent(surface, area);
+        }
+
+        if (result is PresentResult.Shown or PresentResult.NotVisible)
+        {
+            if (!_onGpu)
+            {
+                _onGpu = true;
+                if (_layeredSurface)
+                {
+                    SetBlendedByDwm(true);
+                }
+            }
+
+            return true;
+        }
+
+        if (_onGpu)
+        {
+            StopGpu();
+        }
+
+        if (result != PresentResult.PixelsLost)
+        {
+            return false;
+        }
+
+        // The GPU failed with the only copy of the pixels: the window is painted again, in memory.
+        ExposeLater();
+        return true;
+    }
+
+    /// <summary>The window shows the DIB again.</summary>
+    private void StopGpu()
+    {
+        // The DIB is older than the last picture of the GPU: a new one is filled completely.
+        _onGpu = false;
+        _dibSize = Size.Empty;
+        if (_layeredSurface)
+        {
+            SetBlendedByDwm(false);
+        }
+
+        _presenter?.Dispose();
+        _presenter = null;
+    }
+
+    /// <summary>Paints the window again, not from inside a call of WinForms-NT.</summary>
+    private void ExposeLater()
+    {
+        Platform.Defer(() =>
+        {
+            if (_hwnd != 0)
+            {
+                Sink.OnExposed();
+            }
+        });
+        Platform.Wakeup();
+    }
+
+    /// <summary>
+    ///  Switches a window with transparent pixels between UpdateLayeredWindow and the blending of DWM, which honors the
+    ///  alpha of a window whose blurred region is empty.
+    /// </summary>
+    private void SetBlendedByDwm(bool blended)
+    {
+        nint region = blended ? Gdi32.CreateRectRgn(0, 0, -1, -1) : 0;
+        DWM_BLURBEHIND blur = new() { dwFlags = blended ? DWM_BB_ENABLE | DWM_BB_BLURREGION : DWM_BB_ENABLE, fEnable = blended ? 1 : 0, hRgnBlur = region };
+        Dwmapi.DwmEnableBlurBehindWindow(_hwnd, &blur);
+        if (region != 0)
+        {
+            Gdi32.DeleteObject(region);
+        }
+
+        int exStyle = User32.GetWindowLong(_hwnd, GWL_EXSTYLE);
+        User32.SetWindowLong(_hwnd, GWL_EXSTYLE, blended ? exStyle & ~(int)WS_EX_LAYERED : exStyle | (int)WS_EX_LAYERED);
+        if (blended)
+        {
+            // Under the picture: black with an alpha of 0, which is see-through.
+            User32.InvalidateRect(_hwnd, null, 0);
         }
     }
 
@@ -824,7 +941,15 @@ internal sealed unsafe partial class Win32Window : IPlatformWindow, IPlatformTex
     {
         PAINTSTRUCT paint;
         nint hdc = User32.BeginPaint(_hwnd, &paint);
-        if (hdc != 0 && _dib != 0 && !UsesLayeredPresent)
+        if (hdc != 0 && _onGpu)
+        {
+            if (_layeredSurface)
+            {
+                RECT all = paint.rcPaint;
+                User32.FillRect(hdc, &all, Gdi32.GetStockObject(BLACK_BRUSH));
+            }
+        }
+        else if (hdc != 0 && _dib != 0 && !UsesLayeredPresent)
         {
             RECT r = paint.rcPaint;
             Gdi32.BitBlt(hdc, r.left, r.top, r.Width, r.Height, _memDc, r.left, r.top, SRCCOPY);
@@ -847,9 +972,14 @@ internal sealed unsafe partial class Win32Window : IPlatformWindow, IPlatformTex
             return;
         }
 
-        _regionMode = true;
         using (Platform.EnterCall())
         {
+            if (_onGpu)
+            {
+                StopGpu();
+            }
+
+            _regionMode = true;
             int exStyle = User32.GetWindowLong(_hwnd, GWL_EXSTYLE);
             User32.SetWindowLong(_hwnd, GWL_EXSTYLE, exStyle & ~(int)WS_EX_LAYERED);
             if (_opacity < 1)
@@ -872,14 +1002,7 @@ internal sealed unsafe partial class Win32Window : IPlatformWindow, IPlatformTex
         }
 
         // Deferred: the web view is created while WinForms-NT lays out or paints.
-        Platform.Defer(() =>
-        {
-            if (_hwnd != 0)
-            {
-                Sink.OnExposed();
-            }
-        });
-        Platform.Wakeup();
+        ExposeLater();
     }
 
     private void UpdateRegion(Bitmap surface)
@@ -946,7 +1069,7 @@ internal sealed unsafe partial class Win32Window : IPlatformWindow, IPlatformTex
     /// </summary>
     internal Bitmap? CaptureContent()
     {
-        if (_dib == 0)
+        if (_dib == 0 || _onGpu)
         {
             return null;
         }
@@ -1227,6 +1350,8 @@ internal sealed unsafe partial class Win32Window : IPlatformWindow, IPlatformTex
         {
             using (Platform.EnterCall())
             {
+                _presenter?.Dispose();
+                _presenter = null;
                 _resizeBorder?.Dispose();
                 EnableForeignOwner();
                 User32.DestroyWindow(_hwnd);
@@ -1246,6 +1371,9 @@ internal sealed unsafe partial class Win32Window : IPlatformWindow, IPlatformTex
         }
 
         _visible = false;
+        _onGpu = false;
+        _presenter?.Dispose();
+        _presenter = null;
         _resizeBorder?.Dispose();
         _resizeBorder = null;
         OleDataObjectReader.Release(_dropTarget);

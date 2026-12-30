@@ -85,6 +85,9 @@ internal sealed unsafe class X11Window : IPlatformWindow, IAtSpiWindowHost, IPla
     private X11InputContext? _inputContext;
     private IntPtr _gc;
     private FrameBuffer? _frame;
+
+    // Shows the surface while the GPU holds its pixels: there is no frame then (PresentFromGpu).
+    private WindowPresenter? _presenter;
     private bool _shapeDirty = true;
 
     // Without a compositor: the bounding box of the window shape (surface pixels; empty when not cut), and the resize
@@ -826,6 +829,11 @@ internal sealed unsafe class X11Window : IPlatformWindow, IAtSpiWindowHost, IPla
             return;
         }
 
+        if (PresentFromGpu(surface))
+        {
+            return;
+        }
+
         Size size = surface.Size;
         if (_frame is null || _frame.Width != size.Width || _frame.Height != size.Height)
         {
@@ -883,6 +891,44 @@ internal sealed unsafe class X11Window : IPlatformWindow, IAtSpiWindowHost, IPla
         }
 
         PutFrame(dirty);
+    }
+
+    /// <summary>
+    ///  Lets System.Drawing.Managed show the surface when the GPU holds its pixels, without a copy to memory. Returns
+    ///  <see langword="false"/> when the pixels are in memory, always without its GPU package.
+    /// </summary>
+    private bool PresentFromGpu(Bitmap surface)
+    {
+        // The shape of a window without a compositor comes from the pixels in memory.
+        Rectangle area = new(_inset, _inset, _native.Width, _native.Height);
+        if (!_mapped || (_options.Transparent && _depth != 32)
+            || !new Rectangle(Point.Empty, surface.Size).Contains(area) || !WindowPresenter.CanPresent(surface))
+        {
+            return false;
+        }
+
+        _presenter ??= WindowPresenter.ForX11Window(_display, XWindow, opaque: _depth != 32);
+        switch (_presenter.TryPresent(surface, area))
+        {
+            case PresentResult.Shown or PresentResult.NotVisible:
+                // The frame would be older than the picture of the GPU: the next one is complete, and an expose repaints.
+                _frame?.Release(_display);
+                _frame = null;
+                return true;
+            case PresentResult.PixelsLost:
+                // The GPU failed with the only copy of the pixels: the window is painted again, in memory.
+                _platform.Defer(() =>
+                {
+                    if (!_closed)
+                    {
+                        Sink.OnExposed();
+                    }
+                });
+                _platform.Wakeup();
+                return true;
+            default:
+                return false;
+        }
     }
 
     // Puts a rectangle of the frame (surface pixels) on the window. With MIT-SHM the server reads the shared buffer:
@@ -1996,6 +2042,8 @@ internal sealed unsafe class X11Window : IPlatformWindow, IAtSpiWindowHost, IPla
         _platform.Unregister(this);
         _inputContext?.Dispose();
         _inputContext = null;
+        _presenter?.Dispose();
+        _presenter = null;
         Xlib.XDestroyWindow(_display, XWindow);
         _frame?.Release(_display);
         _frame = null;

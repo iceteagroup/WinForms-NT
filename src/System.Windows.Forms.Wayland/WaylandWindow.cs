@@ -88,6 +88,10 @@ internal sealed unsafe class WaylandWindow : IPlatformWindow, IAtSpiWindowHost, 
     private WlProxy? _frameCallback;
     private bool _forceCommit;
     private Size _committedSize;
+
+    // Shows the surface while the GPU holds its pixels: there are no buffers then (PresentFromGpu).
+    private WindowPresenter? _presenter;
+    private Bitmap? _presentAfterConfigure;
     private int _committedBufferScale = 1;
 
     // The managed chrome: a press on the caption moves the window once the pointer leaves the drag size.
@@ -746,6 +750,7 @@ internal sealed unsafe class WaylandWindow : IPlatformWindow, IAtSpiWindowHost, 
 
     private void Unmap()
     {
+        StopGpu();
         foreach (WaylandWindow child in Children.ToArray())
         {
             child.Unmap();
@@ -977,6 +982,10 @@ internal sealed unsafe class WaylandWindow : IPlatformWindow, IAtSpiWindowHost, 
         if (_pending is not null)
         {
             Commit();
+        }
+        else if (_presentAfterConfigure is { } surface)
+        {
+            Present(surface, new Rectangle(Point.Empty, surface.Size));
         }
         else if (first || CommitCount == 0 || _committedSize.IsEmpty)
         {
@@ -1235,6 +1244,18 @@ internal sealed unsafe class WaylandWindow : IPlatformWindow, IAtSpiWindowHost, 
             return;
         }
 
+        if (PresentFromGpu(surface))
+        {
+            return;
+        }
+
+        if (_presenter is not null)
+        {
+            // The buffers start again. The presenter may have bound the surface to another way of synchronizing them.
+            StopGpu();
+            dirty = new Rectangle(Point.Empty, size);
+        }
+
         WaylandBuffer? buffer = AcquireBuffer(size);
         if (buffer is null)
         {
@@ -1260,6 +1281,71 @@ internal sealed unsafe class WaylandWindow : IPlatformWindow, IAtSpiWindowHost, 
             Commit();
             Flush();
         }
+    }
+
+    /// <summary>
+    ///  Lets System.Drawing.Managed show the surface when the GPU holds its pixels, without a copy to memory. Returns
+    ///  <see langword="false"/> when the pixels are in memory, always without its GPU package.
+    /// </summary>
+    private bool PresentFromGpu(Bitmap surface)
+    {
+        _presentAfterConfigure = null;
+        if (_opacity < 1 || !WindowPresenter.CanPresent(surface))
+        {
+            return false;
+        }
+
+        if (_inConfigure)
+        {
+            // Not before the configure is acknowledged.
+            _presentAfterConfigure = surface;
+            return true;
+        }
+
+        if (!_configured)
+        {
+            return false;
+        }
+
+        if (_presenter is null)
+        {
+            DropBuffers();
+            _presenter = WindowPresenter.ForWaylandSurface(_platform.Connection.Display, _surface.Handle, opaque: !_options.Transparent);
+        }
+
+        // The presenter commits the surface, with this state.
+        ApplySurfaceState(surface.Size);
+        switch (_presenter.TryPresent(surface))
+        {
+            case PresentResult.Shown:
+                _committedSize = surface.Size;
+                _forceCommit = false;
+                CommitCount++;
+                Flush();
+                return true;
+            case PresentResult.NotVisible:
+                return true;
+            case PresentResult.PixelsLost:
+                // The GPU failed with the only copy of the pixels: the window is painted again, in memory.
+                _platform.Defer(() =>
+                {
+                    if (!_closed)
+                    {
+                        Sink.OnExposed();
+                    }
+                });
+                _platform.Wakeup();
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private void StopGpu()
+    {
+        _presentAfterConfigure = null;
+        _presenter?.Dispose();
+        _presenter = null;
     }
 
     // The buffer to draw into: the one waiting for the frame callback, else a free one of the size, else a new one (up

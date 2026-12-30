@@ -58,6 +58,7 @@ internal static unsafe class MacClasses
         ObjC.AddMethod(window, "windowDidMiniaturize:", (nint)(delegate* unmanaged<nint, nint, nint, void>)&Miniaturized, "v@:@");
         ObjC.AddMethod(window, "windowDidDeminiaturize:", (nint)(delegate* unmanaged<nint, nint, nint, void>)&Deminiaturized, "v@:@");
         ObjC.AddMethod(window, "windowDidChangeBackingProperties:", (nint)(delegate* unmanaged<nint, nint, nint, void>)&BackingChanged, "v@:@");
+        ObjC.AddMethod(window, "windowDidChangeOcclusionState:", (nint)(delegate* unmanaged<nint, nint, nint, void>)&OcclusionChanged, "v@:@");
         ObjC.AddMethod(window, "windowShouldClose:", (nint)(delegate* unmanaged<nint, nint, nint, byte>)&ShouldClose, b + "@:@");
         // WINFORMS_NT_UNCONSTRAINED=1: AppKit does not move or shrink a window to make it fit its screen (it does so for
         // titled windows, and when a window is ordered front): the frame asked is the frame used, even when it is
@@ -199,6 +200,9 @@ internal static unsafe class MacClasses
         Run(Windows, self, w => w.Sink.OnCloseRequested());
         return 0;
     }
+
+    [UnmanagedCallersOnly]
+    private static void OcclusionChanged(nint self, nint sel, nint notification) => Run(Windows, self, w => w.OnOcclusionChanged());
 
     // View --------------------------------------------------------------------------------------------------------
 

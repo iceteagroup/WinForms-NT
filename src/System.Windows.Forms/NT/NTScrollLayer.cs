@@ -1361,6 +1361,17 @@ internal sealed class NTScrollLayer
     /// <summary>Copies the pixels of <paramref name="sourceRect"/> of <paramref name="source"/> to <paramref name="target"/> at <paramref name="targetPoint"/>.</summary>
     internal static unsafe void CopyPixels(Bitmap source, Rectangle sourceRect, Bitmap target, Point targetPoint)
     {
+        if (WindowPresenter.CanPresent(source) || WindowPresenter.CanPresent(target))
+        {
+            // Locking would copy the pixels that the GPU holds to memory.
+            using Graphics g = Graphics.FromImage(target);
+            g.CompositingMode = CompositingMode.SourceCopy;
+            g.InterpolationMode = InterpolationMode.NearestNeighbor;
+            g.PixelOffsetMode = PixelOffsetMode.Half;
+            g.DrawImage(source, new Rectangle(targetPoint, sourceRect.Size), sourceRect, GraphicsUnit.Pixel);
+            return;
+        }
+
         BitmapData from = source.LockBits(sourceRect, ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
         try
         {

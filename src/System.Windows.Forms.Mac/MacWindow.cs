@@ -54,6 +54,11 @@ internal sealed unsafe class MacWindow : IPlatformWindow, IPlatformSystemFileDia
     private Size _pixelSize;
     private nint _image;
 
+    // Shows the surface while the GPU holds its pixels (PresentFromGpu), over the image.
+    private nint _metalLayer;
+    private WindowPresenter? _presenter;
+    private bool _onGpu;
+
     // Input state.
     private nint _cursor;
     private bool _textInput;
@@ -509,7 +514,18 @@ internal sealed unsafe class MacWindow : IPlatformWindow, IPlatformSystemFileDia
             return;
         }
 
+        if (PresentFromGpu(surface))
+        {
+            return;
+        }
+
         Size size = surface.Size;
+        if (_onGpu)
+        {
+            // The image is older than what the window shows.
+            dirty = new Rectangle(Point.Empty, size);
+        }
+
         int stride = size.Width * 4;
         if (_pixels is null || _pixelSize != size)
         {
@@ -551,11 +567,66 @@ internal sealed unsafe class MacWindow : IPlatformWindow, IPlatformSystemFileDia
         }
 
         _image = image;
-        ApplyContents();
+        ApplyContents(_onGpu);
+    }
+
+    /// <summary>
+    ///  Lets System.Drawing.Managed show the surface when the GPU holds its pixels, without a copy to memory. Returns
+    ///  <see langword="false"/> when the pixels are in memory, always without its GPU package.
+    /// </summary>
+    private bool PresentFromGpu(Bitmap surface)
+    {
+        // A transparent window would show the image through the picture.
+        if (_options.Transparent || !WindowPresenter.CanPresent(surface))
+        {
+            return false;
+        }
+
+        using AutoreleasePool pool = new();
+        if (_presenter is null)
+        {
+            nint metalLayer = ObjC.Class("CAMetalLayer");
+            if (metalLayer == 0)
+            {
+                return false;
+            }
+
+            _metalLayer = ObjC.Retain(ObjC.Send(metalLayer, "layer"));
+            ObjC.Send(_metalLayer, "setContentsGravity:", ObjC.NSString("topLeft"));
+            ObjC.Send(_metalLayer, "setAutoresizingMask:", 18 /* kCALayerWidthSizable | kCALayerHeightSizable */);
+            ObjC.SendBool(_metalLayer, "setHidden:", true);
+            _presenter = WindowPresenter.ForMetalLayer(_metalLayer, opaque: true);
+        }
+
+        nint transaction = ObjC.Class("CATransaction");
+        ObjC.Send(transaction, "begin");
+        ObjC.SendBool(transaction, "setDisableActions:", true);
+        ObjC.SendRect(_metalLayer, "setFrame:", ObjC.SendReturnRect(_layer, "bounds"));
+        ObjC.SendDouble(_metalLayer, "setContentsScale:", _scale);
+        PresentResult result = _presenter.TryPresent(surface);
+        if (result == PresentResult.Shown && !_onGpu)
+        {
+            // After the presenter, which sets the pixel format. Below the layers of child views.
+            ObjC.Send(_metalLayer, "setColorspace:", MacNative.SrgbColorSpace);
+            ObjC.Send(_layer, "insertSublayer:atIndex:", _metalLayer, 0);
+            ObjC.SendBool(_metalLayer, "setHidden:", false);
+            _onGpu = true;
+        }
+
+        ObjC.Send(transaction, "commit");
+        if (result == PresentResult.PixelsLost)
+        {
+            // The GPU failed with the only copy of the pixels: the window is painted again, in memory.
+            Sink.OnExposed();
+            return true;
+        }
+
+        return result == PresentResult.Shown;
     }
 
     /// <summary>Puts the last image in the layer, without the implicit animation of the contents change.</summary>
-    internal void ApplyContents()
+    /// <param name="hideGpu">Whether the image replaces the picture of the GPU.</param>
+    internal void ApplyContents(bool hideGpu = false)
     {
         if (_layer == 0 || _image == 0)
         {
@@ -567,6 +638,13 @@ internal sealed unsafe class MacWindow : IPlatformWindow, IPlatformSystemFileDia
         ObjC.SendBool(transaction, "setDisableActions:", true);
         ObjC.SendDouble(_layer, "setContentsScale:", _scale);
         ObjC.Send(_layer, "setContents:", _image);
+        if (hideGpu)
+        {
+            ObjC.SendBool(_metalLayer, "setHidden:", true);
+            ObjC.Send(_metalLayer, "removeFromSuperlayer");
+            _onGpu = false;
+        }
+
         ObjC.Send(transaction, "commit");
     }
 
@@ -997,6 +1075,15 @@ internal sealed unsafe class MacWindow : IPlatformWindow, IPlatformSystemFileDia
         }
 
         using AutoreleasePool pool = new();
+        _presenter?.Dispose();
+        _presenter = null;
+        if (_metalLayer != 0)
+        {
+            ObjC.Send(_metalLayer, "removeFromSuperlayer");
+            ObjC.Release(_metalLayer);
+            _metalLayer = 0;
+        }
+
         _platform.Remove(this);
         MacClasses.Windows.Remove(_window);
         MacClasses.Views.Remove(_view);

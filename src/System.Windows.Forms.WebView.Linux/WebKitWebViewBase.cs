@@ -39,6 +39,7 @@ public abstract unsafe class WebKitWebViewBase : IPlatformWebView
     private bool _postPending;
     private bool _postLoadStarting;
     private int? _postStatus;
+    private readonly List<WebViewPermissionRequestedEventArgs> _permissions = [];
 
     private protected WebKitWebViewBase()
     {
@@ -54,6 +55,9 @@ public abstract unsafe class WebKitWebViewBase : IPlatformWebView
         WebKitNative.SettingsSetWriteConsoleMessagesToStdout(settings, false);
         WebKitNative.SettingsSetEnableDeveloperExtras(settings, _devToolsEnabled);
 
+        // navigator.mediaDevices, which some builds of WebKitGTK have off; its requests come with "permission-request".
+        WebKitNative.SettingsSetEnableMediaStream(settings, true);
+
         _contentManager = WebKitNative.GetUserContentManager(_webView);
         WebKitNative.RegisterScriptMessageHandler(_contentManager, MessageHandler);
         AddScriptToExecuteOnDocumentCreated(Prelude);
@@ -67,11 +71,15 @@ public abstract unsafe class WebKitWebViewBase : IPlatformWebView
         GObject.Connect(_webView, "notify::estimated-load-progress", (nint)(delegate* unmanaged<nint, nint, nint, void>)&OnProgressChanged, self);
         GObject.Connect(_webView, "mouse-target-changed", (nint)(delegate* unmanaged<nint, nint, uint, nint, void>)&OnMouseTargetChanged, self);
         GObject.Connect(_webView, "context-menu", (nint)(delegate* unmanaged<nint, nint, nint, nint, nint, int>)&OnContextMenu, self);
+        GObject.Connect(_webView, "permission-request", (nint)(delegate* unmanaged<nint, nint, nint, int>)&OnPermissionRequest, self);
         GObject.Connect(_webView, "script-dialog", (nint)(delegate* unmanaged<nint, nint, nint, int>)&OnScriptDialog, self);
     }
 
     /// <summary>The engine version.</summary>
     public Version EngineVersion => new((int)WebKitNative.GetMajorVersion(), (int)WebKitNative.GetMinorVersion(), (int)WebKitNative.GetMicroVersion());
+
+    /// <summary>The <c>WebKitWebView</c> (tests).</summary>
+    internal nint Handle => _webView;
 
     private protected static WebKitWebViewBase? From(nint data) => GCHandle.FromIntPtr(data).Target as WebKitWebViewBase;
 
@@ -372,6 +380,67 @@ public abstract unsafe class WebKitWebViewBase : IPlatformWebView
         add { }
         remove { }
     }
+
+    public event EventHandler<WebViewPermissionRequestedEventArgs>? PermissionRequested;
+
+    [UnmanagedCallersOnly]
+    private static int OnPermissionRequest(nint webView, nint request, nint data)
+    {
+        if (From(data) is not { } self || self.PermissionRequested is not { } handler)
+        {
+            // Not handled: WebKit's default.
+            return 0;
+        }
+
+        Guard(() =>
+        {
+            string? type = GObject.TypeName(request);
+
+            // WebKit asks for the clipboard only in a user gesture, and does not tell for the others.
+            bool clipboard = type == "WebKitClipboardPermissionRequest";
+            IReadOnlyList<WebViewPermissionKind> kinds = type switch
+            {
+                // The class exists since WebKitGTK 2.42; earlier versions refuse the page without asking.
+                "WebKitClipboardPermissionRequest" => [WebViewPermissionKind.ClipboardRead],
+                "WebKitGeolocationPermissionRequest" => [WebViewPermissionKind.Geolocation],
+                "WebKitNotificationPermissionRequest" => [WebViewPermissionKind.Notifications],
+                "WebKitUserMediaPermissionRequest" => MediaKinds(request),
+                _ => [WebViewPermissionKind.Unknown],
+            };
+
+            GObject.Ref(request);
+            WebViewPermissionRequestedEventArgs? args = null;
+            args = new(kinds, self.Source, clipboard, (allow, _) =>
+            {
+                self._permissions.Remove(args!);
+
+                // WebKit's own defaults: a page may lock the pointer, and nothing else.
+                if (allow ?? type == "WebKitPointerLockPermissionRequest")
+                {
+                    WebKitNative.PermissionRequestAllow(request);
+                }
+                else
+                {
+                    WebKitNative.PermissionRequestDeny(request);
+                }
+
+                GObject.Unref(request);
+            });
+            self._permissions.Add(args);
+            handler(self, args);
+        });
+        return 1;
+    }
+
+    /// <summary>What a <c>getUserMedia</c> asks for: one request for both the microphone and the camera, or neither for the screen.</summary>
+    private static IReadOnlyList<WebViewPermissionKind> MediaKinds(nint request)
+        => (WebKitNative.UserMediaIsForAudio(request), WebKitNative.UserMediaIsForVideo(request)) switch
+        {
+            (true, true) => [WebViewPermissionKind.Microphone, WebViewPermissionKind.Camera],
+            (true, false) => [WebViewPermissionKind.Microphone],
+            (false, true) => [WebViewPermissionKind.Camera],
+            _ => [WebViewPermissionKind.Unknown],
+        };
 
     private static Uri? ToUri(nint text)
     {
@@ -708,6 +777,11 @@ public abstract unsafe class WebKitWebViewBase : IPlatformWebView
         }
 
         _userScripts.Clear();
+        foreach (WebViewPermissionRequestedEventArgs permission in _permissions.ToArray())
+        {
+            permission.Decide(false);
+        }
+
         DisposeHost();
         _webView = 0;
         _self.Free();

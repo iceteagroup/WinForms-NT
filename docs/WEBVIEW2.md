@@ -68,7 +68,8 @@ assemblies have different names, so both load side by side at run time.)
   `ClearVirtualHostNameToFolderMapping`, `ShowPrintUI`, `Settings`, `Environment`, `StatusBarText`; events
   `NavigationStarting`, `ContentLoading`, `SourceChanged`, `HistoryChanged`, `NavigationCompleted`, `DOMContentLoaded`,
   `DocumentTitleChanged`, `WebMessageReceived`, `NewWindowRequested` (with `Handled`, `NewWindow` and `GetDeferral`),
-  `ContextMenuRequested`, `StatusBarTextChanged`, `WindowCloseRequested`.
+  `ContextMenuRequested`, `StatusBarTextChanged`, `WindowCloseRequested`, `PermissionRequested` (see
+  [Permissions](#permissions)).
 - `CoreWebView2Settings`, `CoreWebView2Environment` (`CreateAsync`, `BrowserVersionString`, `UserDataFolder`,
   `GetAvailableBrowserVersionString`, `CompareBrowserVersions`, `CreateCoreWebView2ControllerOptions`),
   `CoreWebView2EnvironmentOptions`, `CoreWebView2ControllerOptions`, `CoreWebView2CustomSchemeRegistration`, the event
@@ -136,6 +137,48 @@ assemblies have different names, so both load side by side at run time.)
 - **Dispose** closes the `CoreWebView2`: its members throw `InvalidOperationException` afterwards, as do
   `WebView2.CoreWebView2` and `EnsureCoreWebView2Async`.
 
+### Permissions
+
+`CoreWebView2.PermissionRequested` lets the application allow or deny what a page asks for: the clipboard
+(`navigator.clipboard.read`), the microphone and the camera (`getUserMedia`), the location, notifications.
+
+```csharp
+webView.CoreWebView2.PermissionRequested += async (_, e) =>
+{
+    if (e.Uri != "https://editor.example.com/")
+        return;                                     // Default: the engine decides
+    if (e.PermissionKind == CoreWebView2PermissionKind.ClipboardRead)
+        e.State = CoreWebView2PermissionState.Allow;
+    else if (e.PermissionKind is CoreWebView2PermissionKind.Microphone or CoreWebView2PermissionKind.Camera)
+    {
+        using CoreWebView2Deferral deferral = e.GetDeferral();
+        e.State = await AskUserAsync(e.PermissionKind)   // a dialog of the application
+            ? CoreWebView2PermissionState.Allow : CoreWebView2PermissionState.Deny;
+    }
+};
+```
+
+- The event is raised on the UI thread, with the page's origin in `Uri`. The answer is read when the handlers return, or
+  when the deferral completes (on any thread). Each request is answered once; closing the view denies those that wait.
+- Without a handler, or with `State` left at `Default`, the engine does what it does without the event.
+- A page that asks for the microphone and the camera together raises `Microphone`, then, if that was allowed, `Camera`:
+  it gets them only if both are allowed.
+- A page asks only from a secure address (https, `localhost`, or a virtual host): not the HTML of `NavigateToString`.
+- Per engine:
+  - **Linux (WebKitGTK).** Without an answer every request is denied. The clipboard needs WebKitGTK 2.42 or later
+    (earlier versions deny it without asking) and a user gesture: call `navigator.clipboard.read()` in a click
+    handler. The page's scripts stand still until the request is answered, so show a dialog, but don't wait for the
+    page. A page may read what it copied itself without a request. The microphone and the camera need GStreamer's
+    capture plugins (`gstreamer1.0-plugins-good`, `-bad` on Debian and Ubuntu). For a request of an `<iframe>`,
+    `Uri` is the top page's: WebKitGTK doesn't tell the frame's.
+  - **Windows (Edge WebView2).** The engine's own event is forwarded. Default shows Edge's prompt. Edge keeps an answer in
+    its profile and doesn't ask again for that origin, unless `SavesInProfile` is set to false.
+  - **macOS (WKWebView).** The microphone and the camera, on macOS 12 and later; Default shows WebKit's own prompt. The
+    application's `Info.plist` needs `NSMicrophoneUsageDescription` and `NSCameraUsageDescription`: macOS ends an
+    application that captures without them, and it asks the user once for the application as well. WebKit has no public
+    API for the clipboard: it decides itself (it shows its Paste button), and the event is not raised for it.
+  - **Android and iOS.** Requests are not forwarded: the event is not raised, and the engine decides as before.
+
 ## Differences from Microsoft's control
 
 Common to every engine:
@@ -171,8 +214,7 @@ Common to every engine:
   `CoreWebView2ControllerOptions` and `CreationProperties` profile/InPrivate/locale values are kept, not applied.
 - Inert members: `OpenDevToolsWindow` on macOS (see "Developer tools": a message on the standard
   error) and on Android and iOS, `TrySuspendAsync` (returns `false`), `Resume`, `IsMuted` (kept), `BrowserProcessId` (0);
-  `PermissionRequested` and `ProcessFailed` are never raised (the engines answer permission requests with their own
-  prompts); `CallDevToolsProtocolMethodAsync` throws `NotSupportedException`.
+  `ProcessFailed` is never raised; `CallDevToolsProtocolMethodAsync` throws `NotSupportedException`.
 - `DefaultBackgroundColor` is painted by the control until the engine view covers it; the engines draw their own page
   background (no transparent pages). `AllowExternalDrop` is kept; the engines decide.
 - Not provided (an application using them does not compile until it drops them): `WebResourceRequested` and

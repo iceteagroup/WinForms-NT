@@ -104,6 +104,8 @@ the application) is placed at its own edge, and a window that was on a screen th
 
 ### Look
 
+![Dark, with documents side by side and a pane that slid out](images/suite/docking-dark.png)
+
 The control follows the theme (light and dark) and `RightToLeft`. A theme can set the palette entries `Dock.Back`,
 `Dock.Content`, `Dock.Text`, `Dock.DimText`, `Dock.Border`, `Dock.Caption`, `Dock.ActiveCaption`, `Dock.Hot` and
 `Dock.Preview`; without them they are mixed from the colors every theme has. The texts are translated into the 13 languages

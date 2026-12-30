@@ -5,9 +5,9 @@ using System.Windows.Forms.Platform;
 namespace System.Windows.Forms.Tests;
 
 /// <summary>
-///  The hosting of offscreen engines (<see cref="IPlatformOffscreenWebView"/>, WPE WebKit on Wayland) by
-///  <see cref="WebBrowser"/>: the control paints the frames, repaints on <c>FrameReady</c>, and gives the engine its
-///  mouse and keyboard input.
+///  The hosting of offscreen engines (<see cref="IPlatformOffscreenWebView"/>, WebKitGTK on Linux) by
+///  <see cref="WebBrowser"/>: the control paints the frames, repaints on <c>FrameReady</c>, gives the engine its
+///  mouse and keyboard input, and shows the page's cursor, tooltip, menus and dialogs.
 /// </summary>
 public class WebViewOffscreenTests : HeadlessTest
 {
@@ -106,6 +106,88 @@ public class WebViewOffscreenTests : HeadlessTest
         }
     }
 
+    [Fact]
+    public void ThePagesCursor_IsTheControls_UnlessTheApplicationSetOne()
+    {
+        (Form form, WebBrowser browser, FakeOffscreenView view) = CreateForm();
+        using (form)
+        {
+            Assert.Equal(Cursors.Default, browser.Cursor);
+            view.SetCursor(Cursors.Hand);
+            Assert.Equal(Cursors.Hand, browser.Cursor);
+            view.SetCursor(null);
+            Assert.Equal(Cursors.Default, browser.Cursor);
+        }
+    }
+
+    [Fact]
+    public void ThePagesMenu_IsAMenuOfTheForm_AndAnswersOnce()
+    {
+        (Form form, WebBrowser browser, FakeOffscreenView view) = CreateForm();
+        using (form)
+        {
+            List<int> chosen = [];
+            WebViewMenuItem[] items = [new("One"), new("Group", IsHeader: true), new(string.Empty, IsSeparator: true), new("Two", Checked: true), new("Three", Enabled: false)];
+            view.RaiseMenu(new WebViewMenuEventArgs(items, new Rectangle(10, 10, 80, 20), chosen.Add));
+            DoEvents();
+            ContextMenuStrip menu = OpenMenu();
+            Assert.Equal(5, menu.Items.Count);
+            Assert.False(menu.Items[1].Enabled);
+            Assert.IsType<ToolStripSeparator>(menu.Items[2]);
+            Assert.True(menu.Items[3].Selected);
+            Assert.False(menu.Items[4].Enabled);
+            Assert.Equal(browser.PointToScreen(new Point(10, 30)), menu.Bounds.Location);
+
+            menu.Items[0].PerformClick();
+            menu.Close();
+            DoEvents();
+            Assert.Equal([0], chosen);
+
+            view.RaiseMenu(new WebViewMenuEventArgs(items, new Rectangle(10, 10, 80, 20), chosen.Add));
+            DoEvents();
+            OpenMenu().Close();
+            DoEvents();
+            Assert.Equal([0, -1], chosen);
+        }
+
+        static ContextMenuStrip OpenMenu() => Assert.IsType<ContextMenuStrip>(Assert.Single(ToolStripManager.ToolStrips.OfType<ContextMenuStrip>(), m => m.Visible));
+    }
+
+    [Theory]
+    [InlineData(WebViewScriptDialogKind.Prompt, true, "PromptOK", "Bob")]
+    [InlineData(WebViewScriptDialogKind.Prompt, false, "PromptCancel", "")]
+    public void APrompt_IsADialogOfTheForm_AndScriptsDoNotWaitForIt(WebViewScriptDialogKind kind, bool expected, string button, string text)
+    {
+        (Form form, WebBrowser browser, FakeOffscreenView view) = CreateForm();
+        using (form)
+        {
+            (bool Accepted, string Text)? answer = null;
+            string? script = "not run";
+            using Timer timer = new() { Interval = 10 };
+            timer.Tick += (_, _) =>
+            {
+                if (Application.OpenForms.Cast<Form>().FirstOrDefault(f => f != form) is { } dialog)
+                {
+                    timer.Stop();
+                    script = browser.NTRunScript("1");
+                    dialog.Controls.Find("PromptText", true).Single().Text = "Bob";
+                    ((Button)dialog.Controls.Find(button, true).Single()).PerformClick();
+                }
+            };
+            timer.Start();
+            view.RaiseDialog(new WebViewScriptDialogEventArgs(kind, "Name?", "Ann", (accepted, value) => answer = (accepted, value)));
+            for (int i = 0; i < 200 && answer is null; i++)
+            {
+                DoEvents();
+                Thread.Sleep(5);
+            }
+
+            Assert.Equal((expected, text), answer);
+            Assert.Null(script);
+            Assert.Equal("null", browser.NTRunScript("1"));
+        }
+    }
+
 #pragma warning disable CS0067 // The events the tests do not raise.
 
     /// <summary>An offscreen engine that paints green and records its input.</summary>
@@ -116,6 +198,24 @@ public class WebViewOffscreenTests : HeadlessTest
         public int Paints { get; private set; }
 
         public Rectangle LastDestination { get; private set; }
+
+        public Cursor? PageCursor { get; private set; }
+
+        public event EventHandler? PageCursorChanged;
+
+        public event EventHandler<WebViewMenuEventArgs>? MenuRequested;
+
+        public event EventHandler<WebViewScriptDialogEventArgs>? ScriptDialogRequested;
+
+        public void SetCursor(Cursor? cursor)
+        {
+            PageCursor = cursor;
+            PageCursorChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        public void RaiseMenu(WebViewMenuEventArgs e) => MenuRequested?.Invoke(this, e);
+
+        public void RaiseDialog(WebViewScriptDialogEventArgs e) => ScriptDialogRequested?.Invoke(this, e);
 
         public void RaiseFrameReady() => FrameReady?.Invoke(this, EventArgs.Empty);
 

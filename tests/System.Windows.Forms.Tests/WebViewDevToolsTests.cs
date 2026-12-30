@@ -97,7 +97,7 @@ public class WebViewDevToolsTests : HeadlessTest, IDisposable
     {
         Platform.WebViewSupported = false;
         NTWebViewSite.ReportEngineUnavailable(
-            "WebKitGTK 6.0 is not installed (libwebkitgtk-6.0.so.4 or libgtk-4.so.1 not found). Install it (Ubuntu, Debian: sudo apt install libwebkitgtk-6.0-4).");
+            "WebKitGTK 4.1 is not installed (libwebkit2gtk-4.1.so.0 or libgtk-3.so.0 not found). Install it (Ubuntu, Debian: sudo apt install libwebkit2gtk-4.1-0).");
         Form form = new() { ClientSize = new Size(300, 300) };
         WebView2 webView = new() { Dock = DockStyle.Fill };
         form.Controls.Add(webView);
@@ -107,7 +107,7 @@ public class WebViewDevToolsTests : HeadlessTest, IDisposable
         {
             WebView2RuntimeNotFoundException e = Assert.Throws<WebView2RuntimeNotFoundException>(() => Wait(webView.EnsureCoreWebView2Async()));
             Assert.Contains("No web engine is available", e.Message);
-            Assert.Contains("apt install libwebkitgtk-6.0-4", e.Message);
+            Assert.Contains("apt install libwebkit2gtk-4.1-0", e.Message);
         }
     }
 

@@ -328,8 +328,7 @@ public class CoreWebView2
     /// <summary>
     ///  Opens the developer tools of the engine for the current document in their own window (nothing when they are
     ///  open already): Edge's DevTools on Windows, the Web Inspector of WebKitGTK on Linux. Not supported on macOS
-    ///  (WKWebView has no API for it: Safari's Develop menu attaches to the page) nor on WPE WebKit (WebKit's remote
-    ///  inspector): there the standard error says so once (docs/WEBVIEW2.md).
+    ///  (WKWebView has no API for it: Safari's Develop menu attaches to the page): there the standard error says so once (docs/WEBVIEW2.md).
     /// </summary>
     public void OpenDevToolsWindow()
     {

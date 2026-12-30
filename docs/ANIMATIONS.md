@@ -195,7 +195,7 @@ window presents a scale or a rotation, the site of the view (`NTWebViewSite`) as
 paints (so the layer composes it like any other content); until the picture arrives, the last one taken (an earlier
 animation) or the background is painted. When the animation ends the native view is shown again, live, at its place.
 The opacity and the translation of a top-level window apply to its native children too: they stay live then.
-Offscreen engines (WPE WebKit, `IPlatformOffscreenWebView`) are painted by the control and follow every animation;
+Offscreen engines (WebKitGTK on Linux, `IPlatformOffscreenWebView`) are painted by the control and follow every animation;
 `MediaPlayerView` draws the decoded frames itself on every backend, so video follows the transforms too.
 
 **Colors, sizes and AnimateTo** go through the properties of the control at every frame (`BackColor`, `ForeColor`,

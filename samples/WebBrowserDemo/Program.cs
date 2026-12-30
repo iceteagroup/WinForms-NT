@@ -9,7 +9,7 @@ using System.Windows.Forms.Platform;
 namespace WebBrowserDemo;
 
 /// <summary>
-///  WebBrowser on the real engine of the platform (WebView2 on Windows, WKWebView on macOS, WebKitGTK on Linux/X11): a page
+///  WebBrowser on the real engine of the platform (WebView2 on Windows, WKWebView on macOS, WebKitGTK on Linux): a page
 ///  served by an in-process HttpListener, the window.external bridge both ways, placement under WinForms-NT controls.
 ///  <c>WebBrowserDemo --auto &lt;screenshot.png&gt;</c> runs the scenario unattended (CI) and exits with 0 when every check
 ///  passed (see RunScenario).
@@ -131,8 +131,7 @@ public static class Program
 
     private static string EngineName
         => OperatingSystem.IsWindows() ? "WebView2" : OperatingSystem.IsMacOS() ? "WKWebView"
-            : OperatingSystem.IsLinux() ? (string.Equals(NativeUI.WebView, "WPE", StringComparison.OrdinalIgnoreCase) || Environment.GetEnvironmentVariable("SDL_VIDEODRIVER") is "wayland" or "offscreen"
-                || NTPlatform.Current.Name == "Wayland" ? "WPE WebKit" : "WebKitGTK") : "none";
+            : OperatingSystem.IsLinux() ? "WebKitGTK" : "none";
 
     private static int s_exitCode;
 
@@ -245,7 +244,7 @@ public static class Program
                         echoText = browser.Document?.GetElementById("echo")?.InnerText;
                         log($"GET with headers: {echoText}");
 
-                        // An offscreen engine (WPE) gets its input from the control: click and type through it.
+                        // An offscreen engine (WebKitGTK) gets its input from the control: click and type through it.
                         offscreen = typeof(WebBrowser).GetProperty("NTWebView", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.GetValue(browser) as IPlatformOffscreenWebView;
 
                         // Not GoBack: WebView2 keeps the POSTed /form page in its history, WebKit does not.
@@ -271,7 +270,7 @@ public static class Program
                         // Typed once the click focused the text box.
                         if (offscreen is not null)
                         {
-                            foreach (char c in "wpe!")
+                            foreach (char c in "web!")
                             {
                                 offscreen.SendCharacter(c, Keys.None);
                             }
@@ -300,7 +299,7 @@ public static class Program
                         if (offscreen is not null)
                         {
                             Check(host.Calls.Count - calls >= 2, "a click given to the offscreen view reached the page's button", failures);
-                            Check(typedText == "wpe", "keys given to the offscreen view were typed into the page", failures);
+                            Check(typedText == "web", "keys given to the offscreen view were typed into the page", failures);
                         }
                         foreach (string failure in failures)
                         {
@@ -348,9 +347,7 @@ public static class Program
             ? "System.Windows.Forms.Platform.Edge.WebView2Host, System.Windows.Forms.WebView.Windows"
             : OperatingSystem.IsMacOS()
                 ? "System.Windows.Forms.Platform.Cocoa.WKWebViewHost, System.Windows.Forms.WebView.Mac"
-                : EngineName == "WPE WebKit"
-                    ? "System.Windows.Forms.Platform.WebKit.WpeWebKit, System.Windows.Forms.WebView.Linux"
-                    : "System.Windows.Forms.Platform.WebKit.WebKitGtk, System.Windows.Forms.WebView.Linux";
+                : "System.Windows.Forms.Platform.WebKit.WebKitGtk, System.Windows.Forms.WebView.Linux";
         return Type.GetType(typeName, throwOnError: false)?.GetProperty("LastError")?.GetValue(null) as string;
     }
 
@@ -388,8 +385,8 @@ public static class Program
     }
 
     /// <summary>
-    ///  Saves the form as WinForms-NT paints it (<c>Control.DrawToBitmap</c>): with an offscreen engine (WPE) the page is
-    ///  part of it; a native view (WebView2, WKWebView, WebKitGTK) is not.
+    ///  Saves the form as WinForms-NT paints it (<c>Control.DrawToBitmap</c>): with an offscreen engine (WebKitGTK) the page is
+    ///  part of it; a native view (WebView2, WKWebView) is not.
     /// </summary>
     private static void SaveFormPicture(Form form, string path, Action<string> log)
     {

@@ -436,11 +436,10 @@ The platform is chosen as in WPF-NT (`WpfNt.Platform.PlatformServices`), by `NTP
    | Linux, FreeBSD: an X11 session (`DISPLAY` only) | X11, Sdl |
    | Linux, FreeBSD: a Wayland session (`WAYLAND_DISPLAY` only) | Wayland, Sdl (SDL's own Wayland client) |
    | Linux, FreeBSD: Wayland with XWayland (both set) | Wayland, X11 (through XWayland), Sdl |
-   | the same, when the application ships System.Windows.Forms.WebView.Linux, WebKitGTK 6.0 is installed and WPE WebKit 2.0 is not (Ubuntu 24.04, Fedora) | X11 (through XWayland), Wayland, Sdl: web views need X11 there |
    | Linux, FreeBSD: no display (neither set) | none: headless |
 
    On a Wayland session the native Wayland backend comes first (see "Wayland backend": windows, popups, input and touch,
-   scales, cursors, the clipboard, drag and drop with other applications, the StatusNotifierItem tray, WPE web views;
+   scales, cursors, the clipboard, drag and drop with other applications, the StatusNotifierItem tray, web views;
    the PRIMARY selection, screen capture, tablets). When it cannot
    start (an old libwayland, no libxkbcommon, a compositor without `xdg_wm_base`), X11 is tried next through XWayland
    when `DISPLAY` is set too, then SDL (a Wayland client of its own). X11 comes before SDL there, where WPF-NT tries SDL
@@ -719,9 +718,8 @@ D-Bus (the tray, the desktop portal, AT-SPI2) is WinForms-NT's managed client (`
   `org.freedesktop.appearance color-scheme` of the XDG desktop portal (followed at run time) or the GTK theme name;
   `Application.NTOnSystemColorModeChanged` repaints when it switches. Cursors: the cursor theme through libXcursor (CSS
   names, then the X names), the core cursor font otherwise, custom cursors as ARGB Xcursor images at the device scale.
-- **Web views.** `CreateWebView` loads the WebKitGTK host of `System.Windows.Forms.WebView.Linux` by reflection with the
-  backend's display and window: the GTK window of the view is reparented under the X window, exactly as with SDL3 on
-  X11 (`WINFORMSNT_WEBVIEW=WPE` uses WPE WebKit offscreen).
+- **Web views.** `CreateWebView` loads the WebKitGTK host of `System.Windows.Forms.WebView.Linux` by reflection: it
+  renders offscreen and the control paints it, the same on the Wayland and SDL3 backends (docs/WEBBROWSER.md).
 - **Accessibility.** The AT-SPI2 bridge of `src/Shared/Linux` (compiled into the Wayland, X11 and SDL3 backends), the
   X window being an `IAtSpiWindowHost`: extents in screen pixels from the window's position on the root window,
   activation from `FocusIn`/`FocusOut`, the caret from `SetTextEditing`.
@@ -872,12 +870,9 @@ has no `wl_compositor`, `wl_shm` or `xdg_wm_base`.
   StatusNotifierWatcher on the session bus (KDE Plasma, GNOME with the AppIndicator extension, waybar...) the icon is
   inert. Verified against a private `dbus-daemon --session` with a watcher stub (registration, the Title property,
   Activate and ContextMenu as left and right clicks, a dbusmenu `clicked` event as the menu item's click).
-- **Web views.** `CreateWebView` loads WPE WebKit 2.0 from `System.Windows.Forms.WebView.Linux` (rendered offscreen and
-  painted by the control, as SDL3 does on Wayland: a Wayland surface cannot host GTK's X11 child window); its GLib main
-  context runs as an event pump of the loop (8 ms slices). `WINFORMSNT_WEBVIEW=None` disables web views. Verified:
-  `WebBrowserDemo --auto` passes on the Wayland backend under sway 1.9 with WPE WebKit 2.48.3 and WPEBackend-fdo 1.16
-  (Debian's packages with their GStreamer 1.26 and GLib 2.84 in a private `LD_LIBRARY_PATH` on Ubuntu 24.04, whose own
-  archive has no WPE): page to host and host to page calls, navigation, POST bodies and headers, offscreen input.
+- **Web views.** `CreateWebView` loads the WebKitGTK host of `System.Windows.Forms.WebView.Linux` (rendered offscreen and
+  painted by the control, as on every Linux backend); its GLib main context runs as an event pump of the loop (8 ms
+  slices). `WINFORMSNT_WEBVIEW=None` disables web views.
 - **Window icons and the bell.** `SetIcon` uses `xdg-toplevel-icon-v1` when the compositor has it: square ARGB buffers
   at the sizes the compositor asks for (else 32 and 48) and the icon's own, applied with the next commit; otherwise the
   compositor shows the icon of the desktop entry of the app id (the entry assembly's name), as for every Wayland client.
@@ -1873,7 +1868,7 @@ logical values to native units with the scale of the moment, so the same values 
 outside the core, one assembly per platform loaded by reflection by the Win32 and SDL backends:
 `System.Windows.Forms.WebView.Windows` (WebView2 Core API),
 `System.Windows.Forms.WebView.Mac` (WKWebView through the Objective-C runtime) and
-`System.Windows.Forms.WebView.Linux` (WebKitGTK 6.0 on X11; WPE WebKit 2.0 rendered offscreen on Wayland). The Android
+`System.Windows.Forms.WebView.Linux` (WebKitGTK 4.1, rendered offscreen). The Android
 and iOS backends host `android.webkit.WebView` and `WKWebView` themselves (`AndroidWebView`, `IOSWebView`): the native view
 sits above the WinForms-NT view and leaves out the windows WinForms-NT draws above the control's window (menus, dropdowns,
 tooltips; `WebViewRegion`); on Android the view lives on the main thread and the calls and events cross threads. An engine

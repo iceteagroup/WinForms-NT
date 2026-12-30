@@ -8,10 +8,8 @@ using System.Runtime.InteropServices;
 namespace System.Windows.Forms.Platform.WebKit;
 
 /// <summary>
-///  The part of the WebKit hosts that does not depend on how the view is shown: navigation, history, script, the
-///  script bridge, settings and the engine events, on the WebKit GLib API that WebKitGTK 6.0 (<see cref="WebKitGtkWebView"/>,
-///  a native child window on X11) and WPE WebKit 2.0 (<see cref="WpeWebView"/>, rendered offscreen) share. The library
-///  the calls go to is chosen at run time (<see cref="WebKitLibraries"/>).
+///  The part of the WebKitGTK 4.1 host that does not depend on how the view is shown: navigation, history, script, the
+///  script bridge, settings and the engine events. <see cref="WebKitGtkWebView"/> draws it and gives it its input.
 /// </summary>
 /// <remarks>
 ///  The script bridge contract of <see cref="IPlatformWebView"/>: <c>window.__wfntPostMessage</c> posts to the
@@ -57,7 +55,7 @@ public abstract unsafe class WebKitWebViewBase : IPlatformWebView
         WebKitNative.SettingsSetEnableDeveloperExtras(settings, _devToolsEnabled);
 
         _contentManager = WebKitNative.GetUserContentManager(_webView);
-        WebKitNative.RegisterScriptMessageHandler(_contentManager, MessageHandler, null);
+        WebKitNative.RegisterScriptMessageHandler(_contentManager, MessageHandler);
         AddScriptToExecuteOnDocumentCreated(Prelude);
 
         GObject.Connect(_contentManager, "script-message-received::" + MessageHandler, (nint)(delegate* unmanaged<nint, nint, nint, void>)&OnScriptMessage, self);
@@ -68,7 +66,7 @@ public abstract unsafe class WebKitWebViewBase : IPlatformWebView
         GObject.Connect(_webView, "notify::uri", (nint)(delegate* unmanaged<nint, nint, nint, void>)&OnUriChanged, self);
         GObject.Connect(_webView, "notify::estimated-load-progress", (nint)(delegate* unmanaged<nint, nint, nint, void>)&OnProgressChanged, self);
         GObject.Connect(_webView, "mouse-target-changed", (nint)(delegate* unmanaged<nint, nint, uint, nint, void>)&OnMouseTargetChanged, self);
-        GObject.Connect(_webView, "context-menu", (nint)(delegate* unmanaged<nint, nint, nint, nint, int>)&OnContextMenu, self);
+        GObject.Connect(_webView, "context-menu", (nint)(delegate* unmanaged<nint, nint, nint, nint, nint, int>)&OnContextMenu, self);
         GObject.Connect(_webView, "script-dialog", (nint)(delegate* unmanaged<nint, nint, nint, int>)&OnScriptDialog, self);
     }
 
@@ -102,7 +100,7 @@ public abstract unsafe class WebKitWebViewBase : IPlatformWebView
         bool http = uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps;
         if (http && postData is { Length: > 0 })
         {
-            // WebKitGTK 6.0 cannot send a body: libsoup sends the request, the view shows the response (WebKitPost).
+            // WebKitGTK cannot send a body: libsoup sends the request, the view shows the response (WebKitPost).
             WebViewNavigationStartingEventArgs starting = new(uri);
             NavigationStarting?.Invoke(this, starting);
             if (starting.Cancel || _disposed)
@@ -274,8 +272,22 @@ public abstract unsafe class WebKitWebViewBase : IPlatformWebView
 
     public double ZoomFactor
     {
-        get => WebKitNative.GetZoomLevel(_webView);
-        set => WebKitNative.SetZoomLevel(_webView, value);
+        get => _zoom;
+        set
+        {
+            _zoom = value;
+            WebKitNative.SetZoomLevel(_webView, _zoom * _scale);
+        }
+    }
+
+    private double _zoom = 1;
+    private protected double _scale = 1;
+
+    /// <summary>The scale of the window: the view has the size in device pixels, and WebKit's zoom makes a CSS pixel a logical unit.</summary>
+    private protected void SetScale(double scale)
+    {
+        _scale = scale;
+        WebKitNative.SetZoomLevel(_webView, _zoom * _scale);
     }
 
     public string? UserAgent
@@ -293,7 +305,7 @@ public abstract unsafe class WebKitWebViewBase : IPlatformWebView
 
     /// <summary>
     ///  WebKit's developer extras (<c>webkit_settings_set_enable_developer_extras</c>): the Web Inspector, with "Inspect
-    ///  Element" in the context menu on WebKitGTK; on WPE WebKit, WebKit's remote inspector.
+    ///  Element" in the context menu.
     /// </summary>
     public bool DevToolsEnabled
     {
@@ -308,23 +320,8 @@ public abstract unsafe class WebKitWebViewBase : IPlatformWebView
         }
     }
 
-    private static bool s_devToolsHintShown;
-
-    /// <summary>
-    ///  Opens the Web Inspector in its own window (WebKitGTK, <see cref="WebKitGtkWebView"/>). Not supported on WPE WebKit,
-    ///  which has no inspector window (WebKit's remote inspector is the way there); this says so once on the standard error.
-    /// </summary>
-    public virtual void OpenDevTools()
-    {
-        if (s_devToolsHintShown)
-        {
-            return;
-        }
-
-        s_devToolsHintShown = true;
-        Console.Error.WriteLine("WinForms-NT: OpenDevToolsWindow is not supported on WPE WebKit, which has no inspector "
-            + "window; use WebKit's remote inspector (WEBKIT_INSPECTOR_SERVER or WEBKIT_INSPECTOR_HTTP_SERVER, see WebKit's documentation).");
-    }
+    /// <summary>Opens the Web Inspector in its own window.</summary>
+    public abstract void OpenDevTools();
 
     // -----------------------------------------------------------------------------------------------------------
     // Events
@@ -350,21 +347,21 @@ public abstract unsafe class WebKitWebViewBase : IPlatformWebView
 
     public event EventHandler<WebMessageReceivedEventArgs>? WebMessageReceived;
 
-    public event EventHandler? GotFocus;
-
-    private protected void RaiseGotFocus() => GotFocus?.Invoke(this, EventArgs.Empty);
+    // The control has the focus and the keys: it gives them to the page, after the form's shortcuts.
+    public event EventHandler? GotFocus
+    {
+        add { }
+        remove { }
+    }
 
     public event EventHandler<WebViewFocusLeavingEventArgs>? FocusLeaving;
 
     public event EventHandler<WebViewContextMenuRequestedEventArgs>? ContextMenuRequested;
 
-    public event EventHandler<WebViewAcceleratorKeyEventArgs>? AcceleratorKeyPressed;
-
-    private protected bool RaiseAcceleratorKeyPressed(Keys key)
+    public event EventHandler<WebViewAcceleratorKeyEventArgs>? AcceleratorKeyPressed
     {
-        WebViewAcceleratorKeyEventArgs e = new(key);
-        AcceleratorKeyPressed?.Invoke(this, e);
-        return e.Handled;
+        add { }
+        remove { }
     }
 
     public event EventHandler<WebViewNavigationStartingEventArgs>? DownloadStarting;
@@ -562,44 +559,102 @@ public abstract unsafe class WebKitWebViewBase : IPlatformWebView
         if (From(data) is { } self)
         {
             string text = Marshal.PtrToStringUTF8(WebKitNative.HitTestResultGetLinkUri(hitTest)) ?? string.Empty;
-            Guard(() => self.StatusTextChanged?.Invoke(self, new WebViewStatusTextChangedEventArgs(text)));
+            Guard(() =>
+            {
+                self.OnPointerTarget(WebKitNative.HitTestResultIsLink(hitTest), WebKitNative.HitTestResultIsEditable(hitTest));
+                self.StatusTextChanged?.Invoke(self, new WebViewStatusTextChangedEventArgs(text));
+            });
+        }
+    }
+
+    /// <summary>The element under the pointer changed.</summary>
+    private protected abstract void OnPointerTarget(bool link, bool editable);
+
+    /// <summary>Where the context menu was asked for, in view coordinates; (-1, -1) from the keyboard.</summary>
+    private protected abstract Point ContextMenuLocation { get; }
+
+    /// <summary>Shows the page's context menu (a WebKitContextMenu and its WebKitHitTestResult, valid during the call).</summary>
+    private protected abstract void ShowContextMenu(nint menu, nint hitTest, Point location);
+
+    /// <summary>Shows a dialog of the page; <paramref name="complete"/> gets the answer, now or later.</summary>
+    private protected abstract void ShowScriptDialog(WebViewScriptDialogKind kind, string message, string defaultText, Action<bool, string> complete);
+
+    /// <summary>A page opens in a new window (a context menu item): as a link with a target.</summary>
+    private protected void RequestNewWindow(string address)
+    {
+        Uri? uri = Uri.TryCreate(address, UriKind.Absolute, out Uri? result) ? result : null;
+        WebViewNewWindowRequestedEventArgs e = new(uri, isUserInitiated: true);
+        NewWindowRequested?.Invoke(this, e);
+        if (!e.Cancel && uri is not null)
+        {
+            // No separate windows: the page opens in this view.
+            WebKitNative.LoadUri(_webView, uri.AbsoluteUri);
         }
     }
 
     [UnmanagedCallersOnly]
-    private static int OnContextMenu(nint webView, nint menu, nint hitTest, nint data)
+    private static int OnContextMenu(nint webView, nint menu, nint gdkEvent, nint hitTest, nint data)
+    {
+        if (From(data) is { } self)
+        {
+            Guard(() =>
+            {
+                WebViewContextMenuRequestedEventArgs e = new(self.ContextMenuLocation);
+                self.ContextMenuRequested?.Invoke(self, e);
+                if (!e.Cancel && !self._disposed)
+                {
+                    self.ShowContextMenu(menu, hitTest, e.Location);
+                }
+            });
+        }
+
+        // Never GTK's own menu: it would open relative to the offscreen window.
+        return 1;
+    }
+
+    [UnmanagedCallersOnly]
+    private static int OnScriptDialog(nint webView, nint dialog, nint data)
     {
         if (From(data) is not { } self)
         {
             return 0;
         }
 
-        bool cancel = false;
-        Guard(() =>
+        int type = WebKitNative.ScriptDialogGetDialogType(dialog);
+        string message = Marshal.PtrToStringUTF8(WebKitNative.ScriptDialogGetMessage(dialog)) ?? string.Empty;
+        string defaultText = type == WebKitNative.ScriptDialogPrompt
+            ? Marshal.PtrToStringUTF8(WebKitNative.ScriptDialogPromptGetDefaultText(dialog)) ?? string.Empty
+            : string.Empty;
+        if (type != WebKitNative.ScriptDialogPrompt || message != SyncMarker)
         {
-            WebViewContextMenuRequestedEventArgs e = new(new Point(-1, -1));
-            self.ContextMenuRequested?.Invoke(self, e);
-            cancel = e.Cancel;
-        });
+            // WebKit's own dialog is a GTK widget inside the offscreen view: the control shows one instead. The page waits
+            // until the dialog is closed.
+            WebKitNative.ScriptDialogRef(dialog);
+            Guard(() => self.ShowScriptDialog((WebViewScriptDialogKind)type, message, defaultText, (accepted, text) =>
+            {
+                if (type == WebKitNative.ScriptDialogPrompt)
+                {
+                    if (accepted)
+                    {
+                        WebKitNative.ScriptDialogPromptSetText(dialog, text);
+                    }
+                }
+                else if (type != WebKitNative.ScriptDialogAlert)
+                {
+                    WebKitNative.ScriptDialogConfirmSetConfirmed(dialog, accepted);
+                }
 
-        return cancel ? 1 : 0;
-    }
-
-    [UnmanagedCallersOnly]
-    private static int OnScriptDialog(nint webView, nint dialog, nint data)
-    {
-        if (From(data) is not { } self || WebKitNative.ScriptDialogGetDialogType(dialog) != WebKitNative.ScriptDialogPrompt
-            || Marshal.PtrToStringUTF8(WebKitNative.ScriptDialogGetMessage(dialog)) != SyncMarker)
-        {
-            return 0;
+                WebKitNative.ScriptDialogClose(dialog);
+                WebKitNative.ScriptDialogUnref(dialog);
+            }));
+            return 1;
         }
 
         // window.__wfntSendSync: the page waits for the answer.
-        string message = Marshal.PtrToStringUTF8(WebKitNative.ScriptDialogPromptGetDefaultText(dialog)) ?? string.Empty;
         string reply = "{}";
         Guard(() =>
         {
-            WebMessageReceivedEventArgs e = new(message, isSynchronous: true);
+            WebMessageReceivedEventArgs e = new(defaultText, isSynchronous: true);
             self.WebMessageReceived?.Invoke(self, e);
             reply = e.Reply ?? "{}";
         });
@@ -609,14 +664,14 @@ public abstract unsafe class WebKitWebViewBase : IPlatformWebView
     }
 
     [UnmanagedCallersOnly]
-    private static void OnScriptMessage(nint manager, nint value, nint data)
+    private static void OnScriptMessage(nint manager, nint result, nint data)
     {
         if (From(data) is not { } self)
         {
             return;
         }
 
-        string message = GLib.TakeString(Jsc.ValueToString(value)) ?? string.Empty;
+        string message = GLib.TakeString(Jsc.ValueToString(WebKitNative.JavascriptResultGetJsValue(result))) ?? string.Empty;
         Guard(() =>
         {
             if (WebViewHostScripts.TryParseHostMessage(message, out WebViewHostMessage host))

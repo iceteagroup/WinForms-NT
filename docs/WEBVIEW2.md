@@ -11,8 +11,7 @@ WinForms-NT platform, on the web engine abstraction of `WebBrowser` (`IPlatformW
 |---|---|
 | Windows | Microsoft Edge WebView2 (`System.Windows.Forms.WebView.Windows`, the Core API of Microsoft's package) |
 | macOS | WKWebView (`System.Windows.Forms.WebView.Mac`) |
-| Linux (X11, XWayland) | WebKitGTK 6.0 (`System.Windows.Forms.WebView.Linux`) |
-| Linux (Wayland) | WPE WebKit 2.0 rendered offscreen, painted by the control (`System.Windows.Forms.WebView.Linux`) |
+| Linux | WebKitGTK 4.1 rendered offscreen, painted by the control (`System.Windows.Forms.WebView.Linux`) |
 | Android | `android.webkit.WebView` (`System.Windows.Forms.Android`) |
 | iOS | `WKWebView` (`System.Windows.Forms.iOS`) |
 | Tests, CI, servers | the headless engine of the headless platform (`HeadlessWebView`) |
@@ -125,9 +124,6 @@ assemblies have different names, so both load side by side at run time.)
   - Linux, WebKitGTK: the developer extras (`webkit_settings_set_enable_developer_extras`: "Inspect Element" in the
     context menu); `OpenDevToolsWindow` shows the Web Inspector (`webkit_web_inspector_show`) in its own window. With
     the setting off it does nothing, as WebKit's inspector needs the developer extras.
-  - Linux, WPE WebKit: the developer extras; no inspector window, so `OpenDevToolsWindow` is not supported (the
-    standard error says so once). WebKit's remote inspector (`WEBKIT_INSPECTOR_SERVER`, `WEBKIT_INSPECTOR_HTTP_SERVER`)
-    is the way there; it was not verified with WinForms-NT.
   - macOS, WKWebView: `isInspectable` (macOS 13.3 and later; earlier versions have no public switch): Safari's Develop
     menu attaches to the page (Safari Settings, Advanced, "Show features for web developers"; then Develop, this Mac,
     the page). `OpenDevToolsWindow` is not supported, WKWebView has no API to open Web Inspector from the application
@@ -173,7 +169,7 @@ Common to every engine:
   `IsBuiltInErrorPageEnabled`, `IsPasswordAutosaveEnabled`, `IsGeneralAutofillEnabled`, `IsPinchZoomEnabled`,
   `IsSwipeNavigationEnabled`, `IsReputationCheckingRequired`, `IsNonClientRegionSupportEnabled`;
   `CoreWebView2ControllerOptions` and `CreationProperties` profile/InPrivate/locale values are kept, not applied.
-- Inert members: `OpenDevToolsWindow` on macOS and WPE WebKit (see "Developer tools": a message on the standard
+- Inert members: `OpenDevToolsWindow` on macOS (see "Developer tools": a message on the standard
   error) and on Android and iOS, `TrySuspendAsync` (returns `false`), `Resume`, `IsMuted` (kept), `BrowserProcessId` (0);
   `PermissionRequested` and `ProcessFailed` are never raised (the engines answer permission requests with their own
   prompts); `CallDevToolsProtocolMethodAsync` throws `NotSupportedException`.
@@ -187,18 +183,18 @@ Common to every engine:
 
 Per engine:
 
-| | Edge WebView2 (Windows) | WKWebView (macOS) | WebKitGTK (Linux X11) | WPE WebKit (Linux Wayland) | android.webkit.WebView | WKWebView (iOS) | Headless |
-|---|---|---|---|---|---|---|---|
-| `chrome.webview` | the WinForms-NT object replaces the native one | injected | injected | injected | injected (document start with androidx.webkit, else at commit/finish and in `NavigateToString` HTML) | injected | not run (tests post the messages) |
-| `hostObjects.sync` | yes (the host's `IDispatch` channel) | yes (a blocking prompt panel) | yes (`script-dialog`) | yes (`script-dialog`) | yes (`@JavascriptInterface`, JavaBridge thread) | yes (a blocking prompt panel) | with `SupportsSynchronousMessages` |
-| `HttpStatusCode` | yes | yes | yes (main resource response) | yes | 200 or the error status (`onReceivedHttpError`) | yes (navigation response) | 200 |
-| `WebErrorStatus` | the engine's | from the error text | from the error text (POST: GLib error domains) | same as WebKitGTK | Android error codes | `NSURLErrorDomain` codes | n/a |
-| `CapturePreviewAsync` | `CapturePreviewAsync` of the engine | `takeSnapshot` | `webkit_web_view_get_snapshot` | the last frame | the view drawn into a bitmap | `takeSnapshot` | a white picture |
-| `ZoomFactor` | the controller's | `pageZoom` | zoom level | zoom level | text zoom | `pageZoom` | kept |
-| `OpenDevToolsWindow`, `AreDevToolsEnabled` | Edge's DevTools window, Edge's setting | not supported (a message), `isInspectable` (13.3+: Safari's Develop menu) | the Web Inspector window, developer extras | not supported (a message; remote inspector), developer extras | nothing, kept | nothing, kept | recorded (`DevToolsOpenCount`, `DevToolsEnabled`) |
-| `RemoveScriptToExecuteOnDocumentCreated` | engine ids | `removeAllUserScripts` + re-add | `webkit_user_content_manager_remove_script` | same as WebKitGTK | yes | `removeAllUserScripts` + re-add | removed |
-| User zoom gestures, `ZoomFactorChanged` | not reported | not reported | not reported | not reported | not reported | not reported | n/a |
-| Status of the code | written, compile-checked | written, compile-checked | verified (`WebView2Demo --auto` under Xvfb) | verified (`WebView2Demo --auto`, WPE 2.48) | verified with `WebBrowser` (Gallery.Android); the control is the same code | written (not compiled here), run by the iOS CI job | unit tests |
+| | Edge WebView2 (Windows) | WKWebView (macOS) | WebKitGTK (Linux) | android.webkit.WebView | WKWebView (iOS) | Headless |
+|---|---|---|---|---|---|---|
+| `chrome.webview` | the WinForms-NT object replaces the native one | injected | injected | injected (document start with androidx.webkit, else at commit/finish and in `NavigateToString` HTML) | injected | not run (tests post the messages) |
+| `hostObjects.sync` | yes (the host's `IDispatch` channel) | yes (a blocking prompt panel) | yes (`script-dialog`) | yes (`@JavascriptInterface`, JavaBridge thread) | yes (a blocking prompt panel) | with `SupportsSynchronousMessages` |
+| `HttpStatusCode` | yes | yes | yes (main resource response) | 200 or the error status (`onReceivedHttpError`) | yes (navigation response) | 200 |
+| `WebErrorStatus` | the engine's | from the error text | from the error text (POST: GLib error domains) | Android error codes | `NSURLErrorDomain` codes | n/a |
+| `CapturePreviewAsync` | `CapturePreviewAsync` of the engine | `takeSnapshot` | `webkit_web_view_get_snapshot` | the view drawn into a bitmap | `takeSnapshot` | a white picture |
+| `ZoomFactor` | the controller's | `pageZoom` | zoom level | text zoom | `pageZoom` | kept |
+| `OpenDevToolsWindow`, `AreDevToolsEnabled` | Edge's DevTools window, Edge's setting | not supported (a message), `isInspectable` (13.3+: Safari's Develop menu) | the Web Inspector window, developer extras | nothing, kept | nothing, kept | recorded (`DevToolsOpenCount`, `DevToolsEnabled`) |
+| `RemoveScriptToExecuteOnDocumentCreated` | engine ids | `removeAllUserScripts` + re-add | `webkit_user_content_manager_remove_script` | yes | `removeAllUserScripts` + re-add | removed |
+| User zoom gestures, `ZoomFactorChanged` | not reported | not reported | not reported | not reported | not reported | n/a |
+| Status of the code | written, compile-checked | written, compile-checked | verified (`WebView2Demo --auto` under Xvfb) | verified with `WebBrowser` (Gallery.Android); the control is the same code | written (not compiled here), run by the iOS CI job | unit tests |
 
 ## Verified
 

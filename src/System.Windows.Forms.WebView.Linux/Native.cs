@@ -6,11 +6,11 @@ namespace System.Windows.Forms.Platform.WebKit;
 
 // The native API used by the WebKitGTK host. Only what WebKitGtkWebView needs, from:
 //   libglib-2.0 / libgobject-2.0  main loop, signals, memory
-//   libgtk-4                      the toplevel window that holds the web view (X11 backend), key events
-//   libwebkitgtk-6.0              WebKitWebView and friends (WebKitGTK 2.40+ API for GTK 4)
-//   libjavascriptcoregtk-6.0      JSCValue results of scripts and script messages
+//   libgtk-3 / libgdk-3           the offscreen window that holds the web view, its input events
+//   libcairo                      the frames of that window and the snapshots of the page
+//   libwebkit2gtk-4.1             WebKitWebView and friends (WebKitGTK 2.40+ API for GTK 3)
+//   libjavascriptcoregtk-4.1      JSCValue results of scripts and script messages
 //   libsoup-3.0                   POST requests of WebBrowser.Navigate (WebKitPost)
-//   libX11 / libXext              reparenting under the SDL window, placement, shape (clip), input focus
 // Pointers to GObjects are nint. Strings passed in are UTF-8; strings returned are owned by the callee unless noted.
 
 internal static unsafe partial class GLib
@@ -25,12 +25,27 @@ internal static unsafe partial class GLib
     [return: MarshalAs(UnmanagedType.I4)]
     internal static partial bool MainContextPending(nint context);
 
+    [LibraryImport(Lib, EntryPoint = "g_strdup", StringMarshalling = StringMarshalling.Utf8)]
+    internal static partial nint StrDup(string text);
+
     [LibraryImport(Lib, EntryPoint = "g_free")]
     internal static partial void Free(nint memory);
 
-    /// <summary><c>g_idle_add</c>: <paramref name="function"/> (<c>gboolean (*)(gpointer)</c>) runs on the next turn of the GLib loop.</summary>
-    [LibraryImport(Lib, EntryPoint = "g_idle_add")]
-    internal static partial uint IdleAdd(nint function, nint data);
+    /// <summary>GDK redraws at 120: a function of this priority runs after the pending redraws.</summary>
+    internal const int PriorityAfterRedraw = 130;
+
+    /// <summary><c>g_idle_add_full</c>: <paramref name="function"/> (<c>gboolean (*)(gpointer)</c>) runs on a next turn of the GLib loop.</summary>
+    [LibraryImport(Lib, EntryPoint = "g_idle_add_full")]
+    internal static partial uint IdleAdd(int priority, nint function, nint data, nint destroyData);
+
+    [LibraryImport(Lib, EntryPoint = "g_source_remove")]
+    internal static partial int SourceRemove(uint source);
+
+    [LibraryImport(Lib, EntryPoint = "g_log_set_handler", StringMarshalling = StringMarshalling.Utf8)]
+    internal static partial uint LogSetHandler(string domain, int levels, nint handler, nint data);
+
+    [LibraryImport(Lib, EntryPoint = "g_log_remove_handler", StringMarshalling = StringMarshalling.Utf8)]
+    internal static partial void LogRemoveHandler(string domain, uint handler);
 
     [LibraryImport(Lib, EntryPoint = "g_error_free")]
     internal static partial void ErrorFree(nint error);
@@ -44,6 +59,12 @@ internal static unsafe partial class GLib
     [LibraryImport(Lib, EntryPoint = "g_setenv", StringMarshalling = StringMarshalling.Utf8)]
     [return: MarshalAs(UnmanagedType.I4)]
     internal static partial bool SetEnv(string name, string value, [MarshalAs(UnmanagedType.I4)] bool overwrite);
+
+    [LibraryImport(Lib, EntryPoint = "g_getenv", StringMarshalling = StringMarshalling.Utf8)]
+    private static partial nint GetEnvCore(string name);
+
+    /// <summary>A variable of the native environment (<c>g_getenv</c>; the string is not ours to free).</summary>
+    internal static string? GetEnv(string name) => Marshal.PtrToStringUTF8(GetEnvCore(name));
 
     [LibraryImport(Lib, EntryPoint = "g_uri_to_string")]
     internal static partial nint UriToString(nint uri);
@@ -100,11 +121,35 @@ internal static unsafe partial class GObject
     [LibraryImport(Lib, EntryPoint = "g_signal_handlers_disconnect_matched")]
     internal static partial uint SignalHandlersDisconnectMatched(nint instance, int mask, uint signalId, uint detail, nint closure, nint func, nint data);
 
+    [LibraryImport(Lib, EntryPoint = "g_signal_stop_emission_by_name", StringMarshalling = StringMarshalling.Utf8)]
+    internal static partial void SignalStopEmissionByName(nint instance, string signal);
+
     [LibraryImport(Lib, EntryPoint = "g_object_ref")]
     internal static partial nint Ref(nint obj);
 
     [LibraryImport(Lib, EntryPoint = "g_object_unref")]
     internal static partial void Unref(nint obj);
+
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct TypeQuery
+    {
+        public nuint Type;
+        public nint Name;
+        public uint ClassSize;
+        public uint InstanceSize;
+    }
+
+    [LibraryImport(Lib, EntryPoint = "g_type_query")]
+    internal static partial void QueryType(nuint type, TypeQuery* query);
+
+    [LibraryImport(Lib, EntryPoint = "g_type_register_static_simple", StringMarshalling = StringMarshalling.Utf8)]
+    internal static partial nuint RegisterType(nuint parent, string name, uint classSize, nint classInit, uint instanceSize, nint instanceInit, int flags);
+
+    [LibraryImport(Lib, EntryPoint = "g_type_class_ref")]
+    internal static partial nint ClassRef(nuint type);
+
+    [LibraryImport(Lib, EntryPoint = "g_object_new_with_properties")]
+    internal static partial nint NewWithProperties(nuint type, uint count, nint names, nint values);
 
     /// <summary>G_SIGNAL_MATCH_DATA: disconnects every handler connected with a given user data.</summary>
     internal const int SignalMatchData = 1 << 4;
@@ -114,87 +159,152 @@ internal static unsafe partial class GObject
 
 internal static unsafe partial class Gtk
 {
-    private const string Lib = "libgtk-4.so.1";
-
-    internal const int PhaseCapture = 1;
-    internal const uint ShiftMask = 1 << 0;
-    internal const uint ControlMask = 1 << 2;
-    internal const uint AltMask = 1 << 3;
-
-    [LibraryImport(Lib, EntryPoint = "gdk_set_allowed_backends", StringMarshalling = StringMarshalling.Utf8)]
-    internal static partial void GdkSetAllowedBackends(string backends);
+    private const string Lib = "libgtk-3.so.0";
+    private const string GdkLib = "libgdk-3.so.0";
 
     [LibraryImport(Lib, EntryPoint = "gtk_init_check")]
     [return: MarshalAs(UnmanagedType.I4)]
-    internal static partial bool InitCheck();
+    internal static partial bool InitCheck(nint argc, nint argv);
 
-    [LibraryImport(Lib, EntryPoint = "gtk_window_new")]
-    internal static partial nint WindowNew();
+    [LibraryImport(Lib, EntryPoint = "gtk_offscreen_window_get_type")]
+    internal static partial nuint OffscreenWindowGetType();
 
-    [LibraryImport(Lib, EntryPoint = "gtk_window_set_decorated")]
-    internal static partial void WindowSetDecorated(nint window, [MarshalAs(UnmanagedType.I4)] bool setting);
+    [LibraryImport(Lib, EntryPoint = "gtk_window_get_type")]
+    internal static partial nuint WindowGetType();
 
-    [LibraryImport(Lib, EntryPoint = "gtk_window_set_child")]
-    internal static partial void WindowSetChild(nint window, nint child);
+    [LibraryImport(Lib, EntryPoint = "gtk_window_resize")]
+    internal static partial void WindowResize(nint window, int width, int height);
 
-    [LibraryImport(Lib, EntryPoint = "gtk_window_set_default_size")]
-    internal static partial void WindowSetDefaultSize(nint window, int width, int height);
+    [LibraryImport(Lib, EntryPoint = "gtk_container_add")]
+    internal static partial void ContainerAdd(nint container, nint widget);
 
-    [LibraryImport(Lib, EntryPoint = "gtk_window_destroy")]
-    internal static partial void WindowDestroy(nint window);
+    [LibraryImport(Lib, EntryPoint = "gtk_widget_show_all")]
+    internal static partial void WidgetShowAll(nint widget);
 
-    [LibraryImport(Lib, EntryPoint = "gtk_widget_realize")]
-    internal static partial void WidgetRealize(nint widget);
+    [LibraryImport(Lib, EntryPoint = "gtk_widget_hide")]
+    internal static partial void WidgetHide(nint widget);
 
-    [LibraryImport(Lib, EntryPoint = "gtk_widget_set_visible")]
-    internal static partial void WidgetSetVisible(nint widget, [MarshalAs(UnmanagedType.I4)] bool visible);
+    [LibraryImport(Lib, EntryPoint = "gtk_widget_destroy")]
+    internal static partial void WidgetDestroy(nint widget);
 
     [LibraryImport(Lib, EntryPoint = "gtk_widget_grab_focus")]
-    [return: MarshalAs(UnmanagedType.I4)]
-    internal static partial bool WidgetGrabFocus(nint widget);
-
-    [LibraryImport(Lib, EntryPoint = "gtk_widget_has_focus")]
-    [return: MarshalAs(UnmanagedType.I4)]
-    internal static partial bool WidgetHasFocus(nint widget);
+    internal static partial void WidgetGrabFocus(nint widget);
 
     [LibraryImport(Lib, EntryPoint = "gtk_widget_set_size_request")]
     internal static partial void WidgetSetSizeRequest(nint widget, int width, int height);
 
-    [LibraryImport(Lib, EntryPoint = "gtk_widget_add_controller")]
-    internal static partial void WidgetAddController(nint widget, nint controller);
+    [LibraryImport(Lib, EntryPoint = "gtk_widget_get_window")]
+    internal static partial nint WidgetGetWindow(nint widget);
 
-    [LibraryImport(Lib, EntryPoint = "gtk_event_controller_key_new")]
-    internal static partial nint EventControllerKeyNew();
+    [LibraryImport(Lib, EntryPoint = "gtk_widget_get_has_tooltip")]
+    [return: MarshalAs(UnmanagedType.I4)]
+    internal static partial bool WidgetGetHasTooltip(nint widget);
 
-    [LibraryImport(Lib, EntryPoint = "gtk_event_controller_set_propagation_phase")]
-    internal static partial void EventControllerSetPropagationPhase(nint controller, int phase);
+    [LibraryImport(Lib, EntryPoint = "gtk_main_do_event")]
+    internal static partial void MainDoEvent(nint gdkEvent);
 
-    [LibraryImport(Lib, EntryPoint = "gtk_native_get_surface")]
-    internal static partial nint NativeGetSurface(nint native);
+    [LibraryImport(Lib, EntryPoint = "gtk_settings_get_default")]
+    internal static partial nint SettingsGetDefault();
 
-    [LibraryImport(Lib, EntryPoint = "gdk_display_get_default")]
+    [LibraryImport(Lib, EntryPoint = "gtk_settings_set_long_property", StringMarshalling = StringMarshalling.Utf8)]
+    internal static partial void SettingsSetLongProperty(nint settings, string name, nint value, string origin);
+
+    [LibraryImport(Lib, EntryPoint = "gtk_action_get_label")]
+    internal static partial nint ActionGetLabel(nint action);
+
+    [LibraryImport(Lib, EntryPoint = "gtk_action_get_sensitive")]
+    [return: MarshalAs(UnmanagedType.I4)]
+    internal static partial bool ActionGetSensitive(nint action);
+
+    [LibraryImport(GdkLib, EntryPoint = "gdk_error_trap_push")]
+    internal static partial void GdkErrorTrapPush();
+
+    [LibraryImport(GdkLib, EntryPoint = "gdk_offscreen_window_get_surface")]
+    internal static partial nint GdkOffscreenWindowGetSurface(nint window);
+
+    [LibraryImport(GdkLib, EntryPoint = "gdk_event_new")]
+    internal static partial nint GdkEventNew(int type);
+
+    [LibraryImport(GdkLib, EntryPoint = "gdk_event_free")]
+    internal static partial void GdkEventFree(nint gdkEvent);
+
+    [LibraryImport(GdkLib, EntryPoint = "gdk_event_set_device")]
+    internal static partial void GdkEventSetDevice(nint gdkEvent, nint device);
+
+    [LibraryImport(GdkLib, EntryPoint = "gdk_event_set_source_device")]
+    internal static partial void GdkEventSetSourceDevice(nint gdkEvent, nint device);
+
+    [LibraryImport(GdkLib, EntryPoint = "gdk_display_get_default")]
     internal static partial nint GdkDisplayGetDefault();
 
-    [LibraryImport(Lib, EntryPoint = "gdk_x11_display_get_xdisplay")]
-    internal static partial nint GdkX11DisplayGetXDisplay(nint display);
+    [LibraryImport(GdkLib, EntryPoint = "gdk_display_get_default_seat")]
+    internal static partial nint GdkDisplayGetDefaultSeat(nint display);
 
-    [LibraryImport(Lib, EntryPoint = "gdk_x11_surface_get_xid")]
-    internal static partial nuint GdkX11SurfaceGetXid(nint surface);
+    [LibraryImport(GdkLib, EntryPoint = "gdk_seat_get_pointer")]
+    internal static partial nint GdkSeatGetPointer(nint seat);
 
-    [LibraryImport(Lib, EntryPoint = "gdk_texture_get_width")]
-    internal static partial int GdkTextureGetWidth(nint texture);
+    [LibraryImport(GdkLib, EntryPoint = "gdk_seat_get_keyboard")]
+    internal static partial nint GdkSeatGetKeyboard(nint seat);
 
-    [LibraryImport(Lib, EntryPoint = "gdk_texture_get_height")]
-    internal static partial int GdkTextureGetHeight(nint texture);
+    [LibraryImport(GdkLib, EntryPoint = "gdk_keymap_get_for_display")]
+    internal static partial nint GdkKeymapGetForDisplay(nint display);
 
-    /// <summary>Copies the texture as GDK_MEMORY_DEFAULT (B8G8R8A8 premultiplied on little-endian).</summary>
-    [LibraryImport(Lib, EntryPoint = "gdk_texture_download")]
-    internal static partial void GdkTextureDownload(nint texture, byte* data, nuint stride);
+    [LibraryImport(GdkLib, EntryPoint = "gdk_keymap_get_entries_for_keyval")]
+    [return: MarshalAs(UnmanagedType.I4)]
+    internal static partial bool GdkKeymapGetEntriesForKeyval(nint keymap, uint keyval, nint* keys, int* count);
+
+    [LibraryImport(GdkLib, EntryPoint = "gdk_unicode_to_keyval")]
+    internal static partial uint GdkUnicodeToKeyval(uint character);
+}
+
+internal static unsafe partial class Cairo
+{
+    private const string Lib = "libcairo.so.2";
+
+    /// <summary>CAIRO_FORMAT_ARGB32: premultiplied B, G, R, A bytes (little-endian), the layout of Format32bppPArgb.</summary>
+    internal const int FormatArgb32 = 0;
+    internal const int OperatorSource = 1;
+
+    [LibraryImport(Lib, EntryPoint = "cairo_image_surface_create_for_data")]
+    internal static partial nint ImageSurfaceCreateForData(nint data, int format, int width, int height, int stride);
+
+    [LibraryImport(Lib, EntryPoint = "cairo_image_surface_get_width")]
+    internal static partial int ImageSurfaceGetWidth(nint surface);
+
+    [LibraryImport(Lib, EntryPoint = "cairo_image_surface_get_height")]
+    internal static partial int ImageSurfaceGetHeight(nint surface);
+
+    [LibraryImport(Lib, EntryPoint = "cairo_create")]
+    internal static partial nint Create(nint surface);
+
+    [LibraryImport(Lib, EntryPoint = "cairo_destroy")]
+    internal static partial void Destroy(nint cr);
+
+    [LibraryImport(Lib, EntryPoint = "cairo_set_operator")]
+    internal static partial void SetOperator(nint cr, int op);
+
+    [LibraryImport(Lib, EntryPoint = "cairo_set_source_surface")]
+    internal static partial void SetSourceSurface(nint cr, nint surface, double x, double y);
+
+    [LibraryImport(Lib, EntryPoint = "cairo_rectangle")]
+    internal static partial void Rectangle(nint cr, double x, double y, double width, double height);
+
+    [LibraryImport(Lib, EntryPoint = "cairo_clip")]
+    internal static partial void Clip(nint cr);
+
+    [LibraryImport(Lib, EntryPoint = "cairo_paint")]
+    internal static partial void Paint(nint cr);
+
+    [LibraryImport(Lib, EntryPoint = "cairo_surface_flush")]
+    internal static partial void SurfaceFlush(nint surface);
+
+    [LibraryImport(Lib, EntryPoint = "cairo_surface_destroy")]
+    internal static partial void SurfaceDestroy(nint surface);
 }
 
 internal static unsafe partial class WebKitNative
 {
-    private const string Lib = "libwebkitgtk-6.0.so.4";
+    private const string Lib = "libwebkit2gtk-4.1.so.0";
 
     internal const int PolicyNavigationAction = 0;
     internal const int PolicyNewWindowAction = 1;
@@ -205,6 +315,8 @@ internal static unsafe partial class WebKitNative
     internal const int LoadCommitted = 2;
     internal const int LoadFinished = 3;
 
+    // The values of WebViewScriptDialogKind.
+    internal const int ScriptDialogAlert = 0;
     internal const int ScriptDialogPrompt = 2;
 
     internal const int InjectAllFrames = 0;
@@ -220,8 +332,20 @@ internal static unsafe partial class WebKitNative
     [LibraryImport(Lib, EntryPoint = "webkit_get_micro_version")]
     internal static partial uint GetMicroVersion();
 
-    [LibraryImport(Lib, EntryPoint = "webkit_web_view_new")]
-    internal static partial nint WebViewNew();
+    [LibraryImport(Lib, EntryPoint = "webkit_web_context_new")]
+    internal static partial nint WebContextNew();
+
+    [LibraryImport(Lib, EntryPoint = "webkit_web_context_set_sandbox_enabled")]
+    internal static partial void WebContextSetSandboxEnabled(nint context, [MarshalAs(UnmanagedType.I4)] bool enabled);
+
+    [LibraryImport(Lib, EntryPoint = "webkit_web_view_new_with_context")]
+    internal static partial nint WebViewNew(nint context);
+
+    [LibraryImport(Lib, EntryPoint = "webkit_web_view_download_uri", StringMarshalling = StringMarshalling.Utf8)]
+    internal static partial nint DownloadUri(nint view, string uri);
+
+    [LibraryImport(Lib, EntryPoint = "webkit_web_view_execute_editing_command", StringMarshalling = StringMarshalling.Utf8)]
+    internal static partial void ExecuteEditingCommand(nint view, string command);
 
     [LibraryImport(Lib, EntryPoint = "webkit_web_view_load_uri", StringMarshalling = StringMarshalling.Utf8)]
     internal static partial void LoadUri(nint view, string uri);
@@ -242,11 +366,11 @@ internal static unsafe partial class WebKitNative
     [LibraryImport(Lib, EntryPoint = "webkit_uri_request_get_http_headers")]
     internal static partial nint UriRequestGetHttpHeaders(nint request);
 
-    [LibraryImport(Lib, EntryPoint = "webkit_web_view_get_network_session")]
-    internal static partial nint GetNetworkSession(nint view);
+    [LibraryImport(Lib, EntryPoint = "webkit_web_view_get_context")]
+    internal static partial nint GetContext(nint view);
 
-    [LibraryImport(Lib, EntryPoint = "webkit_network_session_get_cookie_manager")]
-    internal static partial nint NetworkSessionGetCookieManager(nint session);
+    [LibraryImport(Lib, EntryPoint = "webkit_web_context_get_cookie_manager")]
+    internal static partial nint WebContextGetCookieManager(nint context);
 
     [LibraryImport(Lib, EntryPoint = "webkit_cookie_manager_get_cookies", StringMarshalling = StringMarshalling.Utf8)]
     internal static partial void CookieManagerGetCookies(nint manager, string uri, nint cancellable, nint callback, nint userData);
@@ -303,9 +427,6 @@ internal static unsafe partial class WebKitNative
     [LibraryImport(Lib, EntryPoint = "webkit_web_view_set_zoom_level")]
     internal static partial void SetZoomLevel(nint view, double level);
 
-    [LibraryImport(Lib, EntryPoint = "webkit_web_view_get_zoom_level")]
-    internal static partial double GetZoomLevel(nint view);
-
     [LibraryImport(Lib, EntryPoint = "webkit_web_view_get_settings")]
     internal static partial nint GetSettings(nint view);
 
@@ -322,16 +443,11 @@ internal static unsafe partial class WebKitNative
     [return: MarshalAs(UnmanagedType.I4)]
     internal static partial bool SettingsGetEnableDeveloperExtras(nint settings);
 
-    // The Web Inspector: WebKitGTK only (WPE WebKit has remote inspection only, no inspector window).
     [LibraryImport(Lib, EntryPoint = "webkit_web_view_get_inspector")]
     internal static partial nint GetInspector(nint view);
 
     [LibraryImport(Lib, EntryPoint = "webkit_web_inspector_show")]
     internal static partial void InspectorShow(nint inspector);
-
-    [LibraryImport(Lib, EntryPoint = "webkit_web_inspector_is_attached")]
-    [return: MarshalAs(UnmanagedType.I4)]
-    internal static partial bool InspectorIsAttached(nint inspector);
 
     [LibraryImport(Lib, EntryPoint = "webkit_web_inspector_detach")]
     internal static partial void InspectorDetach(nint inspector);
@@ -344,7 +460,11 @@ internal static unsafe partial class WebKitNative
 
     [LibraryImport(Lib, EntryPoint = "webkit_user_content_manager_register_script_message_handler", StringMarshalling = StringMarshalling.Utf8)]
     [return: MarshalAs(UnmanagedType.I4)]
-    internal static partial bool RegisterScriptMessageHandler(nint manager, string name, string? worldName);
+    internal static partial bool RegisterScriptMessageHandler(nint manager, string name);
+
+    /// <summary>The JSCValue of the WebKitJavascriptResult of "script-message-received", owned by the result.</summary>
+    [LibraryImport(Lib, EntryPoint = "webkit_javascript_result_get_js_value")]
+    internal static partial nint JavascriptResultGetJsValue(nint result);
 
     [LibraryImport(Lib, EntryPoint = "webkit_user_content_manager_add_script")]
     internal static partial void AddScript(nint manager, nint script);
@@ -367,6 +487,7 @@ internal static unsafe partial class WebKitNative
     [LibraryImport(Lib, EntryPoint = "webkit_web_view_get_snapshot")]
     internal static partial void GetSnapshot(nint view, int region, int options, nint cancellable, nint callback, nint userData);
 
+    /// <summary>Returns a cairo_surface_t* (the caller destroys it).</summary>
     [LibraryImport(Lib, EntryPoint = "webkit_web_view_get_snapshot_finish")]
     internal static partial nint GetSnapshotFinish(nint view, nint result, nint* error);
 
@@ -405,6 +526,69 @@ internal static unsafe partial class WebKitNative
 
     [LibraryImport(Lib, EntryPoint = "webkit_hit_test_result_get_link_uri")]
     internal static partial nint HitTestResultGetLinkUri(nint result);
+
+    [LibraryImport(Lib, EntryPoint = "webkit_hit_test_result_get_image_uri")]
+    internal static partial nint HitTestResultGetImageUri(nint result);
+
+    [LibraryImport(Lib, EntryPoint = "webkit_hit_test_result_context_is_link")]
+    [return: MarshalAs(UnmanagedType.I4)]
+    internal static partial bool HitTestResultIsLink(nint result);
+
+    [LibraryImport(Lib, EntryPoint = "webkit_hit_test_result_context_is_editable")]
+    [return: MarshalAs(UnmanagedType.I4)]
+    internal static partial bool HitTestResultIsEditable(nint result);
+
+    [LibraryImport(Lib, EntryPoint = "webkit_context_menu_get_items")]
+    internal static partial nint ContextMenuGetItems(nint menu);
+
+    [LibraryImport(Lib, EntryPoint = "webkit_context_menu_item_is_separator")]
+    [return: MarshalAs(UnmanagedType.I4)]
+    internal static partial bool ContextMenuItemIsSeparator(nint item);
+
+    [LibraryImport(Lib, EntryPoint = "webkit_context_menu_item_get_stock_action")]
+    internal static partial int ContextMenuItemGetStockAction(nint item);
+
+    [LibraryImport(Lib, EntryPoint = "webkit_context_menu_item_get_action")]
+    internal static partial nint ContextMenuItemGetAction(nint item);
+
+    [LibraryImport(Lib, EntryPoint = "webkit_option_menu_get_n_items")]
+    internal static partial uint OptionMenuGetItemCount(nint menu);
+
+    [LibraryImport(Lib, EntryPoint = "webkit_option_menu_get_item")]
+    internal static partial nint OptionMenuGetItem(nint menu, uint index);
+
+    [LibraryImport(Lib, EntryPoint = "webkit_option_menu_item_get_label")]
+    internal static partial nint OptionMenuItemGetLabel(nint item);
+
+    [LibraryImport(Lib, EntryPoint = "webkit_option_menu_item_is_enabled")]
+    [return: MarshalAs(UnmanagedType.I4)]
+    internal static partial bool OptionMenuItemIsEnabled(nint item);
+
+    [LibraryImport(Lib, EntryPoint = "webkit_option_menu_item_is_selected")]
+    [return: MarshalAs(UnmanagedType.I4)]
+    internal static partial bool OptionMenuItemIsSelected(nint item);
+
+    [LibraryImport(Lib, EntryPoint = "webkit_option_menu_item_is_group_label")]
+    [return: MarshalAs(UnmanagedType.I4)]
+    internal static partial bool OptionMenuItemIsGroupLabel(nint item);
+
+    [LibraryImport(Lib, EntryPoint = "webkit_option_menu_activate_item")]
+    internal static partial void OptionMenuActivateItem(nint menu, uint index);
+
+    [LibraryImport(Lib, EntryPoint = "webkit_option_menu_close")]
+    internal static partial void OptionMenuClose(nint menu);
+
+    [LibraryImport(Lib, EntryPoint = "webkit_script_dialog_ref")]
+    internal static partial nint ScriptDialogRef(nint dialog);
+
+    [LibraryImport(Lib, EntryPoint = "webkit_script_dialog_unref")]
+    internal static partial void ScriptDialogUnref(nint dialog);
+
+    [LibraryImport(Lib, EntryPoint = "webkit_script_dialog_close")]
+    internal static partial void ScriptDialogClose(nint dialog);
+
+    [LibraryImport(Lib, EntryPoint = "webkit_script_dialog_confirm_set_confirmed")]
+    internal static partial void ScriptDialogConfirmSetConfirmed(nint dialog, [MarshalAs(UnmanagedType.I4)] bool confirmed);
 
     [LibraryImport(Lib, EntryPoint = "webkit_script_dialog_get_dialog_type")]
     internal static partial int ScriptDialogGetDialogType(nint dialog);
@@ -485,7 +669,7 @@ internal static unsafe partial class Soup
 
 internal static unsafe partial class Jsc
 {
-    private const string Lib = "libjavascriptcoregtk-6.0.so.1";
+    private const string Lib = "libjavascriptcoregtk-4.1.so.0";
 
     [LibraryImport(Lib, EntryPoint = "jsc_value_to_json")]
     internal static partial nint ValueToJson(nint value, uint indent);
@@ -496,45 +680,4 @@ internal static unsafe partial class Jsc
     [LibraryImport(Lib, EntryPoint = "jsc_value_is_undefined")]
     [return: MarshalAs(UnmanagedType.I4)]
     internal static partial bool ValueIsUndefined(nint value);
-}
-
-internal static unsafe partial class X11
-{
-    private const string Lib = "libX11.so.6";
-    private const string ExtLib = "libXext.so.6";
-
-    internal const int ShapeBounding = 0;
-    internal const int ShapeInput = 2;
-    internal const int ShapeSet = 0;
-    internal const int RevertToParent = 2;
-
-    [StructLayout(LayoutKind.Sequential)]
-    internal struct XRectangle
-    {
-        public short X;
-        public short Y;
-        public ushort Width;
-        public ushort Height;
-    }
-
-    [LibraryImport(Lib, EntryPoint = "XReparentWindow")]
-    internal static partial int ReparentWindow(nint display, nuint window, nuint parent, int x, int y);
-
-    [LibraryImport(Lib, EntryPoint = "XMoveResizeWindow")]
-    internal static partial int MoveResizeWindow(nint display, nuint window, int x, int y, uint width, uint height);
-
-    [LibraryImport(Lib, EntryPoint = "XMapWindow")]
-    internal static partial int MapWindow(nint display, nuint window);
-
-    [LibraryImport(Lib, EntryPoint = "XSetInputFocus")]
-    internal static partial int SetInputFocus(nint display, nuint window, int revertTo, nuint time);
-
-    [LibraryImport(Lib, EntryPoint = "XFlush")]
-    internal static partial int Flush(nint display);
-
-    [LibraryImport(ExtLib, EntryPoint = "XShapeCombineRectangles")]
-    internal static partial void ShapeCombineRectangles(nint display, nuint window, int destKind, int xOffset, int yOffset, XRectangle* rectangles, int count, int op, int ordering);
-
-    [LibraryImport(ExtLib, EntryPoint = "XShapeCombineMask")]
-    internal static partial void ShapeCombineMask(nint display, nuint window, int destKind, int xOffset, int yOffset, nuint pixmap, int op);
 }

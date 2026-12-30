@@ -325,7 +325,7 @@ public partial class WaylandBackendTests
             }
 
             // A window icon (xdg-toplevel-icon where the compositor has it), the bell (xdg-system-bell where it has
-            // it), and the web view (WPE WebKit where it is installed) never fail.
+            // it), and the web view (WebKitGTK where it is installed) never fail.
             RecordingSink sink = new();
             using IPlatformWindow window = platform.CreateWindow(new PlatformWindowOptions { Bounds = new Rectangle(0, 0, 200, 100), Title = "Icon" }, sink);
             using Bitmap image = new(24, 24);

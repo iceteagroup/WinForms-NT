@@ -113,12 +113,11 @@ ApplicationHighDpiMode, ApplicationDefaultFont, ApplicationVisualStyles and Appl
   bin/Release/net10.0/publish/wwwroot is the page, for any static web server. The same Program.cs runs in Chrome
   and Edge; an async Task Main with await Application.RunAsync(new Form1()) runs in every browser. Needs the
   wasm-tools workload ([docs/WASM.md](docs/WASM.md)).
-- **Linux web views:** WebBrowser and WebView2 need WebKitGTK 6.0 on X11 (Ubuntu, Debian:
-  sudo apt install libwebkitgtk-6.0-4, not installed by default on Ubuntu 24.04; Fedora: webkitgtk6.0; Arch:
-  webkitgtk-6.0) or WPE WebKit 2.0 (WINFORMSNT\_WEBVIEW=WPE, and on Wayland: libwpewebkit-2.0-1,
-  libwpebackend-fdo-1.0-1). Without them the rest of the application runs; EnsureCoreWebView2Async throws
+- **Linux web views:** WebBrowser and WebView2 need WebKitGTK 4.1 (Ubuntu, Debian:
+  sudo apt install libwebkit2gtk-4.1-0; Fedora: webkit2gtk4.1; Arch: webkit2gtk-4.1). Without it the rest of the application runs; EnsureCoreWebView2Async throws
   WebView2RuntimeNotFoundException naming the missing library and the standard error says how to install it
-  ([docs/WEBBROWSER.md](docs/WEBBROWSER.md)).
+  ([docs/WEBBROWSER.md](docs/WEBBROWSER.md)). NativeUI.WebViewSandbox = true runs web pages in WebKit's
+  sandbox, off by default; Ubuntu 24.04 needs an AppArmor profile for it (same page).
 
 The project SDK works for desktop and mobile projects too (&lt;Project Sdk="IceTeaGroup.WinForms-NT/1.0.0-preview.21"&gt;, no
 PackageReference; WinExe becomes Exe on Android and iOS by itself). Details:
@@ -163,7 +162,7 @@ InitializeComponent, with visual inheritance between forms of either kind. See [
 | src/System.Windows.Forms.Browser | The browser platform (WebAssembly): canvases in a page, DOM input, modal loops through JSPI or the asynchronous API, see [docs/WASM.md](docs/WASM.md) |
 | src/System.Windows.Forms.Remote | The remote platform: the application on a server, shown in a web browser over a WebSocket (client/: the page and its scripts; Transport/: the HTTP, the frames, the keys of the pages), served to many browsers by winforms-nt serve, Windows builds included; see [docs/REMOTE.md](docs/REMOTE.md) |
 | src/System.Windows.Forms.iOS | The iOS/iPadOS platform (WinFormsApplicationDelegate), see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#ios) |
-| src/System.Windows.Forms.WebView.\* | WebBrowser engines: Linux (WebKitGTK on X11, WPE WebKit offscreen on Wayland), Windows (WebView2), macOS (WKWebView); Android and iOS host their system web views in their backends; see [docs/WEBBROWSER.md](docs/WEBBROWSER.md) |
+| src/System.Windows.Forms.WebView.\* | WebBrowser engines: Linux (WebKitGTK), Windows (WebView2), macOS (WKWebView); Android and iOS host their system web views in their backends; see [docs/WEBBROWSER.md](docs/WEBBROWSER.md) |
 | src/System.Windows.Forms.WebView2 | The WebView2 control, source compatible with Microsoft's Microsoft.Web.WebView2.WinForms/Core API, on the same engines, see [docs/WEBVIEW2.md](docs/WEBVIEW2.md) |
 | tests/System.Windows.Forms.Tests | Headless tests (they write screenshots under bin/.../screenshots) |
 | tests/System.Windows.Forms.Win32.Tests | Win32 backend tests (platform-neutral parts everywhere, real windows on Windows) |

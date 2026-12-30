@@ -42,7 +42,7 @@
     <ProjectReference Include="../../../src/System.Windows.Forms.Sdl/System.Windows.Forms.Sdl.csproj" />
     <ProjectReference Include="../../../src/System.Windows.Forms.Win32/System.Windows.Forms.Win32.csproj" />
     <ProjectReference Include="../../../src/System.Windows.Forms.Mac/System.Windows.Forms.Mac.csproj" />
-    <!-- The web hosts of WebBrowser and the WebView2 control on Linux (WebKitGTK, WPE WebKit) and Windows (WebView2, with
+    <!-- The web hosts of WebBrowser and the WebView2 control on Linux (WebKitGTK) and Windows (WebView2, with
          its Core assembly and WebView2Loader); the macOS one comes with the AppKit backend. -->
     <ProjectReference Include="../../../src/System.Windows.Forms.WebView.Linux/System.Windows.Forms.WebView.Linux.csproj" />
     <ProjectReference Include="../../../src/System.Windows.Forms.WebView.Windows/System.Windows.Forms.WebView.Windows.csproj" />

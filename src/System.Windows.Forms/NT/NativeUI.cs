@@ -40,6 +40,7 @@ public static class NativeUI
     private static string? s_webView;
     private static NativeUIRemoteFiles? s_remoteFiles;
     private static bool? s_mcpNativeDialogs;
+    private static bool? s_webViewSandbox;
 
     /// <summary>
     ///  The file dialogs (<see cref="OpenFileDialog"/>, <see cref="SaveFileDialog"/>, <see cref="FolderBrowserDialog"/>):
@@ -80,8 +81,7 @@ public static class NativeUI
     }
 
     /// <summary>
-    ///  The web engine of the web views: <c>Native</c> (the default: the platform's; on Linux WebKitGTK in a child
-    ///  window on X11, WPE WebKit offscreen on Wayland), <c>WPE</c> (WPE WebKit offscreen on Linux, also on X11) or
+    ///  The web engine of the web views: <c>Native</c> (the default: the platform's; on Linux WebKitGTK) or
     ///  <c>None</c> (no web views: the controls show that no engine is available). Names are not case-sensitive; a name a
     ///  platform does not have gives its own engine. <c>WinFormsNt.WebView</c>, <c>WINFORMSNT_WEBVIEW</c>.
     /// </summary>
@@ -89,6 +89,19 @@ public static class NativeUI
     {
         get => s_webView ??= Read("WebView") is { Length: > 0 } engine ? engine : "Native";
         set => s_webView = string.IsNullOrEmpty(value) ? "Native" : value;
+    }
+
+    /// <summary>
+    ///  Whether WebKitGTK, the web engine on Linux, runs web pages in its sandbox (bubblewrap): <see langword="false"/>
+    ///  by default, as WebKitGTK 4.1's own default. The sandbox needs unprivileged user namespaces, which Ubuntu 24.04
+    ///  does not allow: where it cannot start, the controls then show why instead of the page (docs/WEBBROWSER.md). Set
+    ///  it before the first web view. The system web views of Windows, macOS, iOS and Android always have their own
+    ///  sandbox. <c>WinFormsNt.WebViewSandbox</c>, <c>WINFORMSNT_WEBVIEWSANDBOX</c>.
+    /// </summary>
+    public static bool WebViewSandbox
+    {
+        get => s_webViewSandbox ??= Read("WebViewSandbox") is { } value && (value == "1" || bool.TryParse(value, out bool on) && on);
+        set => s_webViewSandbox = value;
     }
 
     /// <summary>Whether <see cref="WebView"/> names the engine <paramref name="name"/> (not case-sensitive).</summary>

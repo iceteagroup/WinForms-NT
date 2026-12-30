@@ -1416,22 +1416,17 @@ public sealed unsafe class X11Platform : IPlatform, IPlatformPrimarySelection, I
 
     /// <summary>
     ///  Creates the web view of a <see cref="WebBrowser"/> with System.Windows.Forms.WebView.Linux when it is deployed
-    ///  (loaded by reflection, so that this backend does not depend on it): WebKitGTK 6.0 in a child window of the X11
-    ///  window, or WPE WebKit offscreen with WINFORMSNT_WEBVIEW=WPE. WINFORMSNT_WEBVIEW=None disables web views.
+    ///  (loaded by reflection, so that this backend does not depend on it): WebKitGTK 4.1 rendered offscreen and
+    ///  painted by the control. Its GLib main context runs as an event pump. WINFORMSNT_WEBVIEW=None disables web views.
     /// </summary>
     public IPlatformWebView? CreateWebView(IPlatformWindow host)
     {
-        if (host is not X11Window window || NativeUI.WebViewIs("None"))
+        if (host is not X11Window || NativeUI.WebViewIs("None"))
         {
             return null;
         }
 
-        if (NativeUI.WebViewIs("WPE"))
-        {
-            return InvokeWebViewFactory("System.Windows.Forms.Platform.WebKit.WpeWebKit, System.Windows.Forms.WebView.Linux", [host, (Action<Func<bool>>)AddEventPump]);
-        }
-
-        return InvokeWebViewFactory("System.Windows.Forms.Platform.WebKit.WebKitGtk, System.Windows.Forms.WebView.Linux", [host, Display, (ulong)window.XWindow, (Action<Func<bool>>)AddEventPump]);
+        return InvokeWebViewFactory("System.Windows.Forms.Platform.WebKit.WebKitGtk, System.Windows.Forms.WebView.Linux", [host, (Action<Func<bool>>)AddEventPump]);
     }
 
     private static IPlatformWebView? InvokeWebViewFactory(string typeName, object?[] arguments)

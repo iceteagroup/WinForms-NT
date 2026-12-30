@@ -394,9 +394,10 @@ public sealed class WebViewScriptErrorEventArgs : EventArgs
 }
 
 /// <summary>
-///  An <see cref="IPlatformWebView"/> that renders offscreen (WPE WebKit on Linux without X11): no native view covers the
-///  window; the control paints the engine's frames like any other picture (so controls, menus and tooltips above it keep
-///  their z-order) and gives the engine its mouse and keyboard input. See docs/WEBBROWSER.md (Linux, Wayland).
+///  An <see cref="IPlatformWebView"/> that renders offscreen (WebKitGTK on Linux): no native view covers the window; the
+///  control paints the engine's frames like any other picture (so controls, menus and tooltips above it keep their
+///  z-order), gives the engine its mouse and keyboard input, and shows the menus, dialogs, tooltips and the cursor of the
+///  page. See docs/WEBBROWSER.md (Linux).
 /// </summary>
 /// <remarks>
 ///  <see cref="IPlatformWebView.SetBounds"/> gives the size of the frames (the position does not matter);
@@ -429,6 +430,99 @@ public interface IPlatformOffscreenWebView : IPlatformWebView
 
     /// <summary>A typed character (WM_CHAR, KeyPress).</summary>
     void SendCharacter(char character, Keys modifiers);
+
+    /// <summary>The cursor of the page under the pointer; <see langword="null"/> for the arrow.</summary>
+    Cursor? PageCursor => null;
+
+    /// <summary><see cref="PageCursor"/> changed.</summary>
+    event EventHandler? PageCursorChanged
+    {
+        add { }
+        remove { }
+    }
+
+    /// <summary>The tooltip of the element the pointer rests on (its <c>title</c>), or <see langword="null"/>.</summary>
+    string? PageToolTip => null;
+
+    /// <summary><see cref="PageToolTip"/> changed.</summary>
+    event EventHandler? PageToolTipChanged
+    {
+        add { }
+        remove { }
+    }
+
+    /// <summary>The page wants a menu: its context menu, or the list of a <c>select</c> element.</summary>
+    event EventHandler<WebViewMenuEventArgs>? MenuRequested
+    {
+        add { }
+        remove { }
+    }
+
+    /// <summary>The page called <c>alert</c>, <c>confirm</c> or <c>prompt</c>, or asks before it is left.</summary>
+    event EventHandler<WebViewScriptDialogEventArgs>? ScriptDialogRequested
+    {
+        add { }
+        remove { }
+    }
+}
+
+/// <summary>An item of <see cref="WebViewMenuEventArgs"/>. A separator has no text; a header (of an <c>optgroup</c>) cannot be chosen.</summary>
+public sealed record WebViewMenuItem(string Text, bool Enabled = true, bool Checked = false, bool IsSeparator = false, bool IsHeader = false);
+
+/// <summary>A menu of the page of an <see cref="IPlatformOffscreenWebView"/>, which the control shows.</summary>
+public sealed class WebViewMenuEventArgs : EventArgs
+{
+    private Action<int>? _choose;
+
+    /// <param name="items">The items.</param>
+    /// <param name="bounds">The element the menu belongs to (it opens below it), or an empty rectangle at the point it opens at (client coordinates, logical units).</param>
+    /// <param name="choose">Called once with the index of the chosen item, or -1.</param>
+    public WebViewMenuEventArgs(IReadOnlyList<WebViewMenuItem> items, Rectangle bounds, Action<int> choose)
+    {
+        Items = items;
+        Bounds = bounds;
+        _choose = choose;
+    }
+
+    public IReadOnlyList<WebViewMenuItem> Items { get; }
+
+    public Rectangle Bounds { get; }
+
+    /// <summary>Gives the page the choice: the index of an item, or -1 when the menu was closed. Only the first call counts.</summary>
+    public void Choose(int index) => Interlocked.Exchange(ref _choose, null)?.Invoke(index);
+}
+
+/// <summary>The kinds of <see cref="WebViewScriptDialogEventArgs"/>.</summary>
+public enum WebViewScriptDialogKind
+{
+    Alert,
+    Confirm,
+    Prompt,
+    BeforeUnload,
+}
+
+/// <summary>A dialog of the page of an <see cref="IPlatformOffscreenWebView"/>, which the control shows. The page waits for <see cref="Complete"/>.</summary>
+public sealed class WebViewScriptDialogEventArgs : EventArgs
+{
+    private Action<bool, string>? _complete;
+
+    public WebViewScriptDialogEventArgs(WebViewScriptDialogKind kind, string message, string defaultText, Action<bool, string> complete)
+    {
+        Kind = kind;
+        Message = message;
+        DefaultText = defaultText;
+        _complete = complete;
+    }
+
+    public WebViewScriptDialogKind Kind { get; }
+
+    public string Message { get; }
+
+    /// <summary>The text a <see cref="WebViewScriptDialogKind.Prompt"/> starts with.</summary>
+    public string DefaultText { get; }
+
+    /// <summary>Answers the page: whether the dialog was accepted, and the text of a prompt. Only the first call counts.</summary>
+    public void Complete(bool accepted, string text = "") => Interlocked.Exchange(ref _complete, null)?.Invoke(accepted, text);
 }
 
 /// <summary>The pointer events of <see cref="IPlatformOffscreenWebView.SendMouse"/>.</summary>

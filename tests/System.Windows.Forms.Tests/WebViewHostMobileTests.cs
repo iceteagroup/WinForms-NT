@@ -6,7 +6,7 @@ using System.Windows.Forms.Platform.WebKit;
 namespace System.Windows.Forms.Tests;
 
 /// <summary>
-///  The platform-neutral parts of the Android, iOS and Linux (POST, WPE) web view hosts: region arithmetic against
+///  The platform-neutral parts of the Android, iOS and Linux (POST, input) web view hosts: region arithmetic against
 ///  windows drawn in the same view, document scripts written into HTML or claimed once per document, HTTP helpers, the
 ///  error mappings, the navigation tracker, and the Android and iOS preludes run in Node.js with the bridge script.
 /// </summary>
@@ -249,7 +249,7 @@ public class WebViewHostMobileTests
     }
 
     // ---------------------------------------------------------------------------------------------------------
-    // WPE input mapping
+    // WebKitGTK input mapping
     // ---------------------------------------------------------------------------------------------------------
 
     [Theory]
@@ -266,35 +266,22 @@ public class WebViewHostMobileTests
     [InlineData(Keys.D7 | Keys.Alt, (uint)'7')]
     [InlineData(Keys.Space, 0u)]
     [InlineData(Keys.ControlKey, 0xFFE3u)]
-    public void Wpe_KeyKeysyms(Keys keyData, uint expected) => Assert.Equal(expected, WpeInput.KeyKeysym(keyData));
+    public void WebKitGtk_KeyValues(Keys keyData, uint expected) => Assert.Equal(expected, GdkInput.KeyValue(keyData));
 
     [Fact]
-    public void Wpe_CharactersModifiersAndButtons()
+    public void WebKitGtk_CharactersModifiersAndButtons()
     {
-        Assert.Equal((uint)'w', WpeInput.CharacterKeysym('w'));
-        Assert.Equal(0xE9u, WpeInput.CharacterKeysym('é'));
-        Assert.Equal(0x010020ACu, WpeInput.CharacterKeysym('€'));
-        Assert.Equal(WpeInput.ModifierControl | WpeInput.ModifierShift | WpeInput.ModifierButton1, WpeInput.Modifiers(Keys.Control | Keys.Shift, MouseButtons.Left));
-        Assert.Equal(WpeInput.ModifierAlt | WpeInput.ModifierButton2 | WpeInput.ModifierButton3, WpeInput.Modifiers(Keys.Alt, MouseButtons.Right | MouseButtons.Middle));
-        Assert.Equal(1u, WpeInput.Button(MouseButtons.Left));
-        Assert.Equal(2u, WpeInput.Button(MouseButtons.Right));
-        Assert.Equal(3u, WpeInput.Button(MouseButtons.Middle));
-        Assert.Equal(0u, WpeInput.Button(MouseButtons.XButton1));
-        Assert.Equal(40.0, WpeInput.WheelPixels(120));
-        Assert.Equal(-20.0, WpeInput.WheelPixels(-60));
-    }
-
-    [Fact]
-    public void Wpe_Create_ReturnsNullWithoutTheEngine()
-    {
-        // Ubuntu 24.04 (and every OS but Linux) has no WPE WebKit 2.0: the control then paints its placeholder.
-        if (WpeWebKit.IsInstalled)
-        {
-            return;
-        }
-
-        Assert.Null(WpeWebKit.Create(null!, _ => { }));
-        Assert.False(string.IsNullOrEmpty(WpeWebKit.LastError));
+        Assert.Equal((uint)'w', GdkInput.CharacterKeyValue('w'));
+        Assert.Equal(0xE9u, GdkInput.CharacterKeyValue('é'));
+        Assert.Equal(0x010020ACu, GdkInput.CharacterKeyValue('€'));
+        Assert.Equal(0x0101F600u, GdkInput.CharacterKeyValue(0x1F600));
+        Assert.Equal(GdkInput.ControlMask | GdkInput.ShiftMask | GdkInput.Button1Mask, GdkInput.State(Keys.Control | Keys.Shift, MouseButtons.Left));
+        Assert.Equal(GdkInput.AltMask | GdkInput.Button2Mask | GdkInput.Button3Mask, GdkInput.State(Keys.Alt, MouseButtons.Right | MouseButtons.Middle));
+        Assert.Equal(1u, GdkInput.Button(MouseButtons.Left));
+        Assert.Equal(2u, GdkInput.Button(MouseButtons.Middle));
+        Assert.Equal(3u, GdkInput.Button(MouseButtons.Right));
+        Assert.Equal(8u, GdkInput.Button(MouseButtons.XButton1));
+        Assert.Equal(0u, GdkInput.Button(MouseButtons.None));
     }
 
     // ---------------------------------------------------------------------------------------------------------

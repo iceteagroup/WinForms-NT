@@ -32,7 +32,7 @@ public class CoreWebView2Settings
     /// <summary>
     ///  Whether the developer tools are available (<see langword="true"/> by default, as in Microsoft's WebView2). Given to
     ///  the engine as soon as the control gets one, then at every change: Edge WebView2's setting of the same name (F12,
-    ///  Ctrl+Shift+I, "Inspect"); WebKitGTK's and WPE WebKit's developer extras ("Inspect Element", the Web Inspector);
+    ///  Ctrl+Shift+I, "Inspect"); WebKitGTK's developer extras ("Inspect Element", the Web Inspector);
     ///  WKWebView's <c>isInspectable</c> (macOS 13.3 and later: Safari's Develop menu attaches).
     /// </summary>
     public bool AreDevToolsEnabled

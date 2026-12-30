@@ -400,11 +400,11 @@ public partial class WebBrowser
         {
             TextRenderer.DrawText(
                 g,
-                NTNoEngineText,
+                NTWebViewSite.EngineNotice ?? NTNoEngineText,
                 Font,
                 ClientRectangle,
                 NTTheme.Resolve(SystemColors.GrayText),
-                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak);
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix);
         }
     }
 
@@ -414,8 +414,11 @@ public partial class WebBrowser
     }
 
     // ---------------------------------------------------------------------------------------------------------
-    // Input of offscreen engines (WPE WebKit): the control receives it and gives it to the engine
+    // Input of offscreen engines (WebKitGTK): the control receives it and gives it to the engine
     // ---------------------------------------------------------------------------------------------------------
+
+    /// <summary>The cursor of an offscreen engine's page, unless the application set <see cref="Control.Cursor"/>.</summary>
+    protected override Cursor DefaultCursor => NTSite.PageCursor ?? base.DefaultCursor;
 
     protected override void OnMouseMove(MouseEventArgs e)
     {
@@ -482,8 +485,9 @@ public partial class WebBrowser
     /// </summary>
     internal string? NTRunScript(string script)
     {
-        if (NTSite.View is not { } view)
+        if (NTSite.View is not { } view || NTSite.ScriptDialogOpen)
         {
+            // While alert, confirm or prompt is open the page runs no script: waiting would only block the dialog.
             return null;
         }
 

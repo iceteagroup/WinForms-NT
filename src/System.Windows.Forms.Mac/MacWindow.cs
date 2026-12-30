@@ -59,6 +59,7 @@ internal sealed unsafe class MacWindow : IPlatformWindow, IPlatformSystemFileDia
     private WindowPresenter? _presenter;
     private bool _onGpu;
     private bool _presentWhenVisible;
+    private Timer? _imageTimer;
 
     // Input state.
     private nint _cursor;
@@ -578,8 +579,7 @@ internal sealed unsafe class MacWindow : IPlatformWindow, IPlatformSystemFileDia
     /// </summary>
     private bool PresentFromGpu(Bitmap surface)
     {
-        // A transparent window would show the image through the picture.
-        if (_options.Transparent || !WindowPresenter.CanPresent(surface))
+        if (!WindowPresenter.CanPresent(surface))
         {
             return false;
         }
@@ -600,7 +600,7 @@ internal sealed unsafe class MacWindow : IPlatformWindow, IPlatformSystemFileDia
 
             // Below the layers of child views. In the window already now: the presenter finds out there whether it is visible.
             ObjC.Send(_layer, "insertSublayer:atIndex:", _metalLayer, 0);
-            _presenter = WindowPresenter.ForMetalLayer(_metalLayer, opaque: true);
+            _presenter = WindowPresenter.ForMetalLayer(_metalLayer, opaque: !_options.Transparent);
         }
 
         nint transaction = ObjC.Class("CATransaction");
@@ -615,6 +615,10 @@ internal sealed unsafe class MacWindow : IPlatformWindow, IPlatformSystemFileDia
             ObjC.Send(_metalLayer, "setColorspace:", MacNative.SrgbColorSpace);
             ObjC.SendBool(_metalLayer, "setHidden:", false);
             _onGpu = true;
+            if (_options.Transparent)
+            {
+                RemoveImageLater();
+            }
         }
 
         ObjC.Send(transaction, "commit");
@@ -627,6 +631,33 @@ internal sealed unsafe class MacWindow : IPlatformWindow, IPlatformSystemFileDia
 
         _presentWhenVisible = result == PresentResult.NotVisible;
         return result is PresentResult.Shown or PresentResult.NotVisible;
+    }
+
+    /// <summary>
+    ///  Removes the image under the picture of the GPU, which would show through its transparent pixels: the rounded
+    ///  corners. Not at once, because the picture reaches the screen a moment later and the window would flash.
+    /// </summary>
+    private void RemoveImageLater()
+    {
+        if (_imageTimer is null)
+        {
+            _imageTimer = new Timer { Interval = 100 };
+            _imageTimer.Tick += (_, _) =>
+            {
+                _imageTimer.Stop();
+                if (_onGpu && _layer != 0)
+                {
+                    nint transaction = ObjC.Class("CATransaction");
+                    ObjC.Send(transaction, "begin");
+                    ObjC.SendBool(transaction, "setDisableActions:", true);
+                    ObjC.Send(_layer, "setContents:", 0);
+                    ObjC.Send(transaction, "commit");
+                }
+            };
+        }
+
+        _imageTimer.Stop();
+        _imageTimer.Start();
     }
 
     /// <summary>The window was covered or uncovered, or the screen locked or unlocked.</summary>
@@ -643,7 +674,7 @@ internal sealed unsafe class MacWindow : IPlatformWindow, IPlatformSystemFileDia
     /// <param name="hideGpu">Whether the image replaces the picture of the GPU.</param>
     internal void ApplyContents(bool hideGpu = false)
     {
-        if (_layer == 0 || _image == 0)
+        if (_layer == 0 || _image == 0 || (_onGpu && !hideGpu && _options.Transparent))
         {
             return;
         }
@@ -1089,6 +1120,8 @@ internal sealed unsafe class MacWindow : IPlatformWindow, IPlatformSystemFileDia
         }
 
         using AutoreleasePool pool = new();
+        _imageTimer?.Dispose();
+        _imageTimer = null;
         _presenter?.Dispose();
         _presenter = null;
         if (_metalLayer != 0)

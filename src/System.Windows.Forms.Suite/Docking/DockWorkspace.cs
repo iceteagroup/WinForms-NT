@@ -1187,6 +1187,8 @@ public partial class DockWorkspace : ContainerControl
             return;
         }
 
+        // The places a drag shows are not there any more when the application moves or closes a pane meanwhile.
+        Drag?.Cancel();
         _committing = true;
         _commitAgain = false;
         try

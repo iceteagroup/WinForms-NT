@@ -830,6 +830,23 @@ public class DockWorkspaceTests : HeadlessTest
         Assert.Equal(before + 40, View(host["properties"]).Width);
     }
 
+    [Fact]
+    public void ClosingAPane_WhileItIsDragged_EndsTheDrag()
+    {
+        using Host host = Create();
+        DockPane pane = host["a"];
+        host.Workspace.Activate(pane);
+        DockGroupView view = View(pane);
+        DragTo(pane, new Point(300, 300), caption: false);
+        Assert.NotNull(host.Workspace.Drag);
+        Assert.True(host.Workspace.Close(pane));
+        Assert.Null(host.Workspace.Drag);
+        MoveTo(view, new Point(320, 320), up: true);
+        DoEvents();
+        Assert.Null(host.Workspace.Panes["a"]);
+        Verify(host.Workspace);
+    }
+
     /// <summary>Random moves of all kinds, with the tree checked after each and the layout loaded again.</summary>
     [Theory]
     [InlineData(1, 120)]

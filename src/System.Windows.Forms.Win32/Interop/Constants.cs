@@ -296,6 +296,9 @@ internal static class Win32Const
     public const uint SEE_MASK_NOASYNC = 0x00000100;
 
     // DWM
+    public const uint DWM_BB_ENABLE = 1;
+    public const uint DWM_BB_BLURREGION = 2;
+    public const int BLACK_BRUSH = 4;
     public const uint DWMWA_TRANSITIONS_FORCEDISABLED = 3;
     public const uint DWMWA_EXCLUDED_FROM_PEEK = 12;
     public const uint DWMWA_USE_IMMERSIVE_DARK_MODE_BEFORE_20H1 = 19;

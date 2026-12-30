@@ -1021,7 +1021,7 @@ public class WebView2Tests : HeadlessTest
     ///  promises otherwise), DOMContentLoaded; with Edge WebView2, the native <c>chrome.webview</c> is replaced and the
     ///  host channels captured by the prelude keep working.
     /// </summary>
-    [Theory]
+    [SkippableTheory]
     [InlineData("webview2")]
     [InlineData("webkit")]
     [InlineData("async")]
@@ -1030,7 +1030,7 @@ public class WebView2Tests : HeadlessTest
         string? node = FindOnPath(OperatingSystem.IsWindows() ? "node.exe" : "node");
         if (node is null)
         {
-            return;
+            throw new SkipException("Node.js is not installed.");
         }
 
         string folder = Path.Combine(Path.GetTempPath(), "wfnt-wv2-shim-" + Guid.NewGuid().ToString("N"));

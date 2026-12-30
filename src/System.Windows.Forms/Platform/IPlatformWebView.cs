@@ -205,6 +205,17 @@ public interface IPlatformWebView : IDisposable
 
     /// <summary>An uncaught script error.</summary>
     event EventHandler<WebViewScriptErrorEventArgs>? ScriptError;
+
+    /// <summary>
+    ///  The page asks for permissions (microphone, camera, clipboard...). A subscriber answers with
+    ///  <see cref="WebViewPermissionRequestedEventArgs.Decide"/>, now or later; without one, the engine's default applies.
+    ///  Never raised by the engines that cannot forward the request.
+    /// </summary>
+    event EventHandler<WebViewPermissionRequestedEventArgs>? PermissionRequested
+    {
+        add { }
+        remove { }
+    }
 }
 
 /// <summary>Why the view receives the focus.</summary>
@@ -391,6 +402,62 @@ public sealed class WebViewScriptErrorEventArgs : EventArgs
     public string Url { get; }
 
     public int LineNumber { get; }
+}
+
+/// <summary>What a page asks for: the values of WebView2's <c>CoreWebView2PermissionKind</c>.</summary>
+public enum WebViewPermissionKind
+{
+    Unknown = 0,
+    Microphone = 1,
+    Camera = 2,
+    Geolocation = 3,
+    Notifications = 4,
+    OtherSensors = 5,
+    ClipboardRead = 6,
+    MultipleAutomaticDownloads = 7,
+    FileReadWrite = 8,
+    Autoplay = 9,
+    LocalFonts = 10,
+    MidiSystemExclusiveMessages = 11,
+    WindowManagement = 12,
+}
+
+/// <summary>One request of a page for one or more permissions, which are allowed or denied together.</summary>
+public sealed class WebViewPermissionRequestedEventArgs : EventArgs
+{
+    private Action<bool?, bool>? _decide;
+
+    /// <param name="kinds">What the page asks for (microphone and camera can come in one request).</param>
+    /// <param name="uri">The page, or its origin, whichever the engine tells.</param>
+    /// <param name="isUserInitiated">Whether a user gesture led to the request (<see langword="false"/> when the engine does not tell).</param>
+    /// <param name="decide">
+    ///  Called once with the answer: allow, deny, or <see langword="null"/> for the engine's default; and whether the
+    ///  engine may remember it for the next requests of the site.
+    /// </param>
+    public WebViewPermissionRequestedEventArgs(IReadOnlyList<WebViewPermissionKind> kinds, Uri? uri, bool isUserInitiated, Action<bool?, bool> decide)
+    {
+        Kinds = kinds;
+        Uri = uri;
+        IsUserInitiated = isUserInitiated;
+        _decide = decide;
+    }
+
+    public IReadOnlyList<WebViewPermissionKind> Kinds { get; }
+
+    public Uri? Uri { get; }
+
+    public bool IsUserInitiated { get; }
+
+    /// <summary>Whether the request was answered (the engine denies it when the view is disposed first).</summary>
+    public bool IsDecided => _decide is null;
+
+    /// <summary>Answers the request on the UI thread. Only the first call counts.</summary>
+    public void Decide(bool? allow, bool remember = true)
+    {
+        Action<bool?, bool>? decide = _decide;
+        _decide = null;
+        decide?.Invoke(allow, remember);
+    }
 }
 
 /// <summary>

@@ -133,12 +133,12 @@ public class MediaFramePathTests(ITestOutputHelper output) : HeadlessTest
     // Measurements (opt-in)
     // -----------------------------------------------------------------------------------------------------------------
 
-    [Fact]
+    [SkippableFact]
     public unsafe void Measure_OldAndNewFramePath()
     {
         if (Environment.GetEnvironmentVariable("WINFORMS_NT_MEDIA_BENCH") != "1")
         {
-            return;
+            throw new SkipException("Set WINFORMS_NT_MEDIA_BENCH=1 to run the measurement.");
         }
 
         foreach ((int width, int height) in new[] { (640, 360), (1280, 720), (1920, 1080) })
@@ -227,12 +227,12 @@ public class MediaFramePathTests(ITestOutputHelper output) : HeadlessTest
         return (watch.Elapsed.TotalMilliseconds / frames, GC.GetAllocatedBytesForCurrentThread() - bytes, GC.CollectionCount(0) - collections);
     }
 
-    [Fact]
+    [SkippableFact]
     public void Measure_GStreamerClip()
     {
         if (Environment.GetEnvironmentVariable("WINFORMS_NT_MEDIA_BENCH_CLIP") is not { Length: > 0 } clip || !OperatingSystem.IsLinux())
         {
-            return;
+            throw new SkipException("Linux only: set WINFORMS_NT_MEDIA_BENCH_CLIP to a clip to run the measurement.");
         }
 
         // A clip played to its end through MediaPlayer, each new frame drawn as MediaPlayerView does (scaled to 960 x 540).

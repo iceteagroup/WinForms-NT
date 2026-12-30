@@ -239,13 +239,13 @@ public partial class WaylandBackendTests
         public void OnMenuItemClicked(int id) => Events.Add($"Menu {id}");
     }
 
-    [Fact]
+    [SkippableFact]
     public void Tray_StatusNotifierItem_OnAPrivateSessionBus()
     {
         using PrivateSession? bus = PrivateSession.Start();
         if (bus is null)
         {
-            return;
+            throw new SkipException("No private session bus: dbus-daemon is not installed.");
         }
 
         Session.DBusSession.AddressOverride = bus.Address;

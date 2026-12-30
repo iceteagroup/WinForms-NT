@@ -257,9 +257,12 @@ public class CoreWebView2ContextMenuRequestedEventArgs : EventArgs
     public CoreWebView2Deferral GetDeferral() => new(() => { });
 }
 
-/// <summary>The event args of <see cref="CoreWebView2.PermissionRequested"/> (never raised on WinForms-NT, see docs/WEBVIEW2.md).</summary>
+/// <summary>The event args of <see cref="CoreWebView2.PermissionRequested"/>. See docs/WEBVIEW2.md (Permissions).</summary>
 public class CoreWebView2PermissionRequestedEventArgs : EventArgs
 {
+    private int _deferrals;
+    private Action? _resume;
+
     internal CoreWebView2PermissionRequestedEventArgs(string uri, CoreWebView2PermissionKind kind, bool isUserInitiated)
     {
         Uri = uri;
@@ -267,17 +270,47 @@ public class CoreWebView2PermissionRequestedEventArgs : EventArgs
         IsUserInitiated = isUserInitiated;
     }
 
+    /// <summary>The origin of the page that asks (<c>https://example.com/</c>).</summary>
     public string Uri { get; }
 
     public CoreWebView2PermissionKind PermissionKind { get; }
 
+    /// <summary>Whether a user gesture led to the request; <see langword="false"/> where the engine does not tell.</summary>
     public bool IsUserInitiated { get; }
 
+    /// <summary>The answer. <see cref="CoreWebView2PermissionState.Default"/>: what the engine does without a handler.</summary>
     public CoreWebView2PermissionState State { get; set; }
 
+    /// <summary>Stored only (WebView2 uses it to keep an event of a frame from its <c>CoreWebView2</c>).</summary>
     public bool Handled { get; set; }
 
-    public CoreWebView2Deferral GetDeferral() => new(() => { });
+    /// <summary>
+    ///  Whether Edge remembers the answer for the site and does not ask again. No effect on macOS and Linux, whose engines
+    ///  do not keep answers after the page is left.
+    /// </summary>
+    public bool SavesInProfile { get; set; } = true;
+
+    /// <summary>The request waits for <see cref="CoreWebView2Deferral.Complete"/>: <see cref="State"/> is read then.</summary>
+    public CoreWebView2Deferral GetDeferral()
+    {
+        Interlocked.Increment(ref _deferrals);
+        return new CoreWebView2Deferral(Release);
+    }
+
+    /// <summary>After the handlers ran: runs <paramref name="resume"/> now, or when the last deferral completes.</summary>
+    internal void WhenComplete(Action resume)
+    {
+        _resume = resume;
+        Release();
+    }
+
+    private void Release()
+    {
+        if (Interlocked.Decrement(ref _deferrals) < 0)
+        {
+            Interlocked.Exchange(ref _resume, null)?.Invoke();
+        }
+    }
 }
 
 /// <summary>The event args of <see cref="CoreWebView2.ProcessFailed"/> (never raised on WinForms-NT, see docs/WEBVIEW2.md).</summary>

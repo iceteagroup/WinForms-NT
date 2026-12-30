@@ -303,7 +303,7 @@ public class WebViewHostMobileTests
     ///  engines' channels: <c>window.external</c> answers synchronously, messages are posted, the context menu asks the
     ///  host, and the document claim of <see cref="WebViewHostScripts.ClaimDocumentScript"/> succeeds once.
     /// </summary>
-    [Theory]
+    [SkippableTheory]
     [InlineData("android")]
     [InlineData("ios")]
     public void MobilePreludes_RunWithTheBridge(string engine)
@@ -311,7 +311,7 @@ public class WebViewHostMobileTests
         string? node = FindOnPath(OperatingSystem.IsWindows() ? "node.exe" : "node");
         if (node is null)
         {
-            return;
+            throw new SkipException("Node.js is not installed.");
         }
 
         string folder = Path.Combine(Path.GetTempPath(), "wfnt-mobile-prelude-" + Guid.NewGuid().ToString("N"));

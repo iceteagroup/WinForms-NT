@@ -88,12 +88,12 @@ public class TextRenderingTests : HeadlessTest
         return (left, right, ink == 0 ? 0 : half / (double)ink);
     }
 
-    [Fact]
+    [SkippableFact]
     public void SmallText_OfHintedFonts_IsSharper_WithTheSameLayout()
     {
         if (HintedFamily() is not { } family)
         {
-            return;
+            throw new SkipException("No hinted font is installed.");
         }
 
         // 9 pt at 100 %: 12 pixels per em, hinted.

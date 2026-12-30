@@ -176,7 +176,7 @@ public class WebViewHostSupportTests
     ///  stubs of the engine channels: <c>window.external</c> answers synchronously through the sync channel, and falls
     ///  back to posted messages (promises) when the WebView2 host object does not work.
     /// </summary>
-    [Theory]
+    [SkippableTheory]
     [InlineData("webview2", "sync")]
     [InlineData("webview2-broken", "async")]
     [InlineData("webkit", "sync")]
@@ -185,7 +185,7 @@ public class WebViewHostSupportTests
         string? node = FindOnPath(OperatingSystem.IsWindows() ? "node.exe" : "node");
         if (node is null)
         {
-            return;
+            throw new SkipException("Node.js is not installed.");
         }
 
         string folder = Path.Combine(Path.GetTempPath(), "wfnt-prelude-" + Guid.NewGuid().ToString("N"));

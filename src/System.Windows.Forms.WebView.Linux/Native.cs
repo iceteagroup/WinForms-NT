@@ -118,6 +118,12 @@ internal static unsafe partial class GObject
     [LibraryImport(Lib, EntryPoint = "g_signal_connect_data", StringMarshalling = StringMarshalling.Utf8)]
     internal static partial nuint SignalConnectData(nint instance, string detailedSignal, nint handler, nint data, nint destroyData, int connectFlags);
 
+    [LibraryImport(Lib, EntryPoint = "g_type_name_from_instance")]
+    private static partial nint TypeNameFromInstance(nint instance);
+
+    /// <summary>The name of the class of <paramref name="instance"/>.</summary>
+    internal static string? TypeName(nint instance) => Marshal.PtrToStringUTF8(TypeNameFromInstance(instance));
+
     [LibraryImport(Lib, EntryPoint = "g_signal_handlers_disconnect_matched")]
     internal static partial uint SignalHandlersDisconnectMatched(nint instance, int mask, uint signalId, uint detail, nint closure, nint func, nint data);
 
@@ -438,6 +444,23 @@ internal static unsafe partial class WebKitNative
 
     [LibraryImport(Lib, EntryPoint = "webkit_settings_set_enable_developer_extras")]
     internal static partial void SettingsSetEnableDeveloperExtras(nint settings, [MarshalAs(UnmanagedType.I4)] bool enabled);
+
+    [LibraryImport(Lib, EntryPoint = "webkit_settings_set_enable_media_stream")]
+    internal static partial void SettingsSetEnableMediaStream(nint settings, [MarshalAs(UnmanagedType.I4)] bool enabled);
+
+    [LibraryImport(Lib, EntryPoint = "webkit_permission_request_allow")]
+    internal static partial void PermissionRequestAllow(nint request);
+
+    [LibraryImport(Lib, EntryPoint = "webkit_permission_request_deny")]
+    internal static partial void PermissionRequestDeny(nint request);
+
+    [LibraryImport(Lib, EntryPoint = "webkit_user_media_permission_is_for_audio_device")]
+    [return: MarshalAs(UnmanagedType.I4)]
+    internal static partial bool UserMediaIsForAudio(nint request);
+
+    [LibraryImport(Lib, EntryPoint = "webkit_user_media_permission_is_for_video_device")]
+    [return: MarshalAs(UnmanagedType.I4)]
+    internal static partial bool UserMediaIsForVideo(nint request);
 
     [LibraryImport(Lib, EntryPoint = "webkit_settings_get_enable_developer_extras")]
     [return: MarshalAs(UnmanagedType.I4)]

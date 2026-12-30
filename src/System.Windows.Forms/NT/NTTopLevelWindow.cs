@@ -907,6 +907,12 @@ internal sealed partial class NTTopLevelWindow : IPlatformWindowSink, IPlatformT
     /// <summary>Moves the pixels of <paramref name="area"/> by (<paramref name="dx"/>, <paramref name="dy"/>) inside the area.</summary>
     internal static unsafe void MovePixels(Bitmap surface, Rectangle area, int dx, int dy)
     {
+        if (WindowPresenter.TryMovePixels(surface, area, dx, dy))
+        {
+            // The pixels are on the GPU and stay there.
+            return;
+        }
+
         BitmapData data = surface.LockBits(area, ImageLockMode.ReadWrite, PixelFormat.Format32bppArgb);
         delegate* unmanaged<void*, void*, nuint, void*> memmove = NativeMemmove;
         try

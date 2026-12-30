@@ -322,3 +322,12 @@ internal unsafe struct OPENFILENAMEW
     public uint dwReserved;
     public uint FlagsEx;
 }
+
+[StructLayout(LayoutKind.Sequential)]
+internal struct DWM_BLURBEHIND
+{
+    public uint dwFlags;
+    public int fEnable;
+    public nint hRgnBlur;
+    public int fTransitionOnMaximized;
+}

@@ -351,12 +351,44 @@ public sealed class HeadlessWebView : IPlatformWebView
 
     public event EventHandler<WebViewScriptErrorEventArgs>? ScriptError;
 
+    public event EventHandler<WebViewPermissionRequestedEventArgs>? PermissionRequested;
+
+    private readonly List<WebViewPermissionRequestedEventArgs> _permissions = [];
+
+    /// <summary>
+    ///  The page asks for permissions. <paramref name="answered"/> gets the answer once: allow, deny (also when the view is
+    ///  disposed first), or <see langword="null"/> for the engine's default.
+    /// </summary>
+    public void RequestPermission(Action<bool?> answered, params WebViewPermissionKind[] kinds)
+    {
+        WebViewPermissionRequestedEventArgs? args = null;
+        args = new(kinds, Source, isUserInitiated: true, (allow, _) =>
+        {
+            _permissions.Remove(args!);
+            answered(allow);
+        });
+        _permissions.Add(args);
+        if (PermissionRequested is { } handler)
+        {
+            handler(this, args);
+        }
+        else
+        {
+            args.Decide(null);
+        }
+    }
+
     public void Dispose()
     {
         if (!IsDisposed)
         {
             IsDisposed = true;
             Log.Add("Dispose");
+            foreach (WebViewPermissionRequestedEventArgs permission in _permissions.ToArray())
+            {
+                permission.Decide(false);
+            }
+
             Platform.RemoveWebView(this);
         }
     }

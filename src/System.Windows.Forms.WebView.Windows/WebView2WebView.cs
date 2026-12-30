@@ -51,6 +51,7 @@ public sealed unsafe class WebView2WebView : IPlatformWebView
     private readonly List<(string Script, Task<string> Id)> _scriptIds = [];
     private readonly List<Action<CoreWebView2>> _pending = [];
     private readonly HashSet<ulong> _canceledNavigations = [];
+    private readonly List<WebViewPermissionRequestedEventArgs> _permissions = [];
     private nint _child;
     private CoreWebView2Environment? _environment;
     private CoreWebView2Controller? _controller;
@@ -262,6 +263,7 @@ public sealed unsafe class WebView2WebView : IPlatformWebView
         core.NavigationCompleted += OnNavigationCompleted;
         core.DocumentTitleChanged += (s, e) => _events.Enqueue(() => DocumentTitleChanged?.Invoke(this, EventArgs.Empty));
         core.NewWindowRequested += OnNewWindowRequested;
+        core.PermissionRequested += OnPermissionRequested;
         core.WebMessageReceived += OnWebMessageReceived;
         core.StatusBarTextChanged += (s, e) =>
         {
@@ -859,6 +861,44 @@ public sealed unsafe class WebView2WebView : IPlatformWebView
         });
     }
 
+    private void OnPermissionRequested(object? sender, CoreWebView2PermissionRequestedEventArgs e)
+    {
+        if (PermissionRequested is null)
+        {
+            // Edge asks the user.
+            return;
+        }
+
+        CoreWebView2Deferral deferral = e.GetDeferral();
+        WebViewPermissionRequestedEventArgs? args = null;
+        args = new([(WebViewPermissionKind)(int)e.PermissionKind], ToUri(e.Uri), e.IsUserInitiated, (allow, remember) =>
+        {
+            _permissions.Remove(args!);
+            if (allow is { } answer)
+            {
+                e.State = answer ? CoreWebView2PermissionState.Allow : CoreWebView2PermissionState.Deny;
+                if (!remember)
+                {
+                    e.SavesInProfile = false;
+                }
+            }
+
+            deferral.Complete();
+        });
+        _permissions.Add(args);
+        _events.Enqueue(() =>
+        {
+            if (PermissionRequested is { } handler)
+            {
+                handler(this, args);
+            }
+            else
+            {
+                args.Decide(null);
+            }
+        });
+    }
+
     private void OnContextMenuRequested(object? sender, CoreWebView2ContextMenuRequestedEventArgs e)
     {
         CoreWebView2Deferral deferral = e.GetDeferral();
@@ -1152,6 +1192,8 @@ public sealed unsafe class WebView2WebView : IPlatformWebView
 
     public event EventHandler<WebViewNavigationStartingEventArgs>? DownloadStarting;
 
+    public event EventHandler<WebViewPermissionRequestedEventArgs>? PermissionRequested;
+
     // Uncaught errors are reported by the WinForms-NT bridge script (window 'error' listener).
     public event EventHandler<WebViewScriptErrorEventArgs>? ScriptError
     {
@@ -1182,6 +1224,12 @@ public sealed unsafe class WebView2WebView : IPlatformWebView
         _disposed = true;
         _events.Clear();
         _pending.Clear();
+        foreach (WebViewPermissionRequestedEventArgs permission in _permissions.ToArray())
+        {
+            // Not remembered: nobody answered.
+            Guard(() => permission.Decide(false, remember: false));
+        }
+
         if (_hasFocus)
         {
             User32.SetFocus(_parent);

@@ -58,6 +58,7 @@ internal sealed unsafe class MacWindow : IPlatformWindow, IPlatformSystemFileDia
     private nint _metalLayer;
     private WindowPresenter? _presenter;
     private bool _onGpu;
+    private bool _presentWhenVisible;
 
     // Input state.
     private nint _cursor;
@@ -520,10 +521,11 @@ internal sealed unsafe class MacWindow : IPlatformWindow, IPlatformSystemFileDia
         }
 
         Size size = surface.Size;
-        if (_onGpu)
+        if (_onGpu || _presentWhenVisible)
         {
-            // The image is older than what the window shows.
+            // The image is older than the last picture of the GPU.
             dirty = new Rectangle(Point.Empty, size);
+            _presentWhenVisible = false;
         }
 
         int stride = size.Width * 4;
@@ -595,6 +597,9 @@ internal sealed unsafe class MacWindow : IPlatformWindow, IPlatformSystemFileDia
             ObjC.Send(_metalLayer, "setContentsGravity:", ObjC.NSString("topLeft"));
             ObjC.Send(_metalLayer, "setAutoresizingMask:", 18 /* kCALayerWidthSizable | kCALayerHeightSizable */);
             ObjC.SendBool(_metalLayer, "setHidden:", true);
+
+            // Below the layers of child views. In the window already now: the presenter finds out there whether it is visible.
+            ObjC.Send(_layer, "insertSublayer:atIndex:", _metalLayer, 0);
             _presenter = WindowPresenter.ForMetalLayer(_metalLayer, opaque: true);
         }
 
@@ -606,9 +611,8 @@ internal sealed unsafe class MacWindow : IPlatformWindow, IPlatformSystemFileDia
         PresentResult result = _presenter.TryPresent(surface);
         if (result == PresentResult.Shown && !_onGpu)
         {
-            // After the presenter, which sets the pixel format. Below the layers of child views.
+            // After the presenter, which sets the pixel format.
             ObjC.Send(_metalLayer, "setColorspace:", MacNative.SrgbColorSpace);
-            ObjC.Send(_layer, "insertSublayer:atIndex:", _metalLayer, 0);
             ObjC.SendBool(_metalLayer, "setHidden:", false);
             _onGpu = true;
         }
@@ -621,7 +625,18 @@ internal sealed unsafe class MacWindow : IPlatformWindow, IPlatformSystemFileDia
             return true;
         }
 
-        return result == PresentResult.Shown;
+        _presentWhenVisible = result == PresentResult.NotVisible;
+        return result is PresentResult.Shown or PresentResult.NotVisible;
+    }
+
+    /// <summary>The window was covered or uncovered, or the screen locked or unlocked.</summary>
+    internal void OnOcclusionChanged()
+    {
+        const nint Visible = 1 << 1;
+        if (_presentWhenVisible && _window != 0 && (ObjC.Send(_window, "occlusionState") & Visible) != 0)
+        {
+            Sink.OnExposed();
+        }
     }
 
     /// <summary>Puts the last image in the layer, without the implicit animation of the contents change.</summary>
@@ -641,7 +656,6 @@ internal sealed unsafe class MacWindow : IPlatformWindow, IPlatformSystemFileDia
         if (hideGpu)
         {
             ObjC.SendBool(_metalLayer, "setHidden:", true);
-            ObjC.Send(_metalLayer, "removeFromSuperlayer");
             _onGpu = false;
         }
 

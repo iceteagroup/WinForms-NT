@@ -100,7 +100,7 @@ internal sealed class DockGroupView : Control
                     pane.Visible = false;
                     pane.Dock = DockStyle.None;
                     pane.Anchor = AnchorStyles.Top | AnchorStyles.Left;
-                    pane.Parent = this;
+                    Workspace.MovePane(pane, this, visible: true);
                 }
 
                 if (shown)
@@ -504,7 +504,7 @@ internal sealed class DockGroupView : Control
         if (panes.Length > 0 && !IsFlyout)
         {
             _toolTip.Hide();
-            Workspace.StartDrag(this, panes, wholeWindow: Surface is { FloatingWindow: not null } surface && surface.Groups.Sum(g => g.Panes.Count) == panes.Length);
+            Workspace.StartDrag(this, panes, wholeWindow: Surface is { FloatingWindow: not null } surface && surface.Groups.Sum(g => g.Panes.Count) == panes.Length, _pressedAt);
         }
     }
 

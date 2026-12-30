@@ -208,7 +208,7 @@ internal sealed class DockFloatingWindow : Form
             if (_pressed is { } from && e.Button == MouseButtons.Left && (Math.Abs(e.X - from.X) > slack.Width || Math.Abs(e.Y - from.Y) > slack.Height))
             {
                 _pressed = null;
-                _window.Workspace.StartDrag(this, [.. _window.Panes], wholeWindow: true);
+                _window.Workspace.StartDrag(this, [.. _window.Panes], wholeWindow: true, from);
                 return;
             }
 

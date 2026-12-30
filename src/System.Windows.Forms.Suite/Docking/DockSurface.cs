@@ -84,6 +84,8 @@ internal sealed class DockSurface : Control
         int at = split.SideBySide ? bounds.X : bounds.Y;
         for (int i = 0; i < shown.Count; i++)
         {
+            // In a space smaller than the splitters alone nothing leaves it.
+            at = Math.Min(at, split.SideBySide ? bounds.Right : bounds.Bottom);
             Arrange(shown[i], split.SideBySide ? new Rectangle(at, bounds.Y, sizes[i], bounds.Height) : new Rectangle(bounds.X, at, bounds.Width, sizes[i]));
             at += sizes[i];
             if (i + 1 < shown.Count)

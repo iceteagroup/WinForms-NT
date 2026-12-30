@@ -30,7 +30,7 @@ internal sealed class DockDrag
     private DockGroupNode? _group;
     private bool _ended;
 
-    internal DockDrag(DockWorkspace workspace, Control source, DockPane[] panes, bool wholeWindow)
+    internal DockDrag(DockWorkspace workspace, Control source, DockPane[] panes, bool wholeWindow, Point pressed)
     {
         _workspace = workspace;
         Source = source;
@@ -42,7 +42,8 @@ internal sealed class DockDrag
         {
             _window = window;
             _windowStart = window.Location;
-            _grab = new Size(mouse.X - window.Left, mouse.Y - window.Top);
+            Point grabbed = source.PointToScreen(pressed);
+            _grab = new Size(grabbed.X - window.Left, grabbed.Y - window.Top);
             window.Opacity = 0.7;
         }
         else
@@ -93,6 +94,7 @@ internal sealed class DockDrag
             _group = group;
             if (surface is null)
             {
+                _overlay.Guides = [];
                 _overlay.Parent = null;
             }
             else
@@ -290,6 +292,10 @@ internal sealed class DockDrag
                 Size size = first.FloatingBounds.IsEmpty ? new Size(Math.Max(220, Source.Width), Math.Max(180, Math.Min(Source.Height, 480))) : first.FloatingBounds.Size;
                 _workspace.FloatPanes(Panes, new Rectangle(mouse.X - Math.Min(80, size.Width / 3), mouse.Y - 12, size.Width, size.Height));
                 break;
+            case null when _window is { IsDisposed: false } window:
+                // Dropped where its bar cannot be reached any more: back onto the screen.
+                window.Bounds = DockWorkspace.OnScreen(window.Bounds);
+                break;
         }
 
         _workspace.Activate(active);
@@ -441,7 +447,11 @@ internal sealed class DockDragLabel : Form
 
 public partial class DockWorkspace
 {
-    internal void StartDrag(Control source, DockPane[] panes, bool wholeWindow)
+    /// <param name="source">The control that has the mouse.</param>
+    /// <param name="panes">What is dragged.</param>
+    /// <param name="wholeWindow">Whether that is all of a floating window, which then moves with the mouse.</param>
+    /// <param name="pressed">Where the button was pressed, in the source.</param>
+    internal void StartDrag(Control source, DockPane[] panes, bool wholeWindow, Point pressed)
     {
         if (!AllowDragging || Drag is not null || panes.Length == 0 || Array.Exists(panes, p => p.AllowedPlaces == DockPlaces.None))
         {
@@ -449,7 +459,7 @@ public partial class DockWorkspace
         }
 
         CloseFlyout();
-        Drag = new DockDrag(this, source, panes, wholeWindow);
+        Drag = new DockDrag(this, source, panes, wholeWindow, pressed);
     }
 
     internal void EndDrag() => Drag = null;

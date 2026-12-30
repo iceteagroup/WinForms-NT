@@ -83,6 +83,8 @@ public class DockWorkspaceTests : HeadlessTest
         window.MouseMove(s.X, s.Y);
         if (up)
         {
+            // The window may have moved with the mouse.
+            Mouse(source, source.PointToClient(screen), out s);
             window.MouseUp(s.X, s.Y, MouseButtons.Left);
         }
 
@@ -807,13 +809,39 @@ public class DockWorkspaceTests : HeadlessTest
 
     /// <summary>Random moves of all kinds, with the tree checked after each and the layout loaded again.</summary>
     [Theory]
-    [InlineData(1)]
-    [InlineData(2)]
-    [InlineData(3)]
-    [InlineData(4)]
-    [InlineData(5)]
-    [InlineData(6)]
-    public void RandomMoves_KeepTheLayoutWhole(int seed) => RandomMoves(seed, 120);
+    [InlineData(1, 120)]
+    [InlineData(2, 120)]
+    [InlineData(3, 120)]
+    [InlineData(4, 120)]
+    [InlineData(5, 120)]
+    [InlineData(6, 120)]
+    [InlineData(101, 80)]
+    [InlineData(125, 80)]
+    [InlineData(222, 80)]
+    public void RandomMoves_KeepTheLayoutWhole(int seed, int steps) => RandomMoves(seed, steps);
+
+    [Theory]
+    [InlineData("files", true)]
+    [InlineData("a", true)]
+    [InlineData("a", false)]
+    public void ClosingTheForm_WithAPaneSlidOut_Ends(string name, bool small)
+    {
+        Host host = Create();
+        DockPane pane = host[name];
+        pane.State = DockPaneState.AutoHidden;
+        if (small)
+        {
+            host["search"].State = DockPaneState.Hidden;
+            host["properties"].State = DockPaneState.Floating;
+        }
+
+        host.Workspace.Activate(pane);
+        DoEvents();
+        Assert.True(pane.ContainsFocus);
+        host.Dispose();
+        Assert.True(pane.IsDisposed);
+        DoEvents();
+    }
 
     internal static void RandomMoves(int seed, int steps)
     {

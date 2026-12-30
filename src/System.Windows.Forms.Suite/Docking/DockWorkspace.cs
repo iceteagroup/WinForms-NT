@@ -44,6 +44,8 @@ public partial class DockWorkspace : ContainerControl
     private DockGroupNode _documents;
     private DockPane? _activePane;
     private DockPane? _focusedBefore;
+    private DockPane? _moving;
+    private bool _commitAgain;
     private ContextMenuStrip? _menu;
     private DockNavigator? _navigator;
     private string? _emptyText;
@@ -485,7 +487,8 @@ public partial class DockWorkspace : ContainerControl
 
         if (ActivePane is null || ActivePane == pane || focused)
         {
-            DockPane? next = group?.Selected ?? ActiveDocument ?? _recent.Find(p => p.IsShown);
+            // (The group of a pane that slid out holds nothing else.)
+            DockPane? next = (group?.Selected is { } other && other != pane ? other : null) ?? ActiveDocument ?? _recent.Find(p => p.IsShown);
             if (next is not null && focused)
             {
                 Activate(next);
@@ -1072,7 +1075,7 @@ public partial class DockWorkspace : ContainerControl
         }
         else
         {
-            ForgetHome(pane);
+            Change(() => ForgetHome(pane));
         }
     }
 
@@ -1101,6 +1104,11 @@ public partial class DockWorkspace : ContainerControl
 
     private void SetActive(DockPane? pane)
     {
+        if (_disposing)
+        {
+            return;
+        }
+
         if (pane is not null && (_recent.Count == 0 || _recent[0] != pane))
         {
             _recent.Remove(pane);
@@ -1135,12 +1143,20 @@ public partial class DockWorkspace : ContainerControl
 
     private void Commit()
     {
-        if (!_built || _updating > 0 || _committing || _disposing)
+        if (!_built || _updating > 0 || _disposing)
         {
             return;
         }
 
+        if (_committing)
+        {
+            // Moving a control moves the focus, and code that hears of it can move panes: that comes after this.
+            _commitAgain = true;
+            return;
+        }
+
         _committing = true;
+        _commitAgain = false;
         try
         {
             // The document area stays when its last document goes, in the group that still has some.
@@ -1166,10 +1182,9 @@ public partial class DockWorkspace : ContainerControl
 
             foreach (DockPane pane in Panes)
             {
-                if (pane.Group is null && pane.Parent != _parking)
+                if (pane.Group is null)
                 {
-                    pane.Visible = false;
-                    pane.Parent = _parking;
+                    Park(pane);
                 }
             }
 
@@ -1201,6 +1216,12 @@ public partial class DockWorkspace : ContainerControl
         finally
         {
             _committing = false;
+        }
+
+        if (_commitAgain)
+        {
+            Commit();
+            return;
         }
 
         if (_focusedBefore is { } focused)
@@ -1389,6 +1410,9 @@ public partial class DockWorkspace : ContainerControl
         {
             _disposing = true;
             Drag?.Cancel();
+
+            // Before its pane goes: closing it while the pane is on its way out would put the pane back.
+            _flyout.Close();
             _flyout.StopTimer();
             _menu?.Dispose();
             foreach (DockFloatingWindow window in _windows.ToArray())

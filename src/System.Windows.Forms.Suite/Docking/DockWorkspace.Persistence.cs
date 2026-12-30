@@ -10,7 +10,7 @@ namespace System.Windows.Forms.Suite;
 //   { "version": 1, "active": "log",
 //     "main": { "split": "horizontal", "size": 900, "nodes": [
 //        { "size": 240, "panes": ["files"], "absent": { "log": 1 }, "selected": "files" },
-//        { "size": 655, "documents": true, "panes": ["a", "b"], "selected": "b" } ] },
+//        { "size": 655, "documents": true, "permanent": true, "panes": ["a", "b"], "selected": "b" } ] },
 //     "windows": [ { "bounds": [100, 100, 300, 400], "root": { "size": 200, "panes": ["search"] } } ],
 //     "panes": { "log": { "state": "AutoHidden", "edge": "Bottom", "size": [240, 180] } } }
 // "absent": panes that are elsewhere now and go back to this group. It is read completely before anything changes.
@@ -40,7 +40,7 @@ public partial class DockWorkspace
         {
             json.WriteStartObject();
             json.WriteNumber("version", LayoutVersion);
-            if (ActivePane is { Name.Length: > 0 } active)
+            if (LastShown is { Name.Length: > 0 } active)
             {
                 json.WriteString("active", active.Name);
             }
@@ -100,6 +100,15 @@ public partial class DockWorkspace
     /// <summary>Loads the arrangement from a file.</summary>
     public void LoadLayoutFile(string path) => LoadLayout(File.ReadAllText(path));
 
+    /// <summary>
+    /// The pane a layout starts with: the one used last that it shows, else a document, else any. One that slid out is
+    /// behind its button again after loading, so it cannot be the one.
+    /// </summary>
+    private DockPane? LastShown => _recent.Find(IsInLayout)
+        ?? (ActiveDocument is { } document && IsInLayout(document) ? document : Panes.FirstOrDefault(IsInLayout));
+
+    private static bool IsInLayout(DockPane pane) => pane is { State: DockPaneState.Docked or DockPaneState.Floating, IsShown: true };
+
     private static void WriteNumbers(Utf8JsonWriter json, string name, params ReadOnlySpan<int> values)
     {
         json.WriteStartArray(name);
@@ -135,6 +144,11 @@ public partial class DockWorkspace
                 json.WriteBoolean("documents", true);
             }
 
+            if (group.IsPermanent)
+            {
+                json.WriteBoolean("permanent", true);
+            }
+
             json.WriteStartArray("panes");
             foreach (DockPane pane in group.Panes)
             {
@@ -168,7 +182,7 @@ public partial class DockWorkspace
     // What was read, before it is applied.
     private sealed record SavedPane(DockPaneState State, DockPaneState Before, DockEdge Edge, Size Size, Rectangle Floating);
 
-    private sealed record SavedNode(bool? SideBySide, double Size, bool Documents, List<SavedNode> Nodes, List<string> Panes, Dictionary<string, int> Absent, string? Selected);
+    private sealed record SavedNode(bool? SideBySide, double Size, bool Documents, bool Permanent, List<SavedNode> Nodes, List<string> Panes, Dictionary<string, int> Absent, string? Selected);
 
     private sealed record SavedWindow(Rectangle Bounds, bool Maximized, SavedNode Root);
 
@@ -257,7 +271,16 @@ public partial class DockWorkspace
         }
 
         DockPane? front = active is null ? null : Panes[active];
-        if (front is { State: DockPaneState.Docked or DockPaneState.Floating, IsShown: true })
+        if (front is null || !IsInLayout(front))
+        {
+            front = LastShown;
+        }
+
+        if (front is null)
+        {
+            SetActive(null);
+        }
+        else
         {
             if (ContainsFocus || _windows.Exists(w => w.ContainsFocus))
             {
@@ -313,17 +336,27 @@ public partial class DockWorkspace
 
         Dictionary<string, DockPane> placed = new(free);
         _surface.Root = Build(main, placed, saved, DockPaneState.Docked);
-        _documents = _surface.Groups.FirstOrDefault(g => g.IsDocuments && g.Panes.Count > 0) ?? _surface.Groups.FirstOrDefault(g => g.IsDocuments)!;
+        _documents = _surface.Groups.FirstOrDefault(g => g.IsDocuments && g.IsPermanent) ?? _surface.Groups.FirstOrDefault(g => g.IsDocuments)!;
         if (_documents is null)
         {
             _documents = new DockGroupNode { IsDocuments = true };
             _surface.Root = DockTree.Insert(_surface.Root, _surface.Root, _documents, DockEdge.Right, 0);
         }
 
-        _documents.IsPermanent = true;
+        // A text written by hand may name none, or several: exactly one group stays when it is empty.
+        foreach (DockGroupNode group in _surface.Groups)
+        {
+            group.IsPermanent = group == _documents;
+        }
+
         foreach (SavedWindow window in windows)
         {
             DockNode root = Build(window.Root, placed, saved, DockPaneState.Floating);
+            foreach (DockGroupNode group in root.Groups)
+            {
+                group.IsPermanent = false;
+            }
+
             if (root.Groups.Any(g => g.Panes.Count > 0))
             {
                 AddWindow(root, OnScreen(window.Bounds), window.Maximized);
@@ -381,7 +414,7 @@ public partial class DockWorkspace
             return split;
         }
 
-        DockGroupNode group = new() { Length = saved.Size, IsDocuments = saved.Documents };
+        DockGroupNode group = new() { Length = saved.Size, IsDocuments = saved.Documents, IsPermanent = saved.Permanent };
         foreach (string name in saved.Panes)
         {
             if (states.TryGetValue(name, out SavedPane? own) && own.State == state && free.TryGetValue(name, out DockPane? pane)
@@ -436,7 +469,7 @@ public partial class DockWorkspace
                 throw new FormatException("A split has no nodes.");
             }
 
-            return new SavedNode(sideBySide, size, false, nodes, [], [], null);
+            return new SavedNode(sideBySide, size, false, false, nodes, [], [], null);
         }
 
         List<string> panes = [.. json.GetProperty("panes").EnumerateArray().Select(p => p.GetString() ?? throw new FormatException("A pane has no name."))];
@@ -449,7 +482,8 @@ public partial class DockWorkspace
             }
         }
 
-        return new SavedNode(null, size, json.TryGetProperty("documents", out JsonElement documents) && documents.GetBoolean(), [], panes, absent,
+        return new SavedNode(null, size, json.TryGetProperty("documents", out JsonElement documents) && documents.GetBoolean(),
+            json.TryGetProperty("permanent", out JsonElement permanent) && permanent.GetBoolean(), [], panes, absent,
             json.TryGetProperty("selected", out JsonElement selected) ? selected.GetString() : null);
     }
 

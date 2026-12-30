@@ -464,10 +464,42 @@ internal sealed class DockFlyout : Control
 public partial class DockWorkspace
 {
     /// <summary>A pane that is not shown waits here: it keeps the font, the colors and the data binding of the workspace.</summary>
-    internal void Park(DockPane pane)
+    internal void Park(DockPane pane) => MovePane(pane, _parking, visible: false);
+
+    /// <summary>
+    /// Puts a pane into another control. Taking it out of the old one moves the focus, and what hears of that can ask
+    /// for a move of the same pane before this one has arrived: that waits until it has.
+    /// </summary>
+    internal void MovePane(DockPane pane, Control parent, bool visible)
     {
-        pane.Visible = false;
-        pane.Parent = _parking;
+        if (_moving == pane || (pane.Parent == parent && !visible))
+        {
+            return;
+        }
+
+        DockPane? outer = _moving;
+        bool committing = _committing;
+        _moving = pane;
+        _committing = true;
+        try
+        {
+            if (!visible)
+            {
+                pane.Visible = false;
+            }
+
+            pane.Parent = parent;
+        }
+        finally
+        {
+            _moving = outer;
+            _committing = committing;
+        }
+
+        if (!committing && _commitAgain)
+        {
+            Commit();
+        }
     }
 
     internal void OpenFlyout(DockPane pane, bool byHover)

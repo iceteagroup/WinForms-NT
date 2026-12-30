@@ -64,6 +64,7 @@ public sealed unsafe class CocoaWebView : IPlatformWebView
     private readonly Action _wakeup;
     private readonly WebViewEventQueue _events;
     private readonly Dictionary<nint, Action<nint>> _pendingBlocks = [];
+    private readonly List<WebViewPermissionRequestedEventArgs> _permissions = [];
     private readonly List<string> _userScripts = [];
     private nint _contentView;
     private nint _container;
@@ -183,6 +184,9 @@ public sealed unsafe class CocoaWebView : IPlatformWebView
             // WKUIDelegate
             ObjC.AddMethod(cls, "webView:createWebViewWithConfiguration:forNavigationAction:windowFeatures:", (nint)(delegate* unmanaged<nint, nint, nint, nint, nint, nint, nint>)&CreateWebView, "@@:@@@@");
             ObjC.AddMethod(cls, "webView:runJavaScriptTextInputPanelWithPrompt:defaultText:initiatedByFrame:completionHandler:", (nint)(delegate* unmanaged<nint, nint, nint, nint, nint, nint, nint, void>)&RunTextInputPanel, "v@:@@@@@?");
+
+            // macOS 12; earlier versions never ask it.
+            ObjC.AddMethod(cls, "webView:requestMediaCapturePermissionForOrigin:initiatedByFrame:type:decisionHandler:", (nint)(delegate* unmanaged<nint, nint, nint, nint, nint, nint, nint, void>)&RequestMediaCapturePermission, "v@:@@@q@?");
 
             // WKScriptMessageHandler
             ObjC.AddMethod(cls, "userContentController:didReceiveScriptMessage:", (nint)(delegate* unmanaged<nint, nint, nint, nint, void>)&DidReceiveScriptMessage, "v@:@@");
@@ -1129,6 +1133,66 @@ public sealed unsafe class CocoaWebView : IPlatformWebView
         }
     }
 
+    /// <summary>
+    ///  A page asks for the microphone, the camera or both (<c>WKMediaCaptureType</c>). The answer is a
+    ///  <c>WKPermissionDecision</c>; the default, prompt, is WebKit's own without this method.
+    /// </summary>
+    [UnmanagedCallersOnly]
+    private static void RequestMediaCapturePermission(nint self, nint sel, nint webView, nint origin, nint frame, nint type, nint decisionHandler)
+    {
+        const nint Prompt = 0, Grant = 1, Deny = 2;
+        try
+        {
+            using AutoreleasePool pool = new();
+            if (FromDelegate(self) is not { } view || view.PermissionRequested is null)
+            {
+                ObjC.InvokeBlock(decisionHandler, Prompt);
+                return;
+            }
+
+            nint handler = view.KeepBlock(decisionHandler, h => ObjC.InvokeBlock(h, Deny));
+            WebViewPermissionRequestedEventArgs? args = null;
+            args = new(
+                type switch
+                {
+                    0 => [WebViewPermissionKind.Camera],
+                    1 => [WebViewPermissionKind.Microphone],
+                    _ => [WebViewPermissionKind.Microphone, WebViewPermissionKind.Camera],
+                },
+                OriginUri(origin),
+                isUserInitiated: false,
+                (allow, _) =>
+                {
+                    view._permissions.Remove(args!);
+                    view.CompleteBlock(handler, h => ObjC.InvokeBlock(h, allow switch { true => Grant, false => Deny, null => Prompt }));
+                });
+            view._permissions.Add(args);
+            view._events.Enqueue(() =>
+            {
+                if (view.PermissionRequested is { } requested)
+                {
+                    requested(view, args);
+                }
+                else
+                {
+                    args.Decide(null);
+                }
+            });
+        }
+        catch (Exception ex)
+        {
+            WKWebViewHost.ReportException(ex);
+        }
+    }
+
+    /// <summary>The address of a <c>WKSecurityOrigin</c> (its port is 0 for the scheme's default).</summary>
+    private static Uri? OriginUri(nint origin)
+    {
+        string host = ObjC.ToManagedString(ObjC.Send(origin, "host")) ?? string.Empty;
+        nint port = ObjC.Send(origin, "port");
+        return Uri.TryCreate($"{ObjC.ToManagedString(ObjC.Send(origin, "protocol"))}://{host}{(port > 0 ? $":{port}" : string.Empty)}/", UriKind.Absolute, out Uri? uri) ? uri : null;
+    }
+
     private string AnswerSyncMessage(string message)
     {
         if (WebViewHostScripts.TryParseHostMessage(message, out WebViewHostMessage host))
@@ -1410,6 +1474,8 @@ public sealed unsafe class CocoaWebView : IPlatformWebView
 
     public event EventHandler<WebViewNavigationStartingEventArgs>? DownloadStarting;
 
+    public event EventHandler<WebViewPermissionRequestedEventArgs>? PermissionRequested;
+
     // Uncaught errors are reported by the WinForms-NT bridge script (window 'error' listener).
     public event EventHandler<WebViewScriptErrorEventArgs>? ScriptError
     {
@@ -1429,6 +1495,11 @@ public sealed unsafe class CocoaWebView : IPlatformWebView
         _events.Clear();
 
         using AutoreleasePool pool = new();
+
+        foreach (WebViewPermissionRequestedEventArgs permission in _permissions.ToArray())
+        {
+            Guard(() => permission.Decide(false));
+        }
 
         // WebKit requires every decision/completion handler to be called: answer the pending ones.
         foreach ((nint block, Action<nint> abandon) in _pendingBlocks.ToArray())

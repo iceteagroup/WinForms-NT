@@ -376,12 +376,11 @@ public class CoreWebView2
     /// <summary>The page called <c>window.close()</c>.</summary>
     public event EventHandler<object>? WindowCloseRequested;
 
-    /// <summary>Never raised: the engines of WinForms-NT answer permission requests with their own prompts.</summary>
-    public event EventHandler<CoreWebView2PermissionRequestedEventArgs>? PermissionRequested
-    {
-        add { }
-        remove { }
-    }
+    /// <summary>
+    ///  The page asks for the microphone, the camera, the clipboard or another permission. Raised on the UI thread; see
+    ///  docs/WEBVIEW2.md (Permissions) for what each engine forwards.
+    /// </summary>
+    public event EventHandler<CoreWebView2PermissionRequestedEventArgs>? PermissionRequested;
 
     /// <summary>Never raised: the engines of WinForms-NT do not report their process failures.</summary>
     public event EventHandler<CoreWebView2ProcessFailedEventArgs>? ProcessFailed
@@ -424,6 +423,7 @@ public class CoreWebView2
         view.StatusTextChanged += OnViewStatusTextChanged;
         view.WebMessageReceived += OnViewWebMessageReceived;
         view.ContextMenuRequested += OnViewContextMenuRequested;
+        view.PermissionRequested += OnViewPermissionRequested;
     }
 
     /// <summary>Runs the navigation requested while no view was connected (or the page of the previous view).</summary>
@@ -469,6 +469,7 @@ public class CoreWebView2
         view.StatusTextChanged -= OnViewStatusTextChanged;
         view.WebMessageReceived -= OnViewWebMessageReceived;
         view.ContextMenuRequested -= OnViewContextMenuRequested;
+        view.PermissionRequested -= OnViewPermissionRequested;
         _view = null;
         _navigationPending = false;
     }
@@ -530,6 +531,67 @@ public class CoreWebView2
     // ---------------------------------------------------------------------------------------------------------
     // Engine events
     // ---------------------------------------------------------------------------------------------------------
+
+    // Posted: a handler may show a dialog, whose message loop must not run inside the engine's callback.
+    private void OnViewPermissionRequested(object? sender, WebViewPermissionRequestedEventArgs e) => Post(() => AskPermission(e, 0, true));
+
+    /// <summary>Raises the event for one of the permissions of a request; the next one follows when it is allowed.</summary>
+    private void AskPermission(WebViewPermissionRequestedEventArgs e, int index, bool remember)
+    {
+        if (e.IsDecided)
+        {
+            // The view was closed (or its window recreated) in the meantime.
+            return;
+        }
+
+        if (PermissionRequested is not { } handler)
+        {
+            e.Decide(null);
+            return;
+        }
+
+        string uri = e.Uri is { } page ? OriginOf(MapFromFile(page) ?? page) : string.Empty;
+        CoreWebView2PermissionRequestedEventArgs args = new(uri, (CoreWebView2PermissionKind)(int)e.Kinds[index], e.IsUserInitiated);
+        try
+        {
+            handler(this, args);
+        }
+        finally
+        {
+            args.WhenComplete(() =>
+            {
+                if (_owner.InvokeRequired)
+                {
+                    // The deferral was completed on another thread.
+                    Post(Answer);
+                }
+                else
+                {
+                    Answer();
+                }
+            });
+        }
+
+        void Answer()
+        {
+            remember &= args.SavesInProfile;
+            if (args.State == CoreWebView2PermissionState.Allow && index + 1 < e.Kinds.Count)
+            {
+                AskPermission(e, index + 1, remember);
+                return;
+            }
+
+            e.Decide(args.State switch
+            {
+                CoreWebView2PermissionState.Allow => true,
+                CoreWebView2PermissionState.Deny => false,
+                _ => null,
+            }, remember);
+        }
+    }
+
+    /// <summary>The origin as WebView2 writes it: <c>https://example.com/</c>. Addresses without a host stay as they are.</summary>
+    private static string OriginOf(Uri uri) => uri.Host.Length > 0 ? uri.GetLeftPart(UriPartial.Authority) + "/" : uri.AbsoluteUri;
 
     private void OnViewNavigationStarting(object? sender, WebViewNavigationStartingEventArgs e)
     {

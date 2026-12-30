@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    IceTeaGroup.WinForms-NT.Suite: the larger controls of business applications (docking), in a package of their own,
+    so that applications that do not use them do not carry them. It references System.Windows.Forms, never the other way
+    round, and reads its theme, drawing helpers and texts through InternalsVisibleTo: the package therefore asks for
+    exactly the WinForms-NT version it was built with (System.Windows.Forms.Suite.nuspec, tools/pack-suite.sh).
+    See README.md and docs/SUITE.md.
+  -->
+  <PropertyGroup>
+    <AssemblyName>System.Windows.Forms.Suite</AssemblyName>
+    <RootNamespace>System.Windows.Forms.Suite</RootNamespace>
+    <ReferencesSdm>true</ReferencesSdm>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);WFNT0001;WFO5001;CA1416;NU5100;NU5128</NoWarn>
+    <IsPackable>true</IsPackable>
+    <NuspecFile>System.Windows.Forms.Suite.nuspec</NuspecFile>
+    <NuspecBasePath>$(MSBuildThisFileDirectory)</NuspecBasePath>
+    <NuspecProperties>version=$(PackageVersion);config=$(Configuration)</NuspecProperties>
+    <PackageOutputPath>$(RepoRoot)artifacts/packages</PackageOutputPath>
+    <NeutralLanguage>en</NeutralLanguage>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../System.Windows.Forms/System.Windows.Forms.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="System.Windows.Forms.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Resources/*.png" LogicalName="System.Windows.Forms.Suite.%(Filename)%(Extension)" />
+    <Using Include="System.Drawing" />
+  </ItemGroup>
+
+</Project>

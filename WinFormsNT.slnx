@@ -5,6 +5,7 @@
     <Project Path="src/System.Windows.Forms.Hosting/System.Windows.Forms.Hosting.csproj" />
     <Project Path="src/System.Windows.Forms.Design/System.Windows.Forms.Design.csproj" />
     <Project Path="src/System.Windows.Forms.Analyzers/System.Windows.Forms.Analyzers.csproj" />
+    <Project Path="src/System.Windows.Forms.Suite/System.Windows.Forms.Suite.csproj" />
     <Project Path="src/System.Windows.Forms.Sdl/System.Windows.Forms.Sdl.csproj" />
     <Project Path="src/System.Windows.Forms.Browser/System.Windows.Forms.Browser.csproj" />
     <Project Path="src/System.Windows.Forms.Win32/System.Windows.Forms.Win32.csproj" />

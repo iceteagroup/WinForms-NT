@@ -24,6 +24,8 @@
     <ProjectReference Include="../../src/System.Windows.Forms/System.Windows.Forms.csproj" />
     <!-- The type editors of the PropertyGrid (the Binding page). -->
     <ProjectReference Include="../../src/System.Windows.Forms.Design/System.Windows.Forms.Design.csproj" />
+    <!-- The Suite package: the DockWorkspace. -->
+    <ProjectReference Include="../../src/System.Windows.Forms.Suite/System.Windows.Forms.Suite.csproj" />
     <!-- The WebView2 control (Microsoft.Web.WebView2.WinForms), on the web engines below. -->
     <ProjectReference Include="../../src/System.Windows.Forms.WebView2/System.Windows.Forms.WebView2.csproj" />
     <!-- Desktop backends: Win32 on Windows, AppKit on macOS, Wayland on a Wayland session (WAYLAND_DISPLAY), X11 with an X display, SDL3 elsewhere (WINFORMS_NT_PLATFORM=win32|mac|wayland|x11|sdl|headless overrides the choice). -->

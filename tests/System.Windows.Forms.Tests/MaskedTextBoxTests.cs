@@ -234,7 +234,7 @@ public class MaskedTextBoxTests : HeadlessTest
         }
     }
 
-    [Fact]
+    [SkippableFact]
     public void Korean_OneCharacterComposition_CompletedWhenTheMaskIsFull()
     {
         InputLanguage previous = InputLanguage.CurrentInputLanguage;
@@ -243,8 +243,7 @@ public class MaskedTextBoxTests : HeadlessTest
         {
             if (!Control.NTIsKoreanInputLanguage)
             {
-                // No culture data (invariant globalization).
-                return;
+                throw new SkipException("No Korean culture data (invariant globalization).");
             }
 
             (Form form, MaskedTextBox box) = Create("&&");

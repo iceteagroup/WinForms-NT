@@ -55,8 +55,7 @@ public partial class WaylandBackendTests
         using PrivateSession? session = StartPortal();
         if (session is null)
         {
-            // xdg-desktop-portal, its GTK backend or gsettings are not installed.
-            return;
+            throw new SkipException("xdg-desktop-portal, its GTK backend or gsettings are not installed.");
         }
 
         Session.DBusSession.AddressOverride = session.Address;
@@ -86,13 +85,13 @@ public partial class WaylandBackendTests
         // Fcitx 5 with its pinyin engine, the input method of the compositor (input-method-v2, wlroots).
         if (!PrivateSession.Has("/usr/bin/fcitx5") || !File.Exists("/usr/lib/x86_64-linux-gnu/fcitx5/libpinyin.so"))
         {
-            return;
+            throw new SkipException("Fcitx 5 or its pinyin engine is not installed.");
         }
 
         using PrivateSession? session = PrivateSession.Start(new Dictionary<string, string?> { ["WAYLAND_DISPLAY"] = WaylandFactAttribute.Display, ["DISPLAY"] = null });
         if (session is null)
         {
-            return;
+            throw new SkipException("No private session bus: dbus-daemon is not installed.");
         }
 
         string config = Path.Combine(session.Environment["XDG_CONFIG_HOME"]!, "fcitx5");
@@ -122,8 +121,7 @@ public partial class WaylandBackendTests
         Pump(platform, () => sink.Events.Any(e => e.StartsWith("Composition ni", StringComparison.Ordinal)), 5000);
         if (!sink.Events.Any(e => e.StartsWith("Composition", StringComparison.Ordinal)) && sink.Has("Text n"))
         {
-            // The input method did not take the keyboard (it did not start on this compositor): nothing to check.
-            return;
+            throw new SkipException("The input method did not take the keyboard: it did not start on this compositor.");
         }
 
         Assert.Contains(sink.Events, e => e.StartsWith("Composition ni ", StringComparison.Ordinal));
@@ -164,7 +162,7 @@ public partial class WaylandBackendTests
     {
         if (SwaySocket() is not { } sway)
         {
-            return;
+            throw new SkipException("The compositor is not sway.");
         }
 
         // A second output at scale 2, right of the first (sway headless: create_output).
@@ -224,8 +222,7 @@ public partial class WaylandBackendTests
         using WaylandTestClient input = new(WaylandFactAttribute.Display);
         if (!input.CanTouch)
         {
-            // Touch can be given through KWin's fake input only (wlroots has no virtual touch device).
-            return;
+            throw new SkipException("No virtual touch device: only KWin's fake input has one.");
         }
 
         using WaylandPlatform platform = new(WaylandFactAttribute.Display);
@@ -263,7 +260,7 @@ public partial class WaylandBackendTests
         using WaylandPlatform platform = new(WaylandFactAttribute.Display);
         if (platform.Activation is null)
         {
-            return;
+            throw new SkipException("The compositor has no xdg-activation-v1.");
         }
 
         // sway marks an activated window urgent by default instead of focusing it: this test wants the focus.

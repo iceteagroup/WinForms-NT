@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    IceTeaGroup.WinForms-NT.Suite: the larger controls of business applications (docking), in a package of their own,
+    IceTeaGroup.WinForms-NT.Suite: the larger controls of business applications (docking, a tree with columns), in a package of their own,
     so that applications that do not use them do not carry them. It references System.Windows.Forms, never the other way
     round, and reads its theme, drawing helpers and texts through InternalsVisibleTo: the package therefore asks for
     exactly the WinForms-NT version it was built with (System.Windows.Forms.Suite.nuspec, tools/pack-suite.sh).

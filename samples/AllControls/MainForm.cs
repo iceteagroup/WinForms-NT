@@ -30,6 +30,7 @@ public sealed class MainForm : Form
         ("Modern: Planning", "modern-planning", c => new ModernPlanningPage(c)),
         ("Modern: Chat", "modern-chat", c => new ModernChatPage(c)),
         ("Suite: Docking", "suite-docking", c => new DockingPage(c)),
+        ("Suite: Tree grid", "suite-treedatagrid", c => new TreeDataGridPage(c)),
         ("Media, Web & Images", "media-web", c => new MediaWebPage(c)),
         ("Dialogs & Components", "dialogs", c => new DialogsPage(c)),
         ("Printing", "printing", c => new PrintingPage(c)),

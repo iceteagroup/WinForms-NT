@@ -7,6 +7,7 @@ do not carry them.
 | Control | What it does |
 |---|---|
 | `DockWorkspace` | Tool panes around tabbed documents. The user drags them to other places, into windows of their own or behind the edges; the arrangement is saved as a text and loaded again |
+| `TreeDataGrid` | A grid whose rows can have children, with ordering, filtering, selection of rows or cells, editing, dragging of rows and controls in cells; 100,000 rows are no problem |
 
 ## Install
 
@@ -30,6 +31,15 @@ workspace.Panes.AddDocument("readme", "Readme", new RichTextBox());
 
 string layout = workspace.SaveLayout();   // JSON
 workspace.LoadLayout(layout);
+```
+
+A tree with columns:
+
+```csharp
+TreeDataGrid grid = new() { Dock = DockStyle.Fill, ItemsSource = projects, ChildrenMemberPath = "Tasks", CanUserReorderRows = true };
+grid.Columns.AddText("Name", "Name", TreeDataGridLength.Star());
+grid.Columns.AddText("Cost", "Cost", 110).Format = "C0";
+grid.Columns.AddCheckBox("Approved", "Approved");
 ```
 
 The whole description: [docs/SUITE.md](https://github.com/iceteagroup/WinForms-NT/blob/main/docs/SUITE.md).

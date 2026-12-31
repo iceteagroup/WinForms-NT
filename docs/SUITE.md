@@ -6,6 +6,7 @@ the theme and drawing helpers of System.Windows.Forms, which are internal, so th
 WinForms-NT version it was built with.
 
 - [DockWorkspace](#dockworkspace): panes that the user arranges
+- [TreeDataGrid](#treedatagrid): a tree with columns, or a flat table
 - [The package](#the-package)
 
 ## DockWorkspace
@@ -129,6 +130,151 @@ Measured with 1,000 documents (a text box in each) and 40 tool panes in a window
 | `SaveLayout` | 3 ms |
 | `LoadLayout`, painted | 122 ms |
 | Resizing the window, per step | 6 ms |
+
+## TreeDataGrid
+
+![A plan of projects as a tree with columns](images/suite/treedatagrid.png)
+
+A `TreeDataGrid` is a grid whose rows can have children: a tree with columns, or a flat table. It orders and filters the rows,
+selects rows or cells, lets the user change values and drag rows to other places, and stays fast with hundreds of thousands of
+rows.
+
+```csharp
+using System.Windows.Forms.Suite;
+
+TreeDataGrid grid = new() { Dock = DockStyle.Fill, ItemsSource = projects, ChildrenMemberPath = "Tasks" };
+grid.Columns.AddText("Name", "Name", TreeDataGridLength.Star());
+grid.Columns.AddText("Cost", "Cost", 110).Format = "C0";
+grid.Columns.AddCheckBox("Approved", "Approved");
+```
+
+### Rows
+
+`ItemsSource` takes a list, a `DataTable` or a `BindingSource`. Lists that tell of their changes (`ObservableCollection`,
+`BindingList`) are followed, also when another thread changes them, and so are the items that are in view
+(`INotifyPropertyChanged`).
+
+| Property | |
+|---|---|
+| `ChildrenMemberPath` | the property with the children; without it the rows are flat |
+| `HasChildrenMemberPath` | says whether there are children, so that they are read only when the row is opened (folders of a disk) |
+| `IsExpandedMemberPath` | a `bool` of the item that says whether it is open, and gets what the user does |
+
+A view model can own the rows instead. A `TreeDataGridSource<T>` has the items, the columns, the order, the filter and the
+selection, without a control; one or several grids show it:
+
+```csharp
+Files = new TreeDataGridSource<FileNode>(roots, f => f.Children, f => f.IsFolder)
+    .WithTextColumn("Name", f => f.Name, (f, v) => f.Name = v, c => c.Width = TreeDataGridLength.Star())
+    .WithTextColumn("Size", f => f.Size, configure: c => c.StringFormat = "N0")
+    .WithCheckBoxColumn("Hidden", f => f.IsHidden, (f, v) => f.IsHidden = v);
+
+grid.Source = Files;
+```
+
+Its members work without a grid too, for tests of the view model: `Rows`, `Expand`, `ExpandAll`, `CollapseAll`, `SortBy`,
+`Filter`, `SelectedItems`, `MoveRows`, `FindRow`, `FindPath`. A `TreeDataGridPath` such as `2.0.5` says where an item is in the
+hierarchy of the application, whatever the order on the screen is.
+
+### Columns
+
+| Column | |
+|---|---|
+| `TreeDataGridTextColumn` | a text, with `Format`, `TextAlignment`, `WrapsText` (the rows get the height that they need) and `TrimsText` |
+| `TreeDataGridCheckBoxColumn` | a check box, `IsThreeState` for a null |
+| `TreeDataGridTemplateColumn` | a control of the application for each cell in view |
+| `TreeDataGridRowNumberColumn` | the number of the row |
+| `TreeDataGridRowHeaderColumn` | selects the whole row, also when cells are selected |
+
+A `Width` is `Auto` (as wide as the cells that were in view), pixels, or a share such as `2*`, within `MinWidth` and
+`MaxWidth`. `ColumnFitting = FitToViewport` makes all fit in the width of the grid. `FrozenColumnCount` keeps the first ones in
+view. `ShowsExpander` puts the arrows of the hierarchy into another column than the first.
+
+A template makes a control and fills it for a row. The controls are used again while the grid scrolls:
+
+```csharp
+grid.Columns.AddTemplate("Progress", TreeDataGridCellTemplate.For<ProgressBar, Job>((bar, job) => bar.Value = job.Percent));
+```
+
+`CellFormatting` gives a cell another text, color, font or a picture, and `CellPainting` and `HeaderPainting` let the
+application draw it.
+
+### Order and filter
+
+A click on a header orders the rows, another one the other way round, and with `AllowTriStateSorting` a third one takes the
+order away. Shift and a click add a column to the order, Ctrl and a click take every order away. Siblings are ordered among
+themselves. `ColumnSorting` can change or cancel it, `SortMemberPath` and `SortComparer` say by what; in code there are `SortBy`,
+`ClearSort` and the commands `SortCommand` and `ResetSortCommand` of the source.
+
+`Filter` says which items show. Those above one that shows do too, and are opened; when the filter goes, the rows are as open as
+before.
+
+### Selection
+
+`SelectionUnit` is `Row` or `Cell`, `SelectionMode` is `None`, `Single` or `Multiple`. `SelectedItem` and `SelectedItems` can be
+set, also to items below closed rows. The selection stays when rows are ordered, filtered or moved, and with
+`PreserveSelectionOnSourceReset` also when a list is filled again with the same items.
+
+### Editing
+
+F2 and a double click open the editor of a cell; `BeginEditGestures` of a column can be another combination of `F2`, `DoubleTap`,
+`Tap`, `Enter`, `Space`, `Typing` and `WhenSelected`. Enter keeps the value, Escape leaves the item as it was, Tab goes on in the
+next cell. A text that can't become a value stays in the editor, with the reason below it. `CellEditStarting`, `CellEditEnding`,
+`CellEditEnded` and `CellEditFailed` tell of it, an `IEditableObject` is told too. `IsEnabledSelector` turns single cells off; an
+editor that is open in one closes.
+
+`RowActivated` and `RowActivationCommand` run with a double click or Enter (`RowActivationGestures`), not from a button inside a
+cell.
+
+### Moving rows
+
+With `CanUserReorderRows` the user drags rows before, after or into others, and they move in the lists of the application. Nothing
+moves until the button is released, and Escape leaves everything as it was. The grid scrolls near its edges and opens a closed
+row when the mouse rests on it. `RowDragStarting`, `RowDragOver` and `RowDrop` can change the place, refuse it or do it another
+way; with `Data` in `RowDragStarting` the rows are dragged to other controls and applications. Between ordered rows there is no place to
+drop, but into one there is.
+
+### Keyboard
+
+| Keys | |
+|---|---|
+| arrows, Page Up, Page Down, Home, End | move; with Shift they select, with Ctrl they move without selecting |
+| Right, Left | open and close a row, or go to the first child and to the parent |
+| `+`, `-`, `*` | open, close, open all siblings |
+| letters | go to the next row that begins with them |
+| F2, Enter, Space | edit, activate, select or check |
+| Ctrl+A, Ctrl+C | select all, copy as a table for a spreadsheet |
+| Ctrl+Left, Ctrl+Right | go to another column |
+| F3, Shift+F3, Ctrl+F3 | order by it, add it to the order, take the order away |
+| Ctrl+Plus, Ctrl+Minus | make it wider and narrower |
+| Alt+Up, Alt+Down, Alt+Right, Alt+Left | move the row among its siblings, into the one above, out of its parent |
+
+### Look
+
+![Dark, from right to left, with two orders and an error](images/suite/treedatagrid-dark.png)
+
+`GridLines`, `AlternatingRows`, `ShowSelectionHighlight`, `RowHeight`, `HeaderHeight`, `HeadersVisible`, `Indent` and `EmptyText`
+change the look. The control follows the theme and `RightToLeft`. A theme can set the palette entries `TreeDataGrid.DimText`,
+`.Line`, `.Border`, `.Header`, `.HeaderText`, `.HeaderHot`, `.Alternating`, `.Selected`, `.SelectedInactive` and `.SelectedText`;
+without them they are mixed from the colors every theme has. The texts are translated into the 13 languages of WinForms-NT.
+
+### Screen readers and agents
+
+The grid is a table with a row of headers; rows say their level and whether they are open. Through the MCP server
+([MCP.md](MCP.md)) an agent reads the rows with their paths, and has the actions `expand`, `collapse`, `expand_all`,
+`collapse_all`, `scroll_to`, `select`, `clear_selection`, `activate`, `set_value`, `sort`, `clear_sort` and `move`.
+
+### Large lists
+
+Measured with 1,000 groups of 99 items, 100,000 rows in all, in a window of 800 x 600, headless Release build on a 4-core Linux
+container, each painted:
+
+| | |
+|---|--:|
+| Opening all groups | 90 ms |
+| Ordering by a number | 95 ms |
+| Filtering | 250 ms |
+| Scrolling to a far row | 6 ms |
 
 ## The package
 

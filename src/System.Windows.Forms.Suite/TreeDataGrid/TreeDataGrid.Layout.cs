@@ -293,7 +293,45 @@ public partial class TreeDataGrid
 
     /// <summary>What a cell needs beside its content: the levels and the arrow.</summary>
     private int IndentOf(TreeDataGridRow row, TreeDataGridColumn column)
-        => _source.IsHierarchical && column.Definition == _controller.ExpanderColumn ? row.Level * _indent + ExpanderWidth : 0;
+        => (_source.IsHierarchical && column.Definition == _controller.ExpanderColumn ? row.Level * _indent + ExpanderWidth : 0)
+            + (LeadWidth > 0 && column == LeadColumn ? LeadWidth : 0);
+
+    /// <summary>The column that <see cref="LeadWidth"/> is in: the one with the arrows, or the first.</summary>
+    private TreeDataGridColumn? LeadColumn
+    {
+        get
+        {
+            TreeDataGridColumnDefinition? expander = _controller.ExpanderColumn;
+            return VisibleColumns.Find(c => expander is null ? c.Definition.HasCells : c.Definition == expander);
+        }
+    }
+
+    /// <summary>The size at which some rows, from the first on, and all columns are in view without scrolling.</summary>
+    internal Size SizeFor(int rows, int measuredRows = 60)
+    {
+        int width = 0;
+        foreach (TreeDataGridColumn column in VisibleColumns)
+        {
+            double wanted = column.Definition.MinWidth;
+            if (column.Width is { IsAuto: false, IsStar: false })
+            {
+                wanted = Math.Max(wanted, column.Width.Value);
+            }
+            else
+            {
+                wanted = Math.Max(wanted, _headersVisible ? MeasureHeader(column) : 0);
+                foreach (TreeDataGridRow row in _source.ShownRows.Take(measuredRows))
+                {
+                    wanted = Math.Max(wanted, MeasureCell(row, column));
+                }
+            }
+
+            width += (int)Math.Ceiling(Math.Min(wanted, column.Definition.MaxWidth));
+        }
+
+        bool scrolls = rows < _source.ShownRows.Count;
+        return new Size(width + (scrolls ? PlanningScrollBar.Thickness : 0) + (BorderWidth * 2), ActualHeaderHeight + (Math.Max(1, rows) * DefaultRowHeight) + (BorderWidth * 2));
+    }
 
     private int MeasureCell(TreeDataGridRow row, TreeDataGridColumn column)
     {

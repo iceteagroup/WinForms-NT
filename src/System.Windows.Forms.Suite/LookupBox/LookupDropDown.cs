@@ -103,18 +103,21 @@ internal sealed class LookupDropDown : Control
         _ => string.Empty,
     };
 
+    // (what is around the text of a part with a check box)
+    private const int CheckRoom = 32;
+
     /// <summary>The place of a part, empty when it isn't there.</summary>
     internal Rectangle BoundsOf(Part part)
     {
         Rectangle line = Line;
-        bool multiple = _owner.SelectionMode == LookupSelectionMode.Multiple;
+        bool multiple = _owner.SelectionMode == LookupSelectionMode.Multiple, any = multiple && _grid.Source.Rows.Count > 0;
         int grip = _owner.DropDownResizable && !_above ? 14 : 0;
         int text = VisualPaint.Measure(TextOf(part), Font).Width;
-        int all = multiple ? VisualPaint.Measure(TextOf(Part.All), Font).Width + 26 : 0;
+        int all = any ? VisualPaint.Measure(TextOf(Part.All), Font).Width + CheckRoom : 0;
         int selected = multiple && _owner.SelectedCount > 0 ? VisualPaint.Measure(TextOf(Part.Selected), Font).Width + 12 : 0;
         Rectangle bounds = part switch
         {
-            Part.All when multiple => new Rectangle(4, line.Y + 2, text + 26, line.Height - 4),
+            Part.All when any => new Rectangle(4, line.Y + 2, all, line.Height - 4),
             Part.Selected when selected > 0 => new Rectangle(line.Right - grip - selected - 2, line.Y + 2, selected, line.Height - 4),
             Part.New when _owner.NewText is not null => new Rectangle(4 + all, line.Y + 2, Math.Max(0, Math.Min(text + 12, line.Right - grip - selected - 8 - all)), line.Height - 4),
             Part.Grip when grip > 0 => new Rectangle(line.Right - 14, line.Bottom - 14, 14, 14),
@@ -181,7 +184,7 @@ internal sealed class LookupDropDown : Control
         if (part == Part.All)
         {
             _grid.PaintCheck(g, new Rectangle(IsRtl ? place.Right - 16 : place.X, place.Y, 16, place.Height), _owner.AllState, usable: true);
-            place = new Rectangle(IsRtl ? place.X : place.X + 18, place.Y, Math.Max(0, place.Width - 17), place.Height);
+            place = new Rectangle(IsRtl ? place.X : place.X + 18, place.Y, Math.Max(0, place.Width - 18), place.Height);
         }
 
         TextRenderer.DrawText(g, TextOf(part), Font, place, text, TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter

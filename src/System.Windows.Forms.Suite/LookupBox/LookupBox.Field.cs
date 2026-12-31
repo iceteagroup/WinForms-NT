@@ -172,10 +172,10 @@ public partial class LookupBox
             }
         }
 
-        // (without a border it is as high as its text)
+        // (without a border it is as high as its text, and writes it a pixel lower than the tokens do theirs)
         int boxHeight = Math.Min(_box.PreferredHeight, height);
         _box.PlaceholderText = _entries.Count == 0 ? _placeholder : string.Empty;
-        _box.Bounds = Mirror(new Rectangle(Inset + x + (x == 0 ? 1 : 0), TopOf(line) + ((height - boxHeight) / 2), Math.Max(0, room - x - 1), boxHeight));
+        _box.Bounds = Mirror(new Rectangle(Inset + x + (x == 0 ? 1 : 0), TopOf(line) + ((height - boxHeight) / 2) - 1, Math.Max(0, room - x - 1), boxHeight));
         return line + 1;
 
         int TopOf(int line) => Inset + (line * (height + LineGap));

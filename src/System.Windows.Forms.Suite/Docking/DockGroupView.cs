@@ -20,7 +20,11 @@ internal sealed class DockGroupView : Control
         Overflow,
     }
 
-    internal readonly record struct Hit(Part Part, int Tab = -1);
+    internal readonly record struct Hit(Part Part, int Tab = -1)
+    {
+        /// <summary>Outside of every part. (The default of the struct isn't it: that one has the first tab.)</summary>
+        internal static readonly Hit Nothing = new(Part.None);
+    }
 
     private const int ButtonSize = 20;
     private const int IconSize = 16;
@@ -32,8 +36,8 @@ internal sealed class DockGroupView : Control
     private readonly List<Rectangle> _tabs = [];
     private bool _tabsValid;
     private int _first;
-    private Hit _hot;
-    private Hit _pressed;
+    private Hit _hot = Hit.Nothing;
+    private Hit _pressed = Hit.Nothing;
     private Point _pressedAt;
     private DockPane? _reordered;
 
@@ -353,7 +357,7 @@ internal sealed class DockGroupView : Control
 
         if (!TabStrip.Contains(p))
         {
-            return default;
+            return Hit.Nothing;
         }
 
         if (OverflowButton.Contains(p))
@@ -499,7 +503,7 @@ internal sealed class DockGroupView : Control
         DockPane[] panes = _pressed.Part == Part.Caption ? [.. Node.Panes]
             : _reordered is { } moved ? [moved]
             : _pressed.Tab >= 0 && _pressed.Tab < Node.Panes.Count ? [Node.Panes[_pressed.Tab]] : [];
-        _pressed = default;
+        _pressed = Hit.Nothing;
         _reordered = null;
         if (panes.Length > 0 && !IsFlyout)
         {
@@ -512,9 +516,9 @@ internal sealed class DockGroupView : Control
     {
         base.OnMouseLeave(e);
         _toolTip.Hide();
-        if (_hot != default)
+        if (_hot != Hit.Nothing)
         {
-            _hot = default;
+            _hot = Hit.Nothing;
             Invalidate();
         }
     }
@@ -558,14 +562,14 @@ internal sealed class DockGroupView : Control
         base.OnMouseUp(e);
         if (Workspace.Drag is { } drag)
         {
-            _pressed = default;
+            _pressed = Hit.Nothing;
             drag.Move(MousePosition);
             drag.Drop();
             return;
         }
 
         Hit pressed = _pressed;
-        _pressed = default;
+        _pressed = Hit.Nothing;
         bool reordered = _reordered is not null;
         _reordered = null;
         Hit hit = HitTest(e.Location);
@@ -645,7 +649,7 @@ internal sealed class DockGroupView : Control
         Hit hit = HitTest(e.Location);
         if (e.Button == MouseButtons.Left && hit.Part is Part.Tab or Part.Caption && !IsFlyout)
         {
-            _pressed = default;
+            _pressed = Hit.Nothing;
             Workspace.ToggleFloating(hit.Part == Part.Tab ? [Node.Panes[hit.Tab]] : [.. Node.Panes]);
         }
     }
@@ -655,7 +659,7 @@ internal sealed class DockGroupView : Control
         base.OnMouseCaptureChanged(e);
         if (!Capture)
         {
-            _pressed = default;
+            _pressed = Hit.Nothing;
             _reordered = null;
             if (Workspace.Drag is { } drag && drag.Source == this)
             {

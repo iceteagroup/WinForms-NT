@@ -354,6 +354,15 @@ internal sealed class WinFormsStack : IMonkeyStack
                 workspace.Panes.AddDocument("one", "One", new TextBox { Multiline = true });
                 workspace.Panes.AddDocument("two", "Two", new Button());
                 return;
+            case LookupBox lookup:
+                lookup.ItemsSource = table;
+                lookup.DisplayMemberPath = "Name";
+                lookup.ValueMemberPath = "Count";
+                lookup.SelectionMode = LookupSelectionMode.Multiple;
+                lookup.AllowNewItems = lookup.ShowClearButton = lookup.DropDownResizable = true;
+                lookup.Columns.AddText("Name", "Name");
+                lookup.Columns.AddText("Count", "Count");
+                return;
             case SplitContainer split:
                 split.Panel1.Controls.Add(new TextBox());
                 split.Panel2.Controls.Add(new Button());

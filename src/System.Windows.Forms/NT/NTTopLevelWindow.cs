@@ -92,7 +92,10 @@ internal sealed partial class NTTopLevelWindow : IPlatformWindowSink, IPlatformT
     internal void Invalidate(Rectangle rect)
     {
         rect.Intersect(new Rectangle(Point.Empty, Root.Size));
-        if (rect.IsEmpty)
+
+        // Not IsEmpty: a rectangle that only touches the window's edge intersects it with no width or no height, at a
+        // position other than 0, 0.
+        if (rect.Width <= 0 || rect.Height <= 0)
         {
             return;
         }

@@ -339,7 +339,7 @@ internal sealed unsafe class BrowserWindow : IPlatformWindow, INTTouchWindow, IP
         }
 
         dirty.Intersect(new Rectangle(0, 0, width, height));
-        if (dirty.IsEmpty)
+        if (dirty.Width <= 0 || dirty.Height <= 0)
         {
             return;
         }

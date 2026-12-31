@@ -82,6 +82,27 @@ public class ScrollPixelsTests : HeadlessTest
     }
 
     [Theory]
+    [InlineData(10, -30)]
+    [InlineData(10, 200)]
+    [InlineData(-100, 10)]
+    [InlineData(300, 10)]
+    public void Invalidate_ControlThatOnlyTouchesTheEdge_PaintsNothing(int x, int y)
+    {
+        // A control scrolled out of the window by exactly its size: the window has none of its pixels.
+        using Form form = new() { FormBorderStyle = FormBorderStyle.None, Size = new Size(300, 200) };
+        Panel panel = new() { Bounds = new Rectangle(x, y, 100, 30) };
+        form.Controls.Add(panel);
+        form.Show();
+        DoEvents();
+        int presents = WindowOf(form).PresentCount;
+
+        panel.Invalidate();
+        Assert.False(form.NTOwnWindow!.HasPendingPaint);
+        DoEvents();
+        Assert.Equal(presents, WindowOf(form).PresentCount);
+    }
+
+    [Theory]
     [InlineData(1f, RightToLeft.No)]
     [InlineData(2f, RightToLeft.No)]
     [InlineData(1f, RightToLeft.Yes)]

@@ -904,6 +904,31 @@ public class LookupBoxTests : HeadlessTest
         Console.WriteLine("LookupBox, 100,000 items, ms (open, first letter, second, 8 letters, no search, all, one of them, value): " + string.Join(", ", times));
     }
 
+    /// <summary>An item that comes while the list is open isn't offered as a new one.</summary>
+    [Fact]
+    public void ItemsThatComeWhileOpenAreFound()
+    {
+        using Host host = new Host(multiple: true);
+        host.Box.AllowNewItems = true;
+        int asked = 0;
+        host.Box.NewItemRequested += (_, _) => asked++;
+        host.Open();
+        Type(host, "Zoe");
+        Assert.Equal("Zoe", host.Box.NewText);
+        host.Items.Add(new Person(77, "Zoe", "Oslo"));
+        DoEvents();
+        Assert.Null(host.Box.NewText);
+        Key(host, Keys.Control | Keys.Enter);
+        Assert.Equal((0, "77"), (asked, host.Values));
+
+        // So is one that has this name now.
+        Type(host, "Zo");
+        Assert.Equal("Zo", host.Box.NewText);
+        host.Items[^1].Name = "Zo";
+        DoEvents();
+        Assert.Null(host.Box.NewText);
+    }
+
     /// <summary>Random moves of a user, compared after each with what the field must be.</summary>
     [Theory]
     [InlineData(1)]

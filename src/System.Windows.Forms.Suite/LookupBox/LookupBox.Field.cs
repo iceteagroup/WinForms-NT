@@ -172,6 +172,11 @@ public partial class LookupBox
             }
         }
 
+        if (_currentToken >= _tokens.Count)
+        {
+            _currentToken = -1;
+        }
+
         // (without a border it is as high as its text, and writes it a pixel lower than the tokens do theirs)
         int boxHeight = Math.Min(_box.PreferredHeight, height);
         _box.PlaceholderText = _entries.Count == 0 ? _placeholder : string.Empty;

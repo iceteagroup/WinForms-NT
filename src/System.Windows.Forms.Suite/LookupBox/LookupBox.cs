@@ -563,6 +563,7 @@ public partial class LookupBox : ContainerControl
         if (!_applying)
         {
             _texts = null;
+            _byText = null;
             _allState = null;
             if (_entries.Exists(static entry => entry.Item is null))
             {
@@ -573,7 +574,11 @@ public partial class LookupBox : ContainerControl
         }
     }
 
-    private void OnRowChanged(object? sender, TreeDataGridRowEventArgs e) => _texts?.Remove(e.Item);
+    private void OnRowChanged(object? sender, TreeDataGridRowEventArgs e)
+    {
+        _texts?.Remove(e.Item);
+        _byText = null;
+    }
 
     private void OnTextsChanged()
     {

@@ -19,6 +19,7 @@ public partial class LookupBox
     private bool _applying;
     private bool _selectedOnly;
     private bool _open;
+    private bool _keepsTexts;
     private bool _waiting;
     private string? _failure;
 
@@ -259,7 +260,7 @@ public partial class LookupBox
             return null;
         }
 
-        if (_byText is null || !_open)
+        if (_byText is null || !(_open || _keepsTexts))
         {
             // Texts first: a value that is the text of another item is that item.
             _byText = [];
@@ -447,10 +448,9 @@ public partial class LookupBox
         HashSet<object> keys = [.. _keys];
         List<string> unknown = [];
         _byText = null;
-        bool open = _open;
 
         // (the texts are read once for all parts)
-        _open = true;
+        _keepsTexts = true;
         try
         {
             foreach (string part in text.Split([.. _separators, '\t', '\n', '\r'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
@@ -476,7 +476,7 @@ public partial class LookupBox
         }
         finally
         {
-            _open = open;
+            _keepsTexts = false;
         }
 
         // What wasn't found stays, so that the user sees it.
@@ -665,12 +665,18 @@ public partial class LookupBox
     private async void Ask(string text)
     {
         _delay?.Stop();
+        if (SearchProvider is not { } provider)
+        {
+            _waiting = false;
+            return;
+        }
+
         CancellationTokenSource asked = _asked = new CancellationTokenSource();
         IEnumerable? items = null;
         string? failure = null;
         try
         {
-            items = await SearchProvider!(text.Trim(), asked.Token);
+            items = await provider(text.Trim(), asked.Token);
         }
         catch (Exception e) when (e is not OutOfMemoryException)
         {

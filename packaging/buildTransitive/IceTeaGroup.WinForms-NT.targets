@@ -54,6 +54,9 @@
   <!-- Visual Studio's start button: the Android emulators and devices for one project with desktop and phone targets. -->
   <Import Project="$(MSBuildThisFileDirectory)WinFormsNT.SingleProject.targets" />
 
+  <!-- Trimmed and NativeAOT applications: the backends stay (docs/AOT.md). -->
+  <Import Project="$(MSBuildThisFileDirectory)WinFormsNT.Trimming.targets" />
+
   <!-- Forms designed in XAML (docs/XAML.md): Form1.Designer.xaml is embedded and nested under Form1.cs. -->
   <Import Project="$(MSBuildThisFileDirectory)WinFormsNT.Xaml.targets" />
 

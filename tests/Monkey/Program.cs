@@ -354,6 +354,15 @@ internal sealed class WinFormsStack : IMonkeyStack
                 workspace.Panes.AddDocument("one", "One", new TextBox { Multiline = true });
                 workspace.Panes.AddDocument("two", "Two", new Button());
                 return;
+            case TreeDataGrid tree:
+                tree.ItemsSource = new System.Collections.ObjectModel.ObservableCollection<TreeNode>(Enumerable.Range(0, 12)
+                    .Select(i => new TreeNode($"Row {i}", [.. Enumerable.Range(0, i % 4).Select(k => new TreeNode($"Child {k}"))])));
+                tree.ChildrenMemberPath = "Nodes";
+                tree.Columns.AddText("Text", "Text", TreeDataGridLength.Star());
+                tree.Columns.AddText("Tip", "ToolTipText", 100);
+                tree.Columns.AddCheckBox("Checked", "Checked", 60);
+                tree.CanUserReorderRows = true;
+                return;
             case LookupBox lookup:
                 lookup.ItemsSource = table;
                 lookup.DisplayMemberPath = "Name";

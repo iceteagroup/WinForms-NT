@@ -303,6 +303,33 @@ public class DockWorkspaceTests : HeadlessTest
         Verify(w);
     }
 
+    [Theory]
+    [InlineData(MouseButtons.Left)]
+    [InlineData(MouseButtons.Right)]
+    [InlineData(MouseButtons.Middle)]
+    public void Click_WhereThereIsNoPart_DoesNothing(MouseButtons button)
+    {
+        using Host host = Create();
+        DockWorkspace w = host.Workspace;
+
+        // On the border around the pane: none of the tabs is meant, not the first one either.
+        w.Activate(host["b"]);
+        DockGroupView view = View(host["b"]);
+        Point border = new(view.Width / 2, view.Height - 1);
+        Assert.Equal(DockGroupView.Part.None, view.HitTest(border).Part);
+        Click(view, border, button);
+        Assert.Same(host["b"], w.ActivePane);
+        Assert.Equal(3, view.Node.Panes.Count);
+
+        // In the empty area, after the last document was closed.
+        w.CloseDocuments();
+        DoEvents();
+        view = w.Surface.Groups.Single(g => g.IsDocuments).View!;
+        Click(view, Middle(view.ClientRectangle), button);
+        Assert.Empty(view.Node.Panes);
+        Verify(w);
+    }
+
     [Fact]
     public void Drag_ShowsGuides_ChangesNothingUntilTheDrop_AndEscapeCancels()
     {

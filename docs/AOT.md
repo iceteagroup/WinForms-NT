@@ -26,6 +26,24 @@ dotnet publish samples/FluentMarkup -c Release -r linux-x64 -p:PublishAot=true -
   markup layer) calls `TypeDescriptor.GetAttributes` on the control, which hits the same `ToolboxItemAttribute`. Until
   the binding engine stops doing that, applications that use data binding need the switch.
 
+- **The backends** are loaded by name, so the trimmer removed all of them and the application stopped with "no backend
+  can show windows here". `WinFormsNT.Trimming.targets` (in the package's `buildTransitive`) roots those of the target
+  system, with the web views they load, when `PublishAot` or `PublishTrimmed` is set. `WinFormsNTRootBackends=false`
+  leaves the choice to the project's own `TrimmerRootAssembly` items.
+- **`DataRepeater`** clones its item template with reflection. An application that uses one keeps the members of the
+  common controls and of `ToolTip`, `ErrorProvider` and `HelpProvider`. What only the application knows, it keeps
+  itself, for example on the constructor of the form:
+
+  ```csharp
+  [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(MyControl))]   // its own controls in the template
+  [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(Customer))]    // the records, bound by property name
+  [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(MyForm))]      // its "components" field: ToolTip... on the items
+  public MyForm()
+  ```
+
+  Without the first the repeater throws and names the control; without the others the values or the tooltips are
+  missing. Creating the items in `ItemCloning` needs no reflection for the controls.
+
 ## What is left
 
 The publish reports 217 trim/AOT warnings. By area:

@@ -5,6 +5,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 using System.Drawing;
 using System.Reflection;
 
@@ -15,6 +16,44 @@ namespace System.Windows.Forms;
 // properties that are visible to the serializer and not at their default value).
 public partial class DataRepeater
 {
+    // The clones are made with reflection. In a trimmed or NativeAOT application the constructors, properties, ShouldSerialize
+    // methods and events of the controls below stay when it uses a DataRepeater; the application keeps those of its own
+    // controls the same way, or builds its items itself (ItemCloning): docs/AOT.md.
+    [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(DataRepeaterItem))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(Control))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(Label))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(LinkLabel))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(Button))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(CheckBox))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(RadioButton))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(TextBox))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(MaskedTextBox))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(RichTextBox))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(ComboBox))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(ListBox))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(CheckedListBox))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(ListView))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(TreeView))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(NumericUpDown))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(DomainUpDown))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(DateTimePicker))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(MonthCalendar))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(PictureBox))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(ProgressBar))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(TrackBar))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(Panel))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(FlowLayoutPanel))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(TableLayoutPanel))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(GroupBox))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(SplitContainer))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(TabControl))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(TabPage))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(UserControl))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(ColumnStyle))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(RowStyle))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(ToolTip))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(ErrorProvider))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(HelpProvider))]
     private DataRepeaterItem CreateRepeaterItem(IExtenderProvider[] extenderProviders)
     {
         DataRepeaterItem item;
@@ -25,7 +64,7 @@ public partial class DataRepeater
 
         if (!args.Handled || args.Target is null)
         {
-            item = (DataRepeaterItem)Activator.CreateInstance(template.GetType());
+            item = (DataRepeaterItem)CreateClone(template.GetType());
             item.TemplateParent = this;
             try
             {
@@ -66,6 +105,18 @@ public partial class DataRepeater
         return item;
     }
 
+    private static object CreateClone(Type type)
+    {
+        try
+        {
+            return Activator.CreateInstance(type);
+        }
+        catch (MissingMethodException ex) when (!System.Runtime.CompilerServices.RuntimeFeature.IsDynamicCodeSupported)
+        {
+            throw new InvalidOperationException($"DataRepeater cannot clone the {type} of its item template: NativeAOT removed its constructor. Keep the type with [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof({type.Name}))] on the constructor of the form, or create the items in ItemCloning (docs/AOT.md).", ex);
+        }
+    }
+
     // An item the application created itself (ItemCloning with Handled): the bindings of the template's controls
     // apply to the controls of the same name.
     private void BuildDataBindingsOfTree(Control source, Control target, DataRepeaterItem repeaterItem)
@@ -100,7 +151,8 @@ public partial class DataRepeater
         else if (source.DataBindings.Count == 0)
         {
             // Bind the default binding property when the template's control does not specify any binding.
-            if (TypeDescriptor.GetAttributes(source)[typeof(DefaultBindingPropertyAttribute)] is DefaultBindingPropertyAttribute { Name.Length: > 0 } attribute
+            // (Read from the type: TypeDescriptor builds every attribute, and ToolboxItemAttribute throws in trimmed applications.)
+            if (source.GetType().GetCustomAttribute<DefaultBindingPropertyAttribute>(inherit: true) is { Name.Length: > 0 } attribute
                 && TypeDescriptor.GetProperties(target).Find(attribute.Name, ignoreCase: true) is not null)
             {
                 repeaterItem.DataRepeaterBindings.Add(new VirtualDataRepeaterBinding(this, target, attribute.Name, repeaterItem));
@@ -198,7 +250,7 @@ public partial class DataRepeater
         {
             if (value is IComponent sourceComponent)
             {
-                if (Activator.CreateInstance(sourceComponent.GetType()) is IComponent targetComponent)
+                if (CreateClone(sourceComponent.GetType()) is IComponent targetComponent)
                 {
                     CopyIComponent(sourceComponent, targetComponent, repeaterItem);
                     targetList.Add(targetComponent);
@@ -499,9 +551,9 @@ public partial class DataRepeater
     private static void CopyExtenderProperties(IExtenderProvider sourceExtender, IEnumerable<Control> sourceControls, IExtenderProvider targetExtender, ControlCollection targetControls, DataRepeaterItem owner)
     {
         Type providerType = sourceExtender.GetType();
-        foreach (Attribute attribute in TypeDescriptor.GetAttributes(sourceExtender))
+        foreach (ProvidePropertyAttribute attribute in providerType.GetCustomAttributes<ProvidePropertyAttribute>(inherit: true))
         {
-            if (attribute is not ProvidePropertyAttribute { PropertyName: { } name })
+            if (attribute.PropertyName is not { } name)
             {
                 continue;
             }

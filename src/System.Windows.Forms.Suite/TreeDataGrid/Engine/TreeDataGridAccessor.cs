@@ -80,10 +80,10 @@ public sealed class TreeDataGridAccessor
             set is null ? null : (i, v) => set((TItem)i, (TValue)v!), typeof(TValue), path);
     }
 
-    private static string? PathOf(Expression body)
+    private static string? PathOf(System.Linq.Expressions.Expression body)
     {
         List<string> names = [];
-        for (Expression? e = body; ;)
+        for (System.Linq.Expressions.Expression? e = body; ;)
         {
             switch (e)
             {

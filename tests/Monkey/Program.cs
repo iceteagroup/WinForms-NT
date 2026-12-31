@@ -10,6 +10,7 @@ using System.Linq;
 using System.Reflection;
 using System.Windows.Forms;
 using System.Windows.Forms.Platform.Headless;
+using System.Windows.Forms.Suite;
 using System.Windows.Forms.Testing;
 
 namespace Monkey;
@@ -20,7 +21,7 @@ internal static class Program
     private static int Main(string[] args) => MonkeyDriver.Run(args, new WinFormsStack());
 }
 
-/// <summary>Every public control of System.Windows.Forms with a parameterless constructor, on the headless platform.</summary>
+/// <summary>Every public control of System.Windows.Forms and its Suite with a parameterless constructor, on the headless platform.</summary>
 internal sealed class WinFormsStack : IMonkeyStack
 {
     private static readonly string[] s_texts = ["a", "Hello world", "12", "-3.5", " ", "\u00e9\u00df", "\ud83d\ude00", "\u05e9\u05dc\u05d5\u05dd", "x\u0301", "(", "\"", "0000000000", "line one\nline two"];
@@ -41,13 +42,15 @@ internal sealed class WinFormsStack : IMonkeyStack
 
     public string[] Namespaces => ["System.Windows.Forms.", "Microsoft.Web.", "System.Drawing."];
 
-    public IEnumerable<string> Targets() => typeof(Control).Assembly.GetExportedTypes()
+    public IEnumerable<string> Targets() => Assemblies().SelectMany(a => a.GetExportedTypes())
         .Where(t => typeof(Control).IsAssignableFrom(t) && !t.IsAbstract && !t.ContainsGenericParameters && t.GetConstructor(Type.EmptyTypes) is not null)
         // Not controls of an application: the grid's own editors, containers' parts, menus shown by others, and the types of
         // .NET Framework that only throw PlatformNotSupportedException.
         .Where(t => !t.Name.EndsWith("EditingControl", StringComparison.Ordinal) && !typeof(ToolStripDropDown).IsAssignableFrom(t) && t.GetCustomAttribute<ObsoleteAttribute>() is null
             && t.Name is not ("TabPage" or "SplitterPanel"))
         .Select(t => t.FullName!);
+
+    private static Assembly[] Assemblies() => [typeof(Control).Assembly, typeof(DockWorkspace).Assembly];
 
     public void Start()
     {
@@ -74,7 +77,7 @@ internal sealed class WinFormsStack : IMonkeyStack
 
     public object Open(string target, Random random)
     {
-        Control control = (Control)Activator.CreateInstance(typeof(Control).Assembly.GetType(target, throwOnError: true)!)!;
+        Control control = (Control)Activator.CreateInstance(Assemblies().Select(a => a.GetType(target)).First(t => t is not null)!)!;
         _control = control;
         if (control is Form form)
         {
@@ -343,6 +346,13 @@ internal sealed class WinFormsStack : IMonkeyStack
                 return;
             case PropertyGrid grid:
                 grid.SelectedObject = new Button();
+                return;
+            case DockWorkspace workspace:
+                workspace.Panes.AddTool("files", "Files", new TreeView());
+                workspace.Panes.AddTool("search", "Search", new TextBox());
+                workspace.Panes.AddTool("log", "Log", new ListBox(), DockEdge.Bottom);
+                workspace.Panes.AddDocument("one", "One", new TextBox { Multiline = true });
+                workspace.Panes.AddDocument("two", "Two", new Button());
                 return;
             case SplitContainer split:
                 split.Panel1.Controls.Add(new TextBox());

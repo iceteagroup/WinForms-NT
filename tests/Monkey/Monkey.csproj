@@ -16,6 +16,7 @@
     <!-- The options of the runner (docs/RUNNER.md) are not read from this program's command line. -->
     <RuntimeHostConfigurationOption Include="System.Windows.Forms.Scripts.IsSupported" Value="false" Trim="true" />
     <ProjectReference Include="../../src/System.Windows.Forms/System.Windows.Forms.csproj" />
+    <ProjectReference Include="../../src/System.Windows.Forms.Suite/System.Windows.Forms.Suite.csproj" />
   </ItemGroup>
 
 </Project>

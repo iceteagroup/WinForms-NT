@@ -45,7 +45,10 @@ internal static class Program
             }
 
             // ?scrolltest: nested scrollable controls and dialogs (ScrollTest.cs, scenarios/gallery-scroll.js).
-            Form form = args.Contains("--scrolltest") ? new ScrollTestForm(args) : new Gallery.MainForm();
+            // ?a11ytest: ordinary controls for assistive technologies (AccessibilityTest.cs, scenarios/gallery-accessibility.js).
+            Form form = args.Contains("--scrolltest") ? new ScrollTestForm(args)
+                : args.Contains("--a11ytest") ? new AccessibilityTestForm()
+                : new Gallery.MainForm();
             if (args.Contains("--icon"))
             {
                 // ?icon: an icon of its own, which becomes the icon of the tab in page mode.

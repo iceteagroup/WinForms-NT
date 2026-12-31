@@ -35,6 +35,12 @@ public interface IPlatformBrowser
     /// </summary>
     bool IsTouchUserInterface => false;
 
+    /// <summary>
+    ///  Gets whether the page needs its text field over the focused text box (<see cref="IPlatformTextMirror"/>) on
+    ///  every device: assistive technologies read the text and the caret from it.
+    /// </summary>
+    bool NeedsTextMirror => false;
+
     /// <summary>Downloads <paramref name="data"/> in the browser as a file named <paramref name="fileName"/>.</summary>
     void Download(string fileName, byte[] data, string contentType);
 

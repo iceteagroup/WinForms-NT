@@ -114,5 +114,6 @@ AOT (`RunAOTCompilation`) or the interpreter; see docs/WASM.md.
 - **Measured:** AllControls' smoke run passes in the page (132 steps); AOT downloads about 16 MB brotli (the
   interpreter 8.4 MB), repaints the maximized Gallery in 10 ms (interpreter 47 ms), runs the AllControls smoke in
   8 s (interpreter 22 s).
-- **Next:** ARIA accessibility tree, printing through the browser, Firefox/Safari checks (Safari lacks JSPI: the
+- **Accessibility:** ARIA elements over the drawn windows, on request (docs/WASM.md, "Accessibility").
+- **Next:** printing through the browser, Firefox/Safari checks (Safari lacks JSPI: the
   worker model is the fallback), download size (NativeAOT-LLVM, lazy assemblies).

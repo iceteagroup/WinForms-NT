@@ -227,6 +227,22 @@ internal static partial class BrowserInterop
     [JSImport("webviewPost", Module)]
     internal static partial void WebViewPost(int id, string message);
 
+    [JSImport("accessibilityStart", Module)]
+    internal static partial bool AccessibilityStart(int mode);
+
+    /// <summary>The elements of a window that changed (<see cref="AriaDocument"/>).</summary>
+    [JSImport("accessibilityUpdate", Module)]
+    internal static partial void AccessibilityUpdate(int id, string changes);
+
+    [JSImport("accessibilityFocus", Module)]
+    internal static partial void AccessibilityFocus(int id, int node);
+
+    [JSImport("accessibilityBlocked", Module)]
+    internal static partial void AccessibilityBlocked(int id, bool blocked);
+
+    [JSImport("accessibilityAnnounce", Module)]
+    internal static partial void AccessibilityAnnounce(string text, bool assertive);
+
     /// <summary>
     ///  Waits for an event, a wakeup or the timeout (-1: none) by suspending the WebAssembly stack (JSPI). Returns at once
     ///  (0) when the stack cannot be suspended. Native: wfnt_browser.c.

@@ -1447,6 +1447,9 @@ value, description, help, keyboard shortcut, states, bounds, children, default a
   identifier, traits and frame; `accessibilityActivate` runs the click action, `accessibilityIncrement`/`Decrement`
   adjust ranges, `accessibilityScroll:` scrolls the nearest scrollable container. Tree events become layout changed,
   screen changed (a window shown or closed), page scrolled and announcement notifications.
+- **Browser: ARIA** (`BrowserAccessibility.cs`, `PlatformAccessibilityMapping.Aria.cs`, `AriaDocument.cs`). Transparent
+  elements with ARIA roles over the canvas of each window, sent as differences and only while the user or the application
+  has turned accessibility on (docs/WASM.md, "Accessibility").
 - **Linux (Wayland, X11 and SDL3): AT-SPI2** (`src/Shared/Linux`: `AtSpiApplication.cs`, `AtSpiWindow.cs`, `DBus/`,
   compiled into the three Linux backends, the window described through `IAtSpiWindowHost`; Orca, accerciser, libatspi test tools).
   Neither SDL3 nor an X window has accessibility of its own, so the bridge is WinForms-NT's. A background thread

@@ -1,0 +1,17 @@
+<Project>
+  <!--
+    A trimmed or NativeAOT application keeps the backends of its system and the web views they load (docs/AOT.md).
+    WinForms-NT loads them by name (WINFORMS_NT_PLATFORM, or the display it finds), so nothing references them and the
+    trimmer would remove them all: the application could not open a window. WinFormsNTRootBackends=false leaves the
+    choice to the project (its own TrimmerRootAssembly items). Browser applications keep their backend in the project SDK;
+    Android and iOS applications reference theirs.
+  -->
+  <ItemGroup Condition="('$(PublishAot)' == 'true' or '$(PublishTrimmed)' == 'true') and '$(WinFormsNTRootBackends)' != 'false'">
+    <TrimmerRootAssembly Include="System.Windows.Forms.X11;System.Windows.Forms.Wayland;System.Windows.Forms.Sdl;System.Windows.Forms.WebView.Linux;System.Windows.Forms.Remote"
+                         Condition="$(RuntimeIdentifier.StartsWith('linux')) or $(RuntimeIdentifier.StartsWith('freebsd'))" />
+    <TrimmerRootAssembly Include="System.Windows.Forms.Win32;System.Windows.Forms.Sdl;System.Windows.Forms.WebView.Windows;System.Windows.Forms.Remote"
+                         Condition="$(RuntimeIdentifier.StartsWith('win'))" />
+    <TrimmerRootAssembly Include="System.Windows.Forms.Mac;System.Windows.Forms.Sdl;System.Windows.Forms.WebView.Mac;System.Windows.Forms.Remote"
+                         Condition="$(RuntimeIdentifier.StartsWith('osx'))" />
+  </ItemGroup>
+</Project>

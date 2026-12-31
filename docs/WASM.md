@@ -394,6 +394,41 @@ JavaScript is called directly; `[JSImport]` works too), `Download` and `Storage`
 remote backend): `Launcher`, `Email`, `PhoneDialer`, `Map`, `Sms`, `Sharing`, `Geolocation`, `Vibration`,
 `HapticFeedback`, `Preferences` (in `Browser.Storage`) and the file pickers.
 
+## Accessibility
+
+The windows are drawings, so the page puts a transparent element with an ARIA role over each control: screen readers, the
+browser's own accessibility tree and test tools find a check box where a check box is drawn. The elements come from the
+same `PlatformAccessibilityTree` as the desktop bridges (docs/ARCHITECTURE.md, "Accessibility"); an application names its
+controls with `AccessibleName` and `AccessibleDescription` as always.
+
+- **Turning it on.** A page cannot know whether a screen reader runs, and the elements cost time with every change, so
+  by default they are made on request: the first element of the page is a button that only assistive technologies find,
+  "Turn on accessibility". The browser remembers the choice (`localStorage`). `BrowserApplication.Accessibility = Always`
+  (set before the application runs) turns it on from the start, `Never` leaves it out.
+- **The cost** while it is on, in the interpreter build in headless Chromium: a mouse move and a key take 12 to 17 ms
+  of the page's thread without the elements and 29 to 55 ms with them (the Gallery, the scroll test and the accessibility
+  test form). Nothing runs while it is off.
+- **Elements.** `PlatformAccessibilityMapping.BuildAria` makes them (roles, names, descriptions, values, states, rows and
+  cells, place in a set), `AriaDocument` sends only those that changed, at most once for each snapshot.
+- **Focus.** The element of the focused control has the focus of the page, also the selected item of a list, a tree or a
+  menu, so a screen reader follows the keyboard. The keys go to the application as before.
+- **Text boxes.** The page's hidden text field lies over the focused text box with its text, caret and selection (what a
+  phone uses for its selection handles). A password has a password field of its own; its text never gets into the page.
+- **Actions.** A click of an assistive technology focuses the control and runs its default action; a focus moves the
+  focus of the application. The mouse and the finger go to the drawing as before.
+- **Modal dialogs** are ARIA dialogs, and the windows behind them are inert. `RaiseAutomationNotification` and live
+  regions are spoken through two live regions of the page.
+
+`tools/browser/scenarios/gallery-accessibility.js` checks it on the Gallery's `?a11ytest` form with what Chromium gives to
+assistive technologies. Not yet:
+
+- Nobody has listened to it with NVDA, JAWS, VoiceOver or TalkBack yet.
+- Lists and grids with many items have elements only for the items realized in the tree; reading past them needs the
+  arrow keys of the control. An element that is scrolled out of view is not scrolled into view by reading it, only by a
+  focus or a click.
+- The edit of an editable combo box and rich text boxes give their text as a value, without the caret.
+- Applications shown through the remote backend (docs/REMOTE.md) have no elements in the page.
+
 ## Build, serve, run
 
 Needs the .NET 10 SDK and the `wasm-tools` workload (`dotnet workload install wasm-tools`): the backend links its
@@ -681,7 +716,7 @@ without H.264 play WebM). Playing with sound needs a user activation; without on
   tuning, lazy-loaded assemblies.
 - **Touch:** one finger only (pinch to zoom is not handled); a long press is decided when the finger moves or lifts
   (no timer), so a press held without moving shows no feedback until then.
-- **Accessibility:** no ARIA tree yet (the plan: a hidden ARIA tree from the existing accessibility bridge).
+- **Accessibility:** what is not covered is listed under [Accessibility](#accessibility).
 - **Printing:** to a printer through the browser (`window.print` of rendered pages) is not done; the PDF printer
   downloads the document, which the user prints.
 - **Drag and drop out of the page** (to the desktop or another tab) and drags from other pages other than files.
@@ -719,6 +754,7 @@ reuses from that sample: the WebAssembly SDK project shape (`Microsoft.NET.Sdk.W
 | `src/System.Windows.Forms/Form.NT.Surface.cs`, `Application.cs` (`NTSurfaceForm`), `Platform/IPlatform.cs` (`MainFormIsSurface`), `Platform/IPlatformWindow.cs` (`IsApplicationSurface`) | The main form as the platform's surface: no non-client area, the surface's bounds, closed by code only (tests: `tests/System.Windows.Forms.Tests/SurfaceFormTests.cs`, on the headless platform) |
 | `src/System.Windows.Forms/Application.NT.Async.cs`, `Form.NT.Async.cs`, `Dialogs/MessageBox.NT.Async.cs` | `CanBlock`, `RunAsync`, `DoEventsAsync`, the asynchronous waits; `ShowDialogAsync`; `MessageBox.ShowAsync` |
 | `src/System.Windows.Forms.Browser/BrowserClipboard.cs`, `BrowserDevice.cs`, `BrowserWebView.cs`, `BrowserMedia.cs` | Clipboard, file pickers, iframes, video |
+| `src/System.Windows.Forms.Browser/BrowserAccessibility.cs` | The accessibility bridge: ARIA elements over the drawn windows |
 | `src/System.Windows.Forms.Browser/wwwroot/winforms-nt.js` | The page side: JSPI hooks, desktop and windows, event queue, text input, clipboard, files, iframes, video |
 | `src/System.Windows.Forms.Browser/native/` | `wfnt_wait` (C) and the Emscripten library of the suspending import |
 | `src/System.Windows.Forms.Browser/build/System.Windows.Forms.Browser.targets` | Native link, JSON reflection, winforms-nt.js in wwwroot |

@@ -39,6 +39,13 @@ public static class BrowserApplication
     public static BrowserMainFormMode MainFormMode { get; set; } = BrowserMainFormMode.Page;
 
     /// <summary>
+    ///  When the page serves assistive technologies (screen readers) with ARIA elements over the drawn windows: when the
+    ///  user turns it on (<see cref="BrowserAccessibilityMode.OnRequest"/>, the default), always or never. Set it before
+    ///  the application runs. See docs/WASM.md, "Accessibility".
+    /// </summary>
+    public static BrowserAccessibilityMode Accessibility { get; set; } = BrowserAccessibilityMode.OnRequest;
+
+    /// <summary>
     ///  Where the page goes when the application has ended and the browser did not let the tab be closed (a script may
     ///  close only a tab opened by a script), instead of showing <see cref="ExitMessage"/>: a URL, absolute or relative
     ///  to the page. <see langword="null"/> (the default): the message is shown. Page mode only.
@@ -112,6 +119,7 @@ public static class BrowserApplication
         s_started = true;
         Platform = new BrowserPlatform();
         Application.SetPlatform(Platform);
+        BrowserInterop.AccessibilityStart((int)Accessibility);
         // The in-memory file system has no executable (the assemblies are loaded from memory): a stub at
         // Application.ExecutablePath, for Icon.ExtractAssociatedIcon(Application.ExecutablePath) and the like.
         NTExecutableStub.EnsureExists(Application.ExecutablePath);

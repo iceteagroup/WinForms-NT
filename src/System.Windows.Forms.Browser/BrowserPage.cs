@@ -11,6 +11,9 @@ internal sealed class BrowserPage : IPlatformBrowser
     /// <summary>Whether the page's primary pointer is coarse now (a phone, a tablet).</summary>
     public bool IsTouchUserInterface => BrowserInterop.ScreenInfo()[5] != 0;
 
+    /// <summary>A screen reader reads the focused text box from the page's text field.</summary>
+    public bool NeedsTextMirror => BrowserAccessibility.Enabled;
+
     public BrowserInfo Info
     {
         get

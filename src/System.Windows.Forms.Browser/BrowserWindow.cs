@@ -56,6 +56,7 @@ internal sealed unsafe class BrowserWindow : IPlatformWindow, INTTouchWindow, IP
         _scale = platform.Scale;
         MinimumSize = options.MinimumSize;
         MaximumSize = options.MaximumSize;
+        Bridge = BrowserApplication.Accessibility == BrowserAccessibilityMode.Never ? null : new BrowserAccessibility(platform, this);
         BrowserInterop.CreateWindow(id, (int)options.Kind, options.Transparent);
         _bounds = options.Bounds;
         UpdateBounds();
@@ -64,6 +65,11 @@ internal sealed unsafe class BrowserWindow : IPlatformWindow, INTTouchWindow, IP
     internal int Id { get; }
 
     internal IPlatformWindowSink Sink { get; }
+
+    /// <summary>The elements of the window for assistive technologies, or <see langword="null"/>.</summary>
+    internal BrowserAccessibility? Bridge { get; }
+
+    public IPlatformAccessibility? Accessibility => Bridge;
 
     /// <summary>The WinForms-NT window (touch services: what a finger scrolls, TouchPan).</summary>
     internal NTTopLevelWindow? TopLevel => Sink as NTTopLevelWindow;

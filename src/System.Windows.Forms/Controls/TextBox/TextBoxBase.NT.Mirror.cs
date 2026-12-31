@@ -10,6 +10,7 @@ namespace System.Windows.Forms;
 // position (IPlatformTextMirror). The browser's long press, selection handles and edit menu (Cut, Copy, Paste, Select
 // all) work on that field; its edits and selection come back here and are applied as the user's (typed text goes
 // through KeyPress, deletions through WM_CLEAR), and the box sends its state back after each change.
+// While assistive technologies are served in the page, the field is there on every device: they read the box from it.
 public abstract partial class TextBoxBase
 {
     private bool _ntApplyingMirror;
@@ -17,9 +18,10 @@ public abstract partial class TextBoxBase
 
     /// <summary>The window's text field mirror, when this box is mirrored: a plain text box, not a password.</summary>
     private IPlatformTextMirror? NTTextMirror
-        => Focused && NativeUI.TextSelection == NativeUIMode.Native && !PasswordProtect && _ntEditor is NTTextEditor
+        => Focused && !PasswordProtect && _ntEditor is NTTextEditor
             && NTTopLevel?.Window is IPlatformTextMirror mirror && NTPlatform.IsInitialized
-            && NTPlatform.Current.Browser is { IsTouchUserInterface: true }
+            && NTPlatform.Current.Browser is { } page
+            && (page.NeedsTextMirror || (page.IsTouchUserInterface && NativeUI.TextSelection == NativeUIMode.Native))
             ? mirror
             : null;
 

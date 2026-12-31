@@ -37,6 +37,15 @@ public interface IPlatformAccessibility
     /// </summary>
     void RaiseEvent(PlatformAccessibilityEvent e);
 
+    /// <summary>
+    ///  A new snapshot of an active tree was published and its events were raised, also when nothing in it changed: for a
+    ///  backend that keeps a copy of the tree elsewhere (the page of the browser backend). The default implementation does
+    ///  nothing.
+    /// </summary>
+    void Refreshed()
+    {
+    }
+
     /// <summary>The window is being destroyed: release the native elements. The default implementation does nothing.</summary>
     void Detach()
     {

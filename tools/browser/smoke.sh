@@ -59,11 +59,14 @@ if want gallery; then
   run gallery-nojspi-scroll-phone "http://127.0.0.1:8391/?scrolltest" --no-jspi --device "Pixel 7" --scenario tools/browser/scenarios/gallery-scroll.js
   run gallery-nojspi-scroll-desktop "http://127.0.0.1:8391/?scrolltest" --no-jspi --size 1280x800 --scenario tools/browser/scenarios/gallery-scroll.js
   # Without JSPI: input, menus, the About message box, the clipboard, dropped files, the file dialogs, the timings.
+  run gallery-accessibility "http://127.0.0.1:8391/?a11ytest" --scenario tools/browser/scenarios/gallery-accessibility.js
+  run gallery-accessibility-phone "http://127.0.0.1:8391/?a11ytest" --device "Pixel 7" --scenario tools/browser/scenarios/gallery-accessibility.js
+  run gallery-nojspi-accessibility "http://127.0.0.1:8391/?a11ytest" --no-jspi --scenario tools/browser/scenarios/gallery-accessibility.js
   run gallery-nojspi-input http://127.0.0.1:8391/ --no-jspi --scenario tools/browser/scenarios/gallery.js --shot "$OUT/gallery-nojspi.png"
   run gallery-nojspi-io http://127.0.0.1:8391/ --no-jspi --scenario tools/browser/scenarios/gallery-io.js
   run gallery-nojspi-bench "http://127.0.0.1:8391/?bench" --no-jspi --wait WFNT-BENCH-DONE
   run gallery-nojspi-page http://127.0.0.1:8391/ --no-jspi --scenario tools/browser/scenarios/gallery-page.js
-  for log in gallery-nojspi-input gallery-nojspi-io gallery-nojspi-bench gallery-nojspi-page gallery-nojspi-scroll-phone gallery-nojspi-scroll-desktop; do
+  for log in gallery-nojspi-input gallery-nojspi-io gallery-nojspi-bench gallery-nojspi-page gallery-nojspi-accessibility gallery-nojspi-scroll-phone gallery-nojspi-scroll-desktop; do
     if ! grep -q "WFNT-START blocking=none" "$OUT/$log.log"; then
       echo "FAILED $log: the page did not run without JSPI"
       failed=1

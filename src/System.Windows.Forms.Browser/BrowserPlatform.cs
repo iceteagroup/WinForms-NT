@@ -376,6 +376,9 @@ public sealed partial class BrowserPlatform : IPlatform, IPlatformFrameClock
                 }
 
                 break;
+            case 30: // accessibility: kind (0 turned on or off, 1 activate, 2 focus), on or window id, node id
+                BrowserAccessibility.OnEvent(this, (int)e[1], (int)e[2], (int)e[3]);
+                break;
             case 11: // resize: width, height
                 OnViewportChanged(new Size((int)e[1], (int)e[2]));
                 break;

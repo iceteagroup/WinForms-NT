@@ -442,6 +442,8 @@ public sealed partial class PlatformAccessibilityTree
             {
                 _bridge.RaiseEvent(e);
             }
+
+            _bridge.Refreshed();
         }
         finally
         {

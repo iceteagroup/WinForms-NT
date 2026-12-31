@@ -133,7 +133,7 @@ public partial class TreeDataGrid
 
     private void PaintRow(Graphics g, in Palette colors, TreeDataGridRow row, int index, Rectangle bounds)
     {
-        bool active = Focused || (IsEditing && ContainsFocus);
+        bool active = Focused || LeavesFocus || (IsEditing && ContainsFocus);
         bool rowSelected = _showsSelection && row.IsSelected && SelectionUnit == TreeDataGridSelectionUnit.Row;
         Color selected = active ? colors.Selected : colors.SelectedInactive;
         Color back = _alternatingRows && index % 2 == 1 ? colors.Alternating : colors.Back;
@@ -198,7 +198,7 @@ public partial class TreeDataGrid
 
         Color text = !e.ForeColor.IsEmpty ? NTTheme.Resolve(e.ForeColor) : !column.ForeColor.IsEmpty ? NTTheme.Resolve(column.ForeColor)
             : definition.HasCells ? isSelected ? colors.SelectedText : colors.Text : colors.Dim;
-        bool usable = Enabled && definition.IsEnabledFor(row.Item);
+        bool usable = Enabled && definition.IsEnabledFor(row.Item) && IsRowUsable(row);
         if (!usable)
         {
             text = VisualPaint.Mix(text, fill, 0.45);
@@ -213,6 +213,11 @@ public partial class TreeDataGrid
         }
 
         Rectangle content = ContentOf(row, column, cell);
+        if (LeadWidth > 0 && column == LeadColumn)
+        {
+            PaintLead(g, row, new Rectangle(IsRtl ? content.Right : content.X - LeadWidth, content.Y, LeadWidth, content.Height), usable);
+        }
+
         TreeDataGridCellPaintingEventArgs? painting = CellPainting is null ? null : new(g, row, column, cell, content, isSelected, text);
         if (painting is not null)
         {
@@ -271,6 +276,11 @@ public partial class TreeDataGrid
 
         if (bounds.Width > 0 && e.Text.Length > 0)
         {
+            if (!wraps)
+            {
+                PaintBelowText(g, column, e.Text, e.Font ?? column.Font ?? Font, bounds, color);
+            }
+
             TextRenderer.DrawText(g, e.Text, e.Font ?? column.Font ?? Font, bounds, color, flags);
         }
     }

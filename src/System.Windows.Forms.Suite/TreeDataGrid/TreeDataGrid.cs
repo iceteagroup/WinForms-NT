@@ -58,7 +58,7 @@ public partial class TreeDataGrid : Control, ITreeDataGridView
             | ControlStyles.Selectable | ControlStyles.StandardClick | ControlStyles.StandardDoubleClick, true);
         _controller = new TreeDataGridController(this);
         _automation = new TreeDataGridAutomation(this, _controller);
-        _mustSwitch = () => IsHandleCreated && InvokeRequired;
+        _mustSwitch = () => ThreadOwner.IsHandleCreated && ThreadOwner.InvokeRequired;
         _vScroll = new PlanningScrollBar(vertical: true, this);
         _hScroll = new PlanningScrollBar(vertical: false, this) { SmallChange = 40 };
         _vScroll.ValueChanged += OnScrolled;
@@ -629,11 +629,43 @@ public partial class TreeDataGrid : Control, ITreeDataGridView
         _source.Columns.CollectionChanged -= OnSourceColumnsChanged;
     }
 
+    // ---- What a grid in a drop-down does in another way (LookupGrid) ----
+
+    /// <summary>The control whose thread the grid belongs to.</summary>
+    internal virtual Control ThreadOwner => this;
+
+    /// <summary>Whether the focus stays elsewhere, in the field that the grid drops down from. The grid looks as if it had it.</summary>
+    internal virtual bool LeavesFocus => false;
+
+    /// <summary>The room before the text of the first column, for something that the grid itself doesn't know.</summary>
+    internal virtual int LeadWidth => 0;
+
+    /// <summary>Draws what is in that room.</summary>
+    internal virtual void PaintLead(Graphics g, TreeDataGridRow row, Rectangle bounds, bool usable)
+    {
+    }
+
+    /// <summary>Draws below the text of a cell.</summary>
+    internal virtual void PaintBelowText(Graphics g, TreeDataGridColumn column, string text, Font font, Rectangle bounds, Color color)
+    {
+    }
+
+    /// <summary>Whether a row can be used.</summary>
+    internal virtual bool IsRowUsable(TreeDataGridRow row) => true;
+
+    /// <summary>The key of another control that the grid acts on.</summary>
+    internal bool TakeKey(Keys keyData)
+    {
+        KeyEventArgs e = new(keyData);
+        OnKeyDown(e);
+        return e.Handled;
+    }
+
     private void OnOwnThread(Action action)
     {
-        if (IsHandleCreated && !IsDisposed)
+        if (ThreadOwner is { IsHandleCreated: true, IsDisposed: false } owner)
         {
-            BeginInvoke(action);
+            owner.BeginInvoke(action);
         }
         else
         {

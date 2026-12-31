@@ -75,7 +75,7 @@ public partial class TreeDataGrid
             return;
         }
 
-        if (CanFocus && !Focused)
+        if (!LeavesFocus && CanFocus && !Focused)
         {
             Focus();
         }

@@ -24,7 +24,7 @@
     <ProjectReference Include="../../src/System.Windows.Forms/System.Windows.Forms.csproj" />
     <!-- The type editors of the PropertyGrid (the Binding page). -->
     <ProjectReference Include="../../src/System.Windows.Forms.Design/System.Windows.Forms.Design.csproj" />
-    <!-- The Suite package: the DockWorkspace. -->
+    <!-- The Suite package: the DockWorkspace, the TreeDataGrid and the LookupBox. -->
     <ProjectReference Include="../../src/System.Windows.Forms.Suite/System.Windows.Forms.Suite.csproj" />
     <!-- The WebView2 control (Microsoft.Web.WebView2.WinForms), on the web engines below. -->
     <ProjectReference Include="../../src/System.Windows.Forms.WebView2/System.Windows.Forms.WebView2.csproj" />

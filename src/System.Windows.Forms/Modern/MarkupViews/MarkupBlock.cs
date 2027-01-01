@@ -10,7 +10,8 @@ namespace System.Windows.Forms
 
     /// <summary>
     /// A block of a formatted text that a control of the application shows: a fenced Markdown block (<c>```name</c>) or
-    /// an HTML <c>object</c> element whose name is in <see cref="MarkupControl.BlockTemplates"/>.
+    /// an HTML <c>object</c> element whose name is in <see cref="MarkupControl.BlockTemplates"/>, or a tag whose function
+    /// in <see cref="MarkupControl.TagHandlers"/> returned an object.
     /// </summary>
     /// <remarks>
     /// It is the argument of a template function, which is called once the block is complete; when its text changes
@@ -28,6 +29,11 @@ namespace System.Windows.Forms
 
         /// <summary>Gets the text of the block.</summary>
         public string Text { get; private set; } = string.Empty;
+
+        /// <summary>
+        /// Gets the data a function of <see cref="MarkupControl.TagHandlers"/> gave for a tag, or null.
+        /// </summary>
+        public object Data { get; internal init; }
 
         /// <summary>Occurs when <see cref="Info"/> or <see cref="Text"/> changes.</summary>
         public event PropertyChangedEventHandler PropertyChanged;

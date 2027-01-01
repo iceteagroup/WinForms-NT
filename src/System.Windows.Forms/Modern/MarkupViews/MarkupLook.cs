@@ -36,6 +36,12 @@ internal sealed record MarkupLook
 
     internal string StyleSheet { get; init; }
 
+    /// <summary>The function that colors code, or null.</summary>
+    internal Func<string, string, IEnumerable<MarkupHighlight>> CodeHighlighter { get; init; }
+
+    /// <summary>The functions that show tags: the same collection for all looks of a control, which makes its texts again when it changes.</summary>
+    internal MarkupTagHandlerCollection TagHandlers { get; init; }
+
     internal bool RightToLeft { get; init; }
 
     /// <summary>The names of the fenced blocks shown by a template, joined (part of the equality).</summary>
@@ -60,6 +66,12 @@ internal sealed record MarkupLook
         foreach (string name in ObjectNames.Split('\n', StringSplitOptions.RemoveEmptyEntries))
         {
             style.ObjectNames.Add(name);
+        }
+
+        style.CodeHighlighter = CodeHighlighter;
+        foreach ((string name, Func<MarkupTag, MarkupTagContent> handler) in TagHandlers)
+        {
+            style.TagHandlers[name] = handler;
         }
 
         return style;

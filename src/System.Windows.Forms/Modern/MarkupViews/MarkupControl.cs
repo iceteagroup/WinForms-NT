@@ -5,6 +5,7 @@
 using System.ComponentModel;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Drawing.Markup;
 using System.Globalization;
 using System.Windows.Forms.Layout;
 
@@ -31,6 +32,7 @@ namespace System.Windows.Forms
         private readonly Dictionary<string, Image> _images = new(StringComparer.Ordinal);
         private readonly HostedLayout _layoutEngine = new();
         private string _styleSheet;
+        private Func<string, string, IEnumerable<MarkupHighlight>> _codeHighlighter;
         private bool _isTextSelectionEnabled = true;
         private bool _layoutValid;
         private bool _inLayout;
@@ -66,15 +68,20 @@ namespace System.Windows.Forms
             };
             _parts.FocusChanged += part => _scrollBar.EnsureVisible(part.Bounds);
             BlockTemplates = new MarkupTemplateCollection();
-            BlockTemplates.CollectionChanged += (s, e) =>
-            {
-                foreach ((MarkupText text, _) in Texts.ToArray())
-                {
-                    text.ResetHosted();
-                }
+            BlockTemplates.CollectionChanged += (s, e) => ResetTexts();
+            TagHandlers = new MarkupTagHandlerCollection();
+            TagHandlers.Changed += ResetTexts;
+        }
 
-                UpdateView();
-            };
+        // What the application shows inside the texts changed: they are made again.
+        private void ResetTexts()
+        {
+            foreach ((MarkupText text, _) in Texts.ToArray())
+            {
+                text.ResetHosted();
+            }
+
+            UpdateView();
         }
 
         #region Events
@@ -126,6 +133,33 @@ namespace System.Windows.Forms
         [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         [Description("Controls of the application shown inside the text, by the name of the block.")]
         public MarkupTemplateCollection BlockTemplates { get; }
+
+        /// <summary>
+        /// Gets the functions that show tags of the application, in HTML and inside Markdown, by the name of the tag.
+        /// </summary>
+        [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        [Description("Functions that show tags of the application, by the name of the tag.")]
+        public MarkupTagHandlerCollection TagHandlers { get; }
+
+        /// <summary>
+        /// Gets or sets the function that colors code, or null. It receives the language (<c>cs</c> for <c>```cs</c>) and the
+        /// code of each code block, and returns the look of its parts, or null to leave the block as it is.
+        /// </summary>
+        /// <remarks>It is called again when the text or the theme changes, and for a block that is still growing.</remarks>
+        [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        [Description("The function that colors code blocks.")]
+        public Func<string, string, IEnumerable<MarkupHighlight>> CodeHighlighter
+        {
+            get => _codeHighlighter;
+            set
+            {
+                if (_codeHighlighter != value)
+                {
+                    _codeHighlighter = value;
+                    UpdateView();
+                }
+            }
+        }
 
         /// <summary>Gets or sets whether the user can select text. The default is true.</summary>
         [Category("Behavior"), DefaultValue(true), Description("Whether the user can select and copy text.")]
@@ -261,6 +295,8 @@ namespace System.Windows.Forms
             AccentColor = Fade(WorkflowDraw.C("Markdown.Accent", "#4946EE", "#8B8EF9")),
             SelectionColor = WorkflowDraw.C("Markdown.Selection", "#C9CCFF", "#4A4E9C"),
             StyleSheet = StyleSheet,
+            CodeHighlighter = CodeHighlighter,
+            TagHandlers = TagHandlers,
             RightToLeft = IsMirroredText,
             ObjectNames = BlockTemplates.Names,
         };
@@ -543,7 +579,7 @@ namespace System.Windows.Forms
             }
             else if (clicks >= 3)
             {
-                _dragWord = ParagraphAt(hit.Text.Text, position);
+                _dragWord = ParagraphAt(hit.Text.CaretText, position);
             }
             else
             {
@@ -629,7 +665,7 @@ namespace System.Windows.Forms
                 (_anchor, _caret) = (start, end);
             }
 
-            string content = text.Text;
+            string content = text.CaretText;
             switch (key)
             {
                 case Keys.Left or Keys.Right when control:
@@ -672,7 +708,7 @@ namespace System.Windows.Forms
                 return Rectangle.Empty;
             }
 
-            bool last = _caret >= text.Length || text.Text[_caret] == '\n';
+            bool last = _caret >= text.Length || text.CaretText[_caret] == '\n';
             Rectangle bounds = text.BoundsOf(last ? Math.Max(0, _caret - 1) : _caret, 1).FirstOrDefault();
             return bounds.IsEmpty ? bounds : new Rectangle(last != IsMirroredText ? bounds.Right : bounds.X, bounds.Y, 1, bounds.Height);
         }

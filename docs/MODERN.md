@@ -64,6 +64,13 @@ HtmlView invoice = new() { Html = html, StyleSheet = "h1 { font-size: 20px }", D
 - `BlockTemplates` puts controls in the text: ` ```chart ` in Markdown and `<object name="chart">` in HTML become the
   control that the function of the template `chart` returns for the block (`MarkupBlock`). It keeps its size, and takes
   the width of the text when it is docked or anchored left and right.
+- `CodeHighlighter` colors code: the function gets the language (`cs` for ` ```cs `) and the code, and returns the parts
+  that look different (`MarkupHighlight`), or null. There are no rules for any language in the control.
+- `TagHandlers` shows tags of the application, in HTML and inside Markdown:
+  `view.TagHandlers["mention"] = tag => MarkupTagContent.FromText("@" + tag.Text, "color: teal")`. `FromContent` keeps
+  what is in the tag, `FromHtml` shows HTML, and `FromObject` shows the control of the template in `BlockTemplates` with
+  the name of the tag, in the line or as a block; the template gets the data of the function in `MarkupBlock.Data`.
+  The size given to `FromObject` is that of the frame shown without a template.
 - `MarkdownView.AppendText` adds text as it arrives, from any thread. Only the end of the document is read again.
 - The user selects with the mouse and the keyboard (`IsTextSelectionEnabled`), and copies; `Select`, `SelectedText`.
 

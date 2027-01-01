@@ -397,6 +397,58 @@ public class MarkdownViewTests : ModernChatTest
     }
 
     [Fact]
+    public void CodeColorsAndTagsOfTheApplication()
+    {
+        const string text = "Hi <mention id=\"5\">Ann</mention>, <pick id=\"7\"/> now\n\n```cs\n██████ x\n```\n\nend <b>x</b>";
+        MarkdownView view = Create(text, 400, 300);
+        string plain = view.PlainText;
+        using Form form = Host(new Size(400, 300), view);
+        Assert.Contains("<mention id=\"5\">Ann</mention>", view.PlainText);
+        view.CodeHighlighter = (language, code) => language == "cs" ? [new System.Drawing.Markup.MarkupHighlight(0, 6, Color.Red)] : null;
+        view.TagHandlers["Mention"] = tag => System.Drawing.Markup.MarkupTagContent.FromText("@" + tag.Text + tag.Attributes["id"], "color: blue");
+        view.TagHandlers["pick"] = tag => System.Drawing.Markup.MarkupTagContent.FromObject(new SizeF(30, 20), tag.Attributes["id"]);
+        List<MarkupBlock> made = [];
+        DoEvents();
+        Assert.Empty(view.Hosted);
+        Assert.Equal(new SizeF(30, 20), view.Content.ObjectSizes.Single());
+        view.BlockTemplates["pick"] = block =>
+        {
+            made.Add(block);
+            return new Button { Text = (string)block.Data, Size = new Size(50, 24) };
+        };
+        DoEvents();
+        Assert.Equal("Hi @Ann5,  now\n██████ x\nend <b>x</b>", view.PlainText.TrimEnd().Replace("\n\n", "\n"));
+        AssertColor(Color.Red, PixelAt(form, PointOf(view, "██████")));
+        var button = (Button)view.Hosted.Single();
+        Assert.Equal(("7", new Size(50, 24)), (button.Text, button.Size));
+        Assert.Equal(("pick", "7"), (made.Single().Name, made[0].Data));
+
+        // The button of the code copies all of it, also after a control, which has a position in the text.
+        Assert.Equal("██████ x", view.Content.CodeBlocks.Single().Code);
+        Assert.Equal(view.Content.Length, view.Content.CaretText.Length);
+
+        // The same control while the text grows, and another one for other data.
+        view.AppendText(" more");
+        DoEvents();
+        Assert.Same(button, view.Hosted.Single());
+        view.Text = text.Replace("7", "8");
+        DoEvents();
+        Assert.Equal("8", view.Hosted.Single().Text);
+        Assert.True(button.IsDisposed);
+
+        view.TagHandlers.Clear();
+        view.CodeHighlighter = null;
+        view.Text = text;
+        DoEvents();
+        Assert.Empty(view.Hosted);
+        Assert.Equal(plain, view.PlainText);
+
+        using var chat = new ChatBox { CodeHighlighter = (_, _) => null };
+        Assert.NotNull(chat.CodeHighlighter);
+        Assert.Empty(chat.TagHandlers);
+    }
+
+    [Fact]
     public void Images()
     {
         MarkdownView view = Create("![The logo](logo.png)\n\n![Later](later.png)", 300, 200);

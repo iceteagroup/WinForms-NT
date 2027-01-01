@@ -6,6 +6,7 @@ using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Drawing;
+using System.Drawing.Markup;
 
 namespace System.Windows.Forms
 {
@@ -334,6 +335,14 @@ namespace System.Windows.Forms
         /// <summary>Gets the controls shown for fenced blocks of Markdown messages, by the name of the block.</summary>
         [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public MarkupTemplateCollection BlockTemplates => _list.BlockTemplates;
+
+        /// <summary>Gets the functions that show tags of the application in messages (see <see cref="MarkupControl.TagHandlers"/>).</summary>
+        [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public MarkupTagHandlerCollection TagHandlers => _list.TagHandlers;
+
+        /// <summary>Gets or sets the function that colors the code in messages, or null (see <see cref="MarkupControl.CodeHighlighter"/>).</summary>
+        [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public Func<string, string, IEnumerable<MarkupHighlight>> CodeHighlighter { get => _list.CodeHighlighter; set => _list.CodeHighlighter = value; }
 
         /// <summary>Gets the controls shown for message parts, by the type of the part.</summary>
         [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]

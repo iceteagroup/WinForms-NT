@@ -280,7 +280,7 @@ and closing animations of the windows of each theme (Windows 11, macOS, GNOME, M
 display and the system's reduce motion setting; see [docs/ANIMATIONS.md](docs/ANIMATIONS.md).
 
 **Materials.** toolStrip.Material = new GlassMaterial() makes a toolbar, a button or a panel of glass that blurs and bends
-what is behind it, and turns light or dark with it. FrostedGlassMaterial, AcrylicMaterial and MetalMaterial work the same
+what is behind it, and turns light or dark with it. FrostedGlassMaterial, MetalMaterial, WoodMaterial and others work the same
 way, and Nt.Material="Glass" in XAML; see [docs/MATERIALS.md](docs/MATERIALS.md).
 
 **Custom title bars.** form.WindowChrome = new WindowChrome { CaptionHeight = 40 } extends the client area over the

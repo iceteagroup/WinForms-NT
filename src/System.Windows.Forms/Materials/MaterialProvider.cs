@@ -8,7 +8,7 @@ namespace System.Windows.Forms;
 [ProvideProperty("Material", typeof(Control))]
 [ProvideProperty("CornerRadius", typeof(Control))]
 [ToolboxItemFilter("System.Windows.Forms")]
-[Description("Makes tool strips, buttons and panels of glass, acrylic or metal.")]
+[Description("Makes tool strips, buttons and panels of glass, metal, wood or another material.")]
 public sealed class MaterialProvider : Component, IExtenderProvider
 {
     public MaterialProvider()
@@ -26,7 +26,7 @@ public sealed class MaterialProvider : Component, IExtenderProvider
 
     [DefaultValue(null)]
     [Category("Appearance")]
-    [Description("What the control is made of: glass, frosted glass, acrylic or metal.")]
+    [Description("What the control is made of: glass, metal, wood or another material.")]
     public SurfaceMaterial? GetMaterial(Control control) => Nt.GetMaterial(control);
 
     public void SetMaterial(Control control, SurfaceMaterial? value) => Nt.SetMaterial(control, value);

@@ -161,7 +161,7 @@ public partial class Control
     internal virtual void NTOnMouseDown(Point location, MouseButtons button, int clicks)
     {
         // Equivalent of WM_xBUTTONDOWN/WM_xBUTTONDBLCLK + WmMouseDown.
-        MouseButtons realState = MouseButtons;
+        int released = NTTopLevelWindow.ReleasesSeen;
         SetState(States.MousePressed, true);
 
         // A control that already asked for the focus in this press (and was refused by a Validating handler) is not
@@ -177,7 +177,10 @@ public partial class Control
             Focus();
         }
 
-        if (IsDisposed || realState != MouseButtons)
+        // The button went up while the focus changed (a handler showed a dialog). By what this thread was told, as
+        // Win32's GetKeyState has it: the button itself may be up already after a quick click, whose release is yet to
+        // be delivered.
+        if (IsDisposed || released != NTTopLevelWindow.ReleasesSeen)
         {
             return;
         }

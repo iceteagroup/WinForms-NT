@@ -1465,8 +1465,13 @@ internal sealed partial class NTTopLevelWindow : IPlatformWindowSink, IPlatformT
         }
     }
 
+    /// <summary>How many times a mouse button went up in the windows of this thread.</summary>
+    [field: ThreadStatic]
+    internal static int ReleasesSeen { get; private set; }
+
     void IPlatformWindowSink.OnMouseUp(Point location, MouseButtons button)
     {
+        ReleasesSeen++;
         using NTPointerInput.DispatchScope pointer = NTPointerInput.Dispatch();
         if (IsDisposed || ModalBlocked)
         {

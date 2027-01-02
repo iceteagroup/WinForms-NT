@@ -498,6 +498,31 @@ public interface IPlatformOffscreenWebView : IPlatformWebView
     /// <summary>A typed character (WM_CHAR, KeyPress).</summary>
     void SendCharacter(char character, Keys modifiers);
 
+    /// <summary>
+    ///  The text an input method composes (<see cref="IPlatformWindowSink.OnTextComposition"/>), which the page shows at its
+    ///  caret; empty when it ends. Its result comes right after with <see cref="SendCharacter"/>. The default ignores it.
+    /// </summary>
+    void SendComposition(string text, int cursor)
+    {
+    }
+
+    /// <summary>The caret of the page (control client coordinates, logical units), where input methods place their windows.</summary>
+    Rectangle PageCaret => Rectangle.Empty;
+
+    /// <summary><see cref="PageCaret"/> changed.</summary>
+    event EventHandler? PageCaretChanged
+    {
+        add { }
+        remove { }
+    }
+
+    /// <summary>The page ended the composition itself (a click elsewhere, a script): the input method must forget it.</summary>
+    event EventHandler? CompositionEnded
+    {
+        add { }
+        remove { }
+    }
+
     /// <summary>The cursor of the page under the pointer; <see langword="null"/> for the arrow.</summary>
     Cursor? PageCursor => null;
 

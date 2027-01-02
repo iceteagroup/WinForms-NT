@@ -122,6 +122,33 @@ public class WebViewOffscreenTests : HeadlessTest
     }
 
     [Fact]
+    public void AComposition_GoesToThePage_AndItsResultAsCharacters()
+    {
+        (Form form, WebBrowser browser, FakeOffscreenView view) = CreateForm();
+        using (form)
+        {
+            browser.Focus();
+            DoEvents();
+            view.SetCaret(new Rectangle(30, 40, 1, 16));
+            Assert.Equal(new Rectangle(10 + 30, 20 + 40, 1, 16), WindowOf(form).TextInputCaret);
+
+            view.Input.Clear();
+            WindowOf(form).Sink.OnTextComposition("ni", 2, 0);
+            WindowOf(form).Sink.OnTextComposition(string.Empty, 0, 0);
+            WindowOf(form).Sink.OnTextInput("你");
+            Assert.Equal(["Composition ni 2", "Composition  0", "Char 你"], view.Input);
+
+            // The page ended it (a click elsewhere): it has the text already, and the input method forgets it.
+            view.Input.Clear();
+            WindowOf(form).Compose("hao");
+            view.EndComposition();
+            Assert.Equal(1, WindowOf(form).CompositionCompletions);
+            Assert.Empty(WindowOf(form).Composition);
+            Assert.DoesNotContain(view.Input, i => i.StartsWith("Char", StringComparison.Ordinal) || i.StartsWith("Composition  ", StringComparison.Ordinal));
+        }
+    }
+
+    [Fact]
     public void LosingTheFocus_ReleasesTheEngineFocus()
     {
         (Form form, WebBrowser browser, FakeOffscreenView view) = CreateForm();
@@ -236,6 +263,22 @@ public class WebViewOffscreenTests : HeadlessTest
         public event EventHandler<WebViewMenuEventArgs>? MenuRequested;
 
         public event EventHandler<WebViewScriptDialogEventArgs>? ScriptDialogRequested;
+
+        public Rectangle PageCaret { get; private set; }
+
+        public event EventHandler? PageCaretChanged;
+
+        public event EventHandler? CompositionEnded;
+
+        public void SendComposition(string text, int cursor) => Input.Add($"Composition {text} {cursor}");
+
+        public void SetCaret(Rectangle caret)
+        {
+            PageCaret = caret;
+            PageCaretChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        public void EndComposition() => CompositionEnded?.Invoke(this, EventArgs.Empty);
 
         public void SetCursor(Cursor? cursor)
         {

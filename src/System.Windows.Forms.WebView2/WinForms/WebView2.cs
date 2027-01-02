@@ -634,6 +634,12 @@ public class WebView2 : Control, ISupportInitialize
         _site?.OnOwnerKey(e, down: false);
     }
 
+    internal override void NTOnTextComposition(string text, int cursor, int selectionLength)
+    {
+        base.NTOnTextComposition(text, cursor, selectionLength);
+        _site?.OnOwnerComposition(text, cursor);
+    }
+
     protected override void OnKeyPress(KeyPressEventArgs e)
     {
         base.OnKeyPress(e);

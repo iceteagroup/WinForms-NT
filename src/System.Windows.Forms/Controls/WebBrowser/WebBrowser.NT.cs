@@ -480,6 +480,12 @@ public partial class WebBrowser
         NTSite.OnOwnerKey(e, down: false);
     }
 
+    internal override void NTOnTextComposition(string text, int cursor, int selectionLength)
+    {
+        base.NTOnTextComposition(text, cursor, selectionLength);
+        NTSite.OnOwnerComposition(text, cursor);
+    }
+
     protected override void OnKeyPress(KeyPressEventArgs e)
     {
         base.OnKeyPress(e);

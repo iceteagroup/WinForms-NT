@@ -123,6 +123,8 @@ internal sealed class NTWebViewSite
         {
             offscreen.FrameReady += OnViewFrameReady;
             offscreen.PageCursorChanged += OnViewCursorChanged;
+            offscreen.PageCaretChanged += OnViewCaretChanged;
+            offscreen.CompositionEnded += OnViewCompositionEnded;
             offscreen.PageToolTipChanged += OnViewToolTipChanged;
             offscreen.MenuRequested += OnViewMenuRequested;
             offscreen.ScriptDialogRequested += OnViewScriptDialogRequested;
@@ -153,6 +155,8 @@ internal sealed class NTWebViewSite
         {
             offscreen.FrameReady -= OnViewFrameReady;
             offscreen.PageCursorChanged -= OnViewCursorChanged;
+            offscreen.PageCaretChanged -= OnViewCaretChanged;
+            offscreen.CompositionEnded -= OnViewCompositionEnded;
             offscreen.PageToolTipChanged -= OnViewToolTipChanged;
             offscreen.MenuRequested -= OnViewMenuRequested;
             offscreen.ScriptDialogRequested -= OnViewScriptDialogRequested;
@@ -587,10 +591,48 @@ internal sealed class NTWebViewSite
     {
         if (View is IPlatformOffscreenWebView offscreen && !e.Handled && !char.IsControl(e.KeyChar))
         {
-            offscreen.SendCharacter(e.KeyChar, Control.ModifierKeys);
+            if (!_dropsComposition)
+            {
+                offscreen.SendCharacter(e.KeyChar, Control.ModifierKeys);
+            }
+
             e.Handled = true;
         }
     }
+
+    /// <summary>The owner's <see cref="Control.NTOnTextComposition"/> for an offscreen view.</summary>
+    public void OnOwnerComposition(string text, int cursor)
+    {
+        if (View is IPlatformOffscreenWebView offscreen && !_dropsComposition)
+        {
+            offscreen.SendComposition(text, cursor);
+        }
+    }
+
+    // The windows of the input method open at the page's caret.
+    private void OnViewCaretChanged(object? sender, EventArgs e)
+    {
+        if (View is IPlatformOffscreenWebView offscreen && _owner is { Focused: true, IsHandleCreated: true, NTTopLevel: { } window })
+        {
+            window.UpdateTextInputArea(_owner.NTClientToSurface(offscreen.PageCaret));
+        }
+    }
+
+    // The page keeps what it showed: what the input method now commits is there already.
+    private void OnViewCompositionEnded(object? sender, EventArgs e)
+    {
+        _dropsComposition = true;
+        try
+        {
+            _owner.NTCompleteComposition();
+        }
+        finally
+        {
+            _dropsComposition = false;
+        }
+    }
+
+    private bool _dropsComposition;
 
     // ---------------------------------------------------------------------------------------------------------
     // Focus

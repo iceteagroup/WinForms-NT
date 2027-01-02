@@ -612,7 +612,14 @@ public sealed class HeadlessWindow : IPlatformWindow, IPlatformLayerComposition
 
     public void SetMouseCapture(bool capture) => MouseCaptured = capture;
 
-    public void StartTextInput(Rectangle caret) => TextInputActive = true;
+    public void StartTextInput(Rectangle caret)
+    {
+        TextInputActive = true;
+        TextInputCaret = caret;
+    }
+
+    /// <summary>The caret of the last <see cref="StartTextInput"/>, where an input method places its windows.</summary>
+    public Rectangle TextInputCaret { get; private set; }
 
     public void StopTextInput() => TextInputActive = false;
 

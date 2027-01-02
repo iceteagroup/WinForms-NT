@@ -444,6 +444,17 @@ public partial class WebBrowser
         NTSite.OnOwnerMouse(WebViewMouseKind.Wheel, e);
     }
 
+    /// <summary>A sideways wheel, which Windows Forms has no event for: the page scrolls by it.</summary>
+    internal override bool NTOnMouseWheel(Point location, int deltaX, int deltaY)
+    {
+        if (deltaX != 0)
+        {
+            NTSite.OnOwnerMouse(WebViewMouseKind.HorizontalWheel, new MouseEventArgs(MouseButtons.None, 0, location, deltaX));
+        }
+
+        return base.NTOnMouseWheel(location, deltaX, deltaY) || (deltaX != 0 && NTSite.IsOffscreen);
+    }
+
     protected override void OnMouseLeave(EventArgs e)
     {
         base.OnMouseLeave(e);

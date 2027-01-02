@@ -65,6 +65,36 @@ public class WebViewOffscreenTests : HeadlessTest
             WindowOf(form).Wheel(10 + 40, 20 + 30, -120);
             DoEvents();
             Assert.Contains(view.Input, i => i.StartsWith("Wheel {X=40,Y=30}", StringComparison.Ordinal) && i.EndsWith("-120", StringComparison.Ordinal));
+
+            // Sideways: a touchpad, a tilting wheel.
+            WindowOf(form).Wheel(10 + 40, 20 + 30, 0, deltaX: 120);
+            DoEvents();
+            Assert.Contains(view.Input, i => i.StartsWith("HorizontalWheel {X=40,Y=30}", StringComparison.Ordinal) && i.EndsWith(" 120", StringComparison.Ordinal));
+        }
+    }
+
+    /// <summary>A press is dropped when the button went up while the focus changed, but not when it is only known to be up already.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void APressIsNotLost_WhenTheButtonIsUpAlready(bool delivered)
+    {
+        (Form form, WebBrowser browser, FakeOffscreenView view) = CreateForm();
+        using (form)
+        {
+            browser.GotFocus += (_, _) =>
+            {
+                if (delivered)
+                {
+                    WindowOf(form).MouseUp(10 + 40, 20 + 30);
+                }
+
+                Platform.MouseButtons = MouseButtons.None;
+            };
+            WindowOf(form).MouseDown(10 + 40, 20 + 30);
+            DoEvents();
+            Assert.True(browser.Focused);
+            Assert.Equal(!delivered, view.Input.Contains("Down {X=40,Y=30} Left 1"));
         }
     }
 

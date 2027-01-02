@@ -52,7 +52,7 @@ public partial class ChartView
         public RectangleF Plot;
         public AxisScale X = new(), Y = new(), Y2 = new();
         public List<string> Categories = [];
-        public bool Cartesian, Bars, NumericX;
+        public bool Cartesian, Bars, NumericX, Clear;
         public Dictionary<string, double> Totals = [], Positive = [], Negative = [];
         public Color Grid, Label, Text, Background;
     }
@@ -67,7 +67,7 @@ public partial class ChartView
     private void InitializeNT()
     {
         SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer
-            | ControlStyles.ResizeRedraw | ControlStyles.Selectable, true);
+            | ControlStyles.ResizeRedraw | ControlStyles.Selectable | ControlStyles.SupportsTransparentBackColor, true);
         SetStyle(ControlStyles.StandardClick | ControlStyles.StandardDoubleClick, false);
         _fade = new VisualAnimation(this, 180);
     }
@@ -336,7 +336,13 @@ public partial class ChartView
         geo.Bars = bars;
         _geometry = geo;
 
-        g.Clear(geo.Background);
+        // On glass, or with a transparent BackColor, the chart shows what is behind it.
+        geo.Clear = NTIsClearOnGlass || (ShouldSerializeBackColor() && BackColor.A < 255);
+        if (!geo.Clear)
+        {
+            g.Clear(geo.Background);
+        }
+
         if (Title.Length > 0)
         {
             DrawText(g, 14, 24, Title, geo.Text, 12, StringAlignment.Near, bold: true);
@@ -796,8 +802,9 @@ public partial class ChartView
                     g.FillPath(brush, slice);
                 }
 
-                using (Pen pen = new(geo.Background, 2))
+                if (!geo.Clear)
                 {
+                    using Pen pen = new(geo.Background, 2);
                     g.DrawPath(pen, slice);
                 }
 

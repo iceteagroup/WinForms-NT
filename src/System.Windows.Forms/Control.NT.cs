@@ -482,6 +482,53 @@ public partial class Control
     /// <summary>The glass (or the solid surface in its place) the control has instead of a background; null without.</summary>
     internal NTGlassPane? NTPane => NTGlass is { Material: not GlassMaterial.None } pane ? pane : null;
 
+    /// <summary>
+    ///  Whether <see cref="ForeColor"/> is the black or white of a glass control this one is on: neither it nor a control
+    ///  between the two has a color of its own.
+    /// </summary>
+    internal bool NTHasGlassForeColor
+    {
+        get
+        {
+            for (Control? control = this; control is not null; control = control.ParentInternal)
+            {
+                if (control.Properties.TryGetValue(s_foreColorProperty, out Color color) && !color.IsEmpty)
+                {
+                    return false;
+                }
+
+                if (control.NTPane is not null)
+                {
+                    return control != this;
+                }
+            }
+
+            return false;
+        }
+    }
+
+    /// <summary>Whether this control is on glass, and nothing between the two has a background of its own.</summary>
+    internal bool NTIsClearOnGlass
+    {
+        get
+        {
+            for (Control? control = this; control is not null; control = control.ParentInternal)
+            {
+                if (control != this && control.NTPane is { } pane)
+                {
+                    return pane.InheritedBackColor.A < 255;
+                }
+
+                if (control.RawBackColor is { IsEmpty: false, A: 255 })
+                {
+                    return false;
+                }
+            }
+
+            return false;
+        }
+    }
+
     /// <summary>Whether the control has a background color of its own.</summary>
     internal bool NTHasBackColor => !RawBackColor.IsEmpty;
 

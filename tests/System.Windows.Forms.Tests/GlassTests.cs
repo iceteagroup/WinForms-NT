@@ -170,6 +170,63 @@ public class GlassTests : HeadlessTest
     }
 
     [Fact]
+    public void Chart_OnGlass_ShowsTheGlass()
+    {
+        Application.SetTheme("ios-light");
+        Picture picture = new() { Dock = DockStyle.Fill, From = Color.Teal, To = Color.Teal };
+        ChartView chart = new() { Bounds = new Rectangle(20, 20, 220, 140), Animated = false };
+        ChartSeries series = new() { Name = "A" };
+        series.Points.Add(new ChartPoint { Category = "1", Value = 1 });
+        series.Points.Add(new ChartPoint { Category = "2", Value = 2 });
+        chart.Series.Add(series);
+        Panel sheet = Of(new Panel { Bounds = new Rectangle(20, 20, 260, 180), Controls = { chart } }, GlassMaterial.Sheet);
+        using Form form = CreateForm(new Size(300, 220), sheet, picture);
+        form.Show();
+        DoEvents();
+        Point corner = new(20 + 20 + 3, 20 + 20 + 136);
+        Color with = WindowOf(form).Surface!.GetPixel(corner.X, corner.Y);
+        chart.Visible = false;
+        DoEvents();
+        Assert.Equal(WindowOf(form).Surface!.GetPixel(corner.X, corner.Y), with);
+
+        // With a background of its own, and where the glass is solid, it paints the background of the theme.
+        chart.Visible = true;
+        chart.BackColor = Color.White;
+        DoEvents();
+        Assert.Equal(Color.White.ToArgb(), WindowOf(form).Surface!.GetPixel(corner.X, corner.Y).ToArgb());
+        chart.ResetBackColor();
+        Glass.SetMaterial(sheet, GlassMaterial.None);
+        DoEvents();
+        Assert.Equal(Color.White.ToArgb(), WindowOf(form).Surface!.GetPixel(corner.X, corner.Y).ToArgb());
+    }
+
+    [Fact]
+    public void DefaultButton_OnGlass_HasTheTextColorOfTheTheme()
+    {
+        Application.SetTheme("ios-light");
+        Picture picture = new() { Dock = DockStyle.Fill, From = Color.White, To = Color.White };
+        Button button = new() { Text = "MMMM", Font = new Font("DejaVu Sans", 14, FontStyle.Bold), Bounds = new Rectangle(20, 20, 160, 44) };
+        Panel sheet = Of(new Panel { Bounds = new Rectangle(20, 20, 200, 90), Controls = { button } }, GlassMaterial.Sheet);
+        using Form form = CreateForm(new Size(240, 130), sheet, picture);
+        form.AcceptButton = button;
+        form.Show();
+        DoEvents();
+        (bool Light, bool Dark) Text()
+        {
+            Bitmap s = WindowOf(form).Surface!;
+            float[] text = [.. Enumerable.Range(70, 100).Select(x => s.GetPixel(x, 62).GetBrightness())];
+            return (text.Max() > 0.95f, text.Min() < 0.1f);
+        }
+
+        Assert.Equal((true, false), Text());
+
+        // A color of its own stays.
+        button.ForeColor = Color.FromArgb(40, 0, 0);
+        DoEvents();
+        Assert.Equal((false, true), Text());
+    }
+
+    [Fact]
     public void Fade_EndsWithTheOtherLook()
     {
         Application.SetTheme("ios-light");

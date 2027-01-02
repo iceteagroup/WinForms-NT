@@ -11,7 +11,7 @@ namespace System.Windows.Forms;
 /// <remarks>
 ///  <para>
 ///   With high contrast, where the system asks for less transparency and with <see cref="PreferSolid"/>, a control of
-///   glass or acrylic is a solid rounded surface in its <see cref="Control.BackColor"/>. Metal is only with high contrast.
+///   glass or acrylic is a solid rounded surface in its <see cref="Control.BackColor"/>. The other materials are only with high contrast.
 ///  </para>
 ///  <para>
 ///   Text on a material is black or white. The control and the controls in it get that color as their
@@ -26,8 +26,8 @@ public static class Nt
     extension(Control control)
     {
         /// <summary>
-        ///  What the control is made of: <see cref="GlassMaterial"/>, <see cref="FrostedGlassMaterial"/>,
-        ///  <see cref="AcrylicMaterial"/>, <see cref="MetalMaterial"/>, or <see langword="null"/> for its own background.
+        ///  What the control is made of: <see cref="GlassMaterial"/>, <see cref="MetalMaterial"/>, <see cref="WoodMaterial"/>
+        ///  or another <see cref="SurfaceMaterial"/>, or <see langword="null"/> for its own background.
         /// </summary>
         /// <exception cref="ArgumentException">A form or a drop-down: there is nothing of the window behind it.</exception>
         public SurfaceMaterial? Material

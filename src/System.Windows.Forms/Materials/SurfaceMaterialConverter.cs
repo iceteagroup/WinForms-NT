@@ -6,10 +6,13 @@ using System.Globalization;
 
 namespace System.Windows.Forms;
 
-/// <summary>Makes a <see cref="SurfaceMaterial"/> from its name, for the designer and XAML: Glass, FrostedGlass, Acrylic, Metal.</summary>
+/// <summary>Makes a <see cref="SurfaceMaterial"/> from its name, for the designer and XAML: Glass, Metal, Wood and so on.</summary>
 internal sealed class SurfaceMaterialConverter : ExpandableObjectConverter
 {
-    private static readonly string[] s_names = ["None", "Glass", "FrostedGlass", "Acrylic", "Metal"];
+    private static readonly string[] s_names = 
+    [
+        "None", "Glass", "FrostedGlass", "Acrylic", "Metal", "Wood", "CarbonFiber", "Leather", "Paper", "Stone", "Plastic", "Soft", "Holographic",
+    ];
 
     public override bool CanConvertFrom(ITypeDescriptorContext? context, Type sourceType)
         => sourceType == typeof(string) || base.CanConvertFrom(context, sourceType);
@@ -22,6 +25,14 @@ internal sealed class SurfaceMaterialConverter : ExpandableObjectConverter
             "FROSTEDGLASS" => new FrostedGlassMaterial(),
             "ACRYLIC" => new AcrylicMaterial(),
             "METAL" => new MetalMaterial(),
+            "WOOD" => new WoodMaterial(),
+            "CARBONFIBER" => new CarbonFiberMaterial(),
+            "LEATHER" => new LeatherMaterial(),
+            "PAPER" => new PaperMaterial(),
+            "STONE" => new StoneMaterial(),
+            "PLASTIC" => new PlasticMaterial(),
+            "SOFT" => new SoftMaterial(),
+            "HOLOGRAPHIC" => new HolographicMaterial(),
             _ => throw new FormatException($"{text} is not a material. Use {string.Join(", ", s_names)}."),
         };
 

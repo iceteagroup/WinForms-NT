@@ -8,8 +8,8 @@ using System.Runtime.CompilerServices;
 namespace System.Windows.Forms;
 
 /// <summary>
-///  What a control has instead of its background (<see cref="Nt"/>): <see cref="GlassMaterial"/>,
-///  <see cref="FrostedGlassMaterial"/>, <see cref="AcrylicMaterial"/> or <see cref="MetalMaterial"/>. See docs/MATERIALS.md.
+///  What a control has instead of its background (<see cref="Nt"/>): glass or acrylic (<see cref="BackdropMaterial"/>), or
+///  metal, wood, leather and others (<see cref="OpaqueMaterial"/>). See docs/MATERIALS.md.
 /// </summary>
 /// <remarks>
 ///  <para>
@@ -100,7 +100,7 @@ public abstract class BackdropMaterial : SurfaceMaterial
 
     private protected abstract bool IsClear { get; }
 
-    private protected abstract (Color Light, Color Dark) Tints { get; }
+    private protected abstract (GlassStyle Light, GlassStyle Dark) Looks { get; }
 
     private protected abstract GlassStyle CreateStyle();
 
@@ -111,27 +111,17 @@ public abstract class BackdropMaterial : SurfaceMaterial
         Color tint = _tint;
         if (tint.IsEmpty)
         {
-            (Color light, Color dark) = Tints;
-            int Mix(int a, int b) => (int)MathF.Round(a + ((b - a) * darkness));
-            tint = Color.FromArgb(Mix(light.A, dark.A), Mix(light.R, dark.R), Mix(light.G, dark.G), Mix(light.B, dark.B));
+            (GlassStyle light, GlassStyle dark) = Looks;
+            tint = GlassStyle.MixTint(light.Tint, dark.Tint, darkness);
         }
 
         style.Tint = _tintOpacity is { } opacity ? Color.FromArgb((int)MathF.Round(opacity * 255), tint) : tint;
         return style;
     }
 
-    /// <summary>How bright the control looks over something of the <paramref name="brightness"/>: a tint of its own counts.</summary>
-    internal float Over(float brightness)
-    {
-        if (_tint.IsEmpty)
-        {
-            return brightness;
-        }
-
-        float opacity = _tintOpacity ?? (_tint.A / 255f);
-        float own = ((0.299f * _tint.R) + (0.587f * _tint.G) + (0.114f * _tint.B)) / 255;
-        return (brightness * (1 - opacity)) + (own * opacity);
-    }
+    /// <summary>Whether it is dark over something of the <paramref name="brightness"/>: a tint of its own counts.</summary>
+    internal bool IsDarkOver(float brightness, bool isDark)
+        => GlassStyle.IsDarkOver(brightness, isDark, _tint.IsEmpty || _tintOpacity is not { } opacity ? _tint : Color.FromArgb((int)MathF.Round(opacity * 255), _tint));
 }
 
 /// <summary>
@@ -203,7 +193,7 @@ public class GlassMaterial : BackdropMaterial
 
     private protected override bool IsClear => true;
 
-    private protected override (Color Light, Color Dark) Tints => (GlassStyle.Light.Tint, GlassStyle.Dark.Tint);
+    private protected override (GlassStyle Light, GlassStyle Dark) Looks => (GlassStyle.Light, GlassStyle.Dark);
 
     private protected override GlassStyle CreateStyle() => new()
     {
@@ -227,8 +217,7 @@ public class FrostedGlassMaterial : GlassMaterial
 
     private protected override bool IsClear => false;
 
-    // Black text on the light one and white text on the dark one can be read over anything.
-    private protected override (Color Light, Color Dark) Tints => (Color.FromArgb(132, 250, 251, 255), Color.FromArgb(150, 36, 38, 46));
+    private protected override (GlassStyle Light, GlassStyle Dark) Looks => (GlassStyle.FrostedLight, GlassStyle.FrostedDark);
 }
 
 /// <summary>
@@ -248,58 +237,12 @@ public class AcrylicMaterial : BackdropMaterial
 
     private protected override bool IsClear => false;
 
-    private protected override (Color Light, Color Dark) Tints => (Color.FromArgb(150, 249, 249, 249), Color.FromArgb(160, 40, 40, 40));
+    private protected override (GlassStyle Light, GlassStyle Dark) Looks => (GlassStyle.AcrylicLight, GlassStyle.AcrylicDark);
 
-    private protected override GlassStyle CreateStyle() => new()
+    private protected override GlassStyle CreateStyle()
     {
-        BlurRadius = _blur,
-        Refraction = 0,
-        EdgeWidth = 0,
-        Highlight = 0,
-        Saturation = 1.25f,
-    };
-}
-
-/// <summary>The surface of a <see cref="MetalMaterial"/>.</summary>
-public enum MetalFinish
-{
-    /// <summary>Fine horizontal scratches and a soft light.</summary>
-    Brushed,
-
-    /// <summary>Smooth, with the reflection of a horizon.</summary>
-    Polished,
-}
-
-/// <summary>A plate of metal, with a lit rim and a shadow. Nothing shows through; text on it is black or white, as its color is.</summary>
-public class MetalMaterial : SurfaceMaterial
-{
-    private static readonly Color s_steel = Color.FromArgb(196, 200, 206);
-
-    private Color _color = s_steel;
-    private MetalFinish _finish;
-    private float _highlight = 0.85f;
-
-    /// <summary>The color of the metal; steel by default. Its alpha is not used.</summary>
-    [DefaultValue(typeof(Color), "196, 200, 206")]
-    public Color Color
-    {
-        get => _color;
-        set => Change(ref _color, value.IsEmpty ? s_steel : value);
-    }
-
-    /// <summary>Brushed or polished.</summary>
-    [DefaultValue(MetalFinish.Brushed)]
-    public MetalFinish Finish
-    {
-        get => _finish;
-        set => Change(ref _finish, Enum.IsDefined(value) ? value : throw new InvalidEnumArgumentException(nameof(value), (int)value, typeof(MetalFinish)));
-    }
-
-    /// <summary>The strength of the light on it, from 0 to 1.</summary>
-    [DefaultValue(0.85f)]
-    public float Highlight
-    {
-        get => _highlight;
-        set => Change(ref _highlight, Checked(value, 1));
+        GlassStyle style = GlassStyle.AcrylicLight;
+        style.BlurRadius = _blur;
+        return style;
     }
 }

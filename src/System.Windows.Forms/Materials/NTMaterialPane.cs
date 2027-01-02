@@ -20,10 +20,6 @@ internal sealed class NTMaterialPane
 {
     private const int FadeMilliseconds = 160;
 
-    // The brightness (0 to 1) a bar turns dark below, and light above; between the two it stays as it is (no flicker).
-    private const float DarkBelow = 0.36f;
-    private const float LightAbove = 0.5f;
-
     private static readonly Lock s_lock = new();
     private static readonly List<WeakReference<NTMaterialPane>> s_all = [];
 
@@ -57,7 +53,7 @@ internal sealed class NTMaterialPane
     private Color SolidColor => _control.NTHasBackColor && _control.BackColor is { A: > 0 } color ? color : SystemColors.Window;
 
     /// <summary>How far the glass draws and reads past the control, in logical pixels.</summary>
-    internal int Reach => IsActive ? (int)MathF.Ceiling(Material is MetalMaterial ? NTMetalPainter.Margin : Style.Margin) + 1 : 0;
+    internal int Reach => IsActive ? (int)MathF.Ceiling(Material is OpaqueMaterial ? SurfaceStyle.Margin : Style.Margin) + 1 : 0;
 
     private bool Follows => IsActive && Material is BackdropMaterial { FollowsPicture: true };
 
@@ -178,12 +174,11 @@ internal sealed class NTMaterialPane
     {
         using NTTheme.Scope scope = NTTheme.Enter(_control);
         bool was = IsActive;
-        MetalMaterial? metal = Material as MetalMaterial;
         IsActive = Material is not null && !SystemInformation.HighContrast
-            && (metal is not null || (!Nt.PreferSolid && !NTPlatform.Current.PrefersReducedTransparency));
+            && (Material is OpaqueMaterial || (!Nt.PreferSolid && !NTPlatform.Current.PrefersReducedTransparency));
         bool dark = Material switch
         {
-            MetalMaterial => NTMetalPainter.IsDark(NTTheme.Resolve(metal!.Color)),
+            OpaqueMaterial => SurfaceStyle.IsDark,
             BackdropMaterial { Appearance: MaterialAppearance.Light } => false,
             BackdropMaterial { Appearance: MaterialAppearance.Dark } => true,
             _ when Follows && was => IsDark,
@@ -201,6 +196,8 @@ internal sealed class NTMaterialPane
 
     private float CornerRadius => _control.LogicalToDeviceUnits(_control.NTCornerRadius >= 0 ? _control.NTCornerRadius : NTTheme.GetMetric("MaterialCornerRadius", 8));
 
+    private SurfaceStyle SurfaceStyle => ((OpaqueMaterial)Material!).GetStyle(_control.Parent?.BackColor ?? SystemColors.Control);
+
     private GlassStyle Style => ((BackdropMaterial)Material!).GetStyle(_darkness);
 
     /// <summary>
@@ -217,10 +214,18 @@ internal sealed class NTMaterialPane
             return;
         }
 
-        if (Material is MetalMaterial metal)
+        if (Material is OpaqueMaterial)
         {
+            SurfaceStyle surface = SurfaceStyle;
             _paintedReach = Reach;
-            NTMetalPainter.Draw(g, bounds, CornerRadius, NTTheme.Resolve(metal.Color), metal.Finish == MetalFinish.Polished, metal.Highlight);
+            ImageEffects.DrawSurface(g, bounds, CornerRadius, surface);
+            if (surface.IsDark != IsDark)
+            {
+                // The background of the parent, which a soft one has, changed.
+                IsDark = surface.IsDark;
+                Notify();
+            }
+
             return;
         }
 
@@ -237,8 +242,7 @@ internal sealed class NTMaterialPane
 
         if (Follows && ImageEffects.MeasureBrightness(g, bounds) is { } brightness)
         {
-            brightness = ((BackdropMaterial)Material!).Over(brightness);
-            bool dark = IsDark ? brightness < LightAbove : brightness < DarkBelow;
+            bool dark = ((BackdropMaterial)Material!).IsDarkOver(brightness, IsDark);
             if (dark != IsDark)
             {
                 IsDark = dark;

@@ -111,6 +111,44 @@ public class MaterialTests : HeadlessTest
         Assert.Equal(first, At(form, 140, 100));
     }
 
+    public static TheoryData<OpaqueMaterial> OpaqueMaterials =>
+    [
+        new WoodMaterial(), new CarbonFiberMaterial(), new LeatherMaterial { Stitched = true }, new PaperMaterial(), new StoneMaterial { Kind = StoneKind.Slate },
+        new PlasticMaterial { Finish = PlasticFinish.Matte }, new HolographicMaterial(), new SoftMaterial(),
+    ];
+
+    [Theory]
+    [MemberData(nameof(OpaqueMaterials))]
+    public void OpaqueMaterial_ShowsItsColor_AndItsTextCanBeRead(OpaqueMaterial material)
+    {
+        Application.SetTheme("windows11-light");
+        foreach (Color color in new[] { Color.FromArgb(40, 60, 90), Color.FromArgb(220, 210, 190) })
+        {
+            material.Color = color;
+            Label label = new() { Text = "Label", AutoSize = true };
+            using Form form = Show(out Panel panel, Color.Red, material, label);
+            Snapshot(form, $"{material.GetType().Name}_{color.R}");
+            Color at = At(form, 140, 100);
+            Assert.True(at.B > at.R - 90 && Math.Abs(at.GetBrightness() - color.GetBrightness()) < 0.25f, $"{at} for {color}");
+            Assert.Equal((color.R < 100 ? Color.White : Color.Black).ToArgb(), label.ForeColor.ToArgb());
+            panel.Material = null;
+        }
+    }
+
+    [Fact]
+    public void Soft_HasTheColorOfItsParent()
+    {
+        Label label = new() { Text = "Label", AutoSize = true };
+        using Form form = Show(out _, Color.FromArgb(200, 210, 220), new SoftMaterial(), label);
+        Assert.InRange(At(form, 140, 100).R, 190, 215);
+        Assert.Equal(Color.Black.ToArgb(), label.ForeColor.ToArgb());
+        form.BackColor = Color.FromArgb(40, 50, 60);
+        DoEvents();
+        DoEvents();
+        Assert.InRange(At(form, 140, 100).R, 30, 60);
+        Assert.Equal(Color.White.ToArgb(), label.ForeColor.ToArgb());
+    }
+
     [Fact]
     public void Values_AreChecked()
     {
@@ -118,6 +156,7 @@ public class MaterialTests : HeadlessTest
         Assert.Throws<ArgumentOutOfRangeException>(() => new GlassMaterial { Highlight = 2 });
         Assert.Throws<ArgumentOutOfRangeException>(() => new AcrylicMaterial { TintOpacity = float.NaN });
         Assert.Throws<InvalidEnumArgumentException>(() => new MetalMaterial { Finish = (MetalFinish)9 });
+        Assert.Throws<InvalidEnumArgumentException>(() => new StoneMaterial { Kind = (StoneKind)3 });
     }
 
     [Fact]
@@ -130,7 +169,7 @@ public class MaterialTests : HeadlessTest
             Assert.Equal(material?.GetType(), Convert(name)?.GetType());
         }
 
-        Assert.Throws<FormatException>(() => Convert("Wood"));
+        Assert.Throws<FormatException>(() => Convert("Cardboard"));
         InstanceDescriptor own = (InstanceDescriptor)converter.ConvertTo(new MetalMaterial(), typeof(InstanceDescriptor))!;
         Assert.False(own.IsComplete);
         Assert.IsType<MetalMaterial>(own.Invoke());

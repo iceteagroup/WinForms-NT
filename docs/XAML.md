@@ -70,6 +70,7 @@ The design of a class is the resource `Form1.Designer.xaml` whose `x:Class` is t
 | `<SplitContainer.Panel1 BackColor="White">…` | the properties and controls of `splitContainer1.Panel1` |
 | `FlatAppearance.BorderSize="3"` | `button1.FlatAppearance.BorderSize = 3` |
 | `TableLayoutPanel.Column="0" TableLayoutPanel.Row="1"`, `FlowLayoutPanel.FlowBreak="True"` | the extended properties of the container |
+| `Nt.Material="Glass"` | `Nt.SetMaterial(…)`, a property a static class adds to every control (docs/MATERIALS.md) |
 | `toolTip1.ToolTip="…"` | `toolTip1.SetToolTip(…)`, and the same for every extender provider |
 | `{x:Reference ok}`, `{x:Reference split.Panel1}` | another component, or a property of it |
 | `{Binding Name, Source={x:Reference customers}, FormattingEnabled=True, …}` | `DataBindings.Add(new Binding(…))`; also `DataSourceUpdateMode`, `ControlUpdateMode`, `NullValue`, `DataSourceNullValue`, `FormatString`, `FormatInfo` |

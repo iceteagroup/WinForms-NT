@@ -111,7 +111,7 @@ internal class ButtonStandardAdapter : ButtonBaseAdapter
     private void PaintWorker(PaintEventArgs e, bool up, CheckState state)
     {
         bool pressed = !up;
-        NTGlassPane? pane = Control.NTPane;
+        NTMaterialPane? pane = Control.NTPane;
         up = up && state == CheckState.Unchecked;
 
         ColorData colors = PaintRender(e.GraphicsInternal).Calculate();
@@ -196,7 +196,7 @@ internal class ButtonStandardAdapter : ButtonBaseAdapter
             // filled default button of the modern themes needs a light text), and so does one on glass, whose fore color
             // is the black or white of the glass: the button has a face of its own.
             Color textColor = colors.WindowText;
-            bool defaultColor = Control.ForeColor == SystemColors.ControlText || Control.NTHasGlassForeColor;
+            bool defaultColor = Control.ForeColor == SystemColors.ControlText || Control.NTHasMaterialForeColor;
             if (Application.RenderWithVisualStyles && Control.Enabled && defaultColor
                 && NTVisualStyles.GetColor("BUTTON", 1, (int)DetermineState(up), VisualStyles.ColorProperty.TextColor) is { } themed)
             {

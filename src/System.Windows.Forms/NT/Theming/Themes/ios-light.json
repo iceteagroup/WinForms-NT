@@ -266,8 +266,7 @@
     "Menu.CornerRadius": 13,
     "Dialog.Style": 4,
     "Dialog.CornerRadius": 14,
-    "Glass": 1,
-    "GlassCornerRadius": 23
+    "MaterialCornerRadius": 23
   },
   "parts": {
     "TOGGLESWITCH/2": {"border": "@Switch.ThumbBorder"},

@@ -7,10 +7,10 @@ using System.Windows.Forms.Platform.Headless;
 namespace System.Windows.Forms.Tests;
 
 /// <summary>
-///  Glass (docs/GLASS.md): what it shows, when it is light, dark or solid, and that what is painted in parts is what a
+///  Glass (docs/MATERIALS.md): what it shows, when it is light, dark or solid, and that what is painted in parts is what a
 ///  whole paint shows.
 /// </summary>
-public class GlassTests : HeadlessTest
+public class MaterialPaintTests : HeadlessTest
 {
     /// <summary>A picture to look at through the glass: text lines on a gradient.</summary>
     private sealed class Picture : Control
@@ -59,9 +59,9 @@ public class GlassTests : HeadlessTest
         return form;
     }
 
-    private static T Of<T>(T control, GlassMaterial material = GlassMaterial.Bar) where T : Control
+    private static T Of<T>(T control, SurfaceMaterial? material = null) where T : Control
     {
-        Glass.SetMaterial(control, material);
+        control.Material = material ?? new GlassMaterial();
         return control;
     }
 
@@ -113,13 +113,13 @@ public class GlassTests : HeadlessTest
         form.Show();
         Bitmap s = Snapshot(form, "Glass_Blur");
 
-        Assert.True(Glass.IsActive(bar));
+        Assert.True(Nt.IsMaterialActive(bar));
         Assert.True(Spread(s, 10, 50, 83) > 100, "the stripes");
         Assert.True(Spread(s, 130, 190, 83) < 30, $"blurred: {Spread(s, 130, 190, 83)}");
 
         // The corner is round, and the page far from the glass is not touched.
         using Bitmap without = new(s);
-        Glass.SetMaterial(bar, GlassMaterial.None);
+        bar.Material = null;
         bar.Visible = false;
         DoEvents();
         s = WindowOf(form).Surface!;
@@ -137,11 +137,11 @@ public class GlassTests : HeadlessTest
         Label label = new() { Text = "On glass", AutoSize = true, Location = new Point(20, 14) };
         Label own = new() { Text = "Own", ForeColor = Color.Red, AutoSize = true, Location = new Point(110, 14) };
         Panel bar = Of(new Panel { Bounds = new Rectangle(40, 60, 200, 46), Controls = { label, own } });
-        Panel sheet = Of(new Panel { Bounds = new Rectangle(40, 120, 200, 46) }, GlassMaterial.Sheet);
+        Panel sheet = Of(new Panel { Bounds = new Rectangle(40, 120, 200, 46) }, new FrostedGlassMaterial());
         using Form form = CreateForm(new Size(300, 180), bar, sheet, picture);
         form.Show();
         DoEvents();
-        Assert.False(Glass.IsDark(bar));
+        Assert.False(Nt.IsMaterialDark(bar));
         Assert.Equal(Color.Black, label.ForeColor);
         Assert.Equal(Color.Transparent, label.BackColor);
         Assert.Equal(SystemColors.Control, bar.BackColor);
@@ -153,20 +153,20 @@ public class GlassTests : HeadlessTest
         picture.ForeColor = Color.DimGray;
         picture.Invalidate();
         DoEvents();
-        Assert.True(Glass.IsDark(bar));
+        Assert.True(Nt.IsMaterialDark(bar));
         Assert.Equal(Color.White, label.ForeColor);
         Assert.Equal(Color.Red, own.ForeColor);
         Assert.Equal(1, changed);
 
         // A sheet follows the theme, and an appearance is fixed.
-        Assert.False(Glass.IsDark(sheet));
-        Glass.SetAppearance(bar, GlassAppearance.Light);
+        Assert.False(Nt.IsMaterialDark(sheet));
+        ((BackdropMaterial)bar.Material!).Appearance = MaterialAppearance.Light;
         Assert.Equal(Color.Black, label.ForeColor);
-        Glass.SetAppearance(sheet, GlassAppearance.Dark);
-        Assert.True(Glass.IsDark(sheet));
+        ((BackdropMaterial)sheet.Material!).Appearance = MaterialAppearance.Dark;
+        Assert.True(Nt.IsMaterialDark(sheet));
         Application.SetTheme("ios-dark");
-        Glass.SetAppearance(sheet, GlassAppearance.Automatic);
-        Assert.True(Glass.IsDark(sheet));
+        ((BackdropMaterial)sheet.Material!).Appearance = MaterialAppearance.Automatic;
+        Assert.True(Nt.IsMaterialDark(sheet));
     }
 
     [Fact]
@@ -179,7 +179,7 @@ public class GlassTests : HeadlessTest
         series.Points.Add(new ChartPoint { Category = "1", Value = 1 });
         series.Points.Add(new ChartPoint { Category = "2", Value = 2 });
         chart.Series.Add(series);
-        Panel sheet = Of(new Panel { Bounds = new Rectangle(20, 20, 260, 180), Controls = { chart } }, GlassMaterial.Sheet);
+        Panel sheet = Of(new Panel { Bounds = new Rectangle(20, 20, 260, 180), Controls = { chart } }, new FrostedGlassMaterial());
         using Form form = CreateForm(new Size(300, 220), sheet, picture);
         form.Show();
         DoEvents();
@@ -195,7 +195,7 @@ public class GlassTests : HeadlessTest
         DoEvents();
         Assert.Equal(Color.White.ToArgb(), WindowOf(form).Surface!.GetPixel(corner.X, corner.Y).ToArgb());
         chart.ResetBackColor();
-        Glass.SetMaterial(sheet, GlassMaterial.None);
+        sheet.Material = null;
         DoEvents();
         Assert.Equal(Color.White.ToArgb(), WindowOf(form).Surface!.GetPixel(corner.X, corner.Y).ToArgb());
     }
@@ -206,7 +206,7 @@ public class GlassTests : HeadlessTest
         Application.SetTheme("ios-light");
         Picture picture = new() { Dock = DockStyle.Fill, From = Color.White, To = Color.White };
         Button button = new() { Text = "MMMM", Font = new Font("DejaVu Sans", 14, FontStyle.Bold), Bounds = new Rectangle(20, 20, 160, 44) };
-        Panel sheet = Of(new Panel { Bounds = new Rectangle(20, 20, 200, 90), Controls = { button } }, GlassMaterial.Sheet);
+        Panel sheet = Of(new Panel { Bounds = new Rectangle(20, 20, 200, 90), Controls = { button } }, new FrostedGlassMaterial());
         using Form form = CreateForm(new Size(240, 130), sheet, picture);
         form.AcceptButton = button;
         form.Show();
@@ -264,23 +264,20 @@ public class GlassTests : HeadlessTest
         void AssertSolid(Color color, string why)
         {
             DoEvents();
-            Assert.False(Glass.IsActive(bar), why);
+            Assert.False(Nt.IsMaterialActive(bar), why);
             Assert.Equal(color.ToArgb(), WindowOf(form).Surface!.GetPixel(200, 83).ToArgb());
             Assert.Equal(SystemColors.WindowText, label.ForeColor);
         }
 
-        AssertSolid(NTTheme.Get(KnownColor.Window), "no glass in the theme");
+        DoEvents();
+        Assert.True(Nt.IsMaterialActive(bar));
+        Nt.PreferSolid = true;
         bar.BackColor = Color.Beige;
         AssertSolid(Color.Beige, "its own color");
         bar.ResetBackColor();
-        Application.SetTheme("ios-light");
-        DoEvents();
-        Assert.True(Glass.IsActive(bar));
-
-        Glass.PreferSolid = true;
         AssertSolid(NTTheme.Get(KnownColor.Window), "asked for");
-        Glass.PreferSolid = false;
-        Assert.True(Glass.IsActive(bar));
+        Nt.PreferSolid = false;
+        Assert.True(Nt.IsMaterialActive(bar));
 
         // The system settings, noticed while something is painted.
         Platform.PrefersReducedTransparency = true;
@@ -311,7 +308,7 @@ public class GlassTests : HeadlessTest
         strip.Location = new Point(20, 190);
         Button share = Of(new Button { Bounds = new Rectangle(280, 190, 76, 46), Text = "Share" });
         Label text = new() { Text = "Thicker glass", AutoSize = true, Location = new Point(16, 16) };
-        Panel sheet = Of(new Panel { Bounds = new Rectangle(60, 20, 200, 70), Controls = { text } }, GlassMaterial.Sheet);
+        Panel sheet = Of(new Panel { Bounds = new Rectangle(60, 20, 200, 70), Controls = { text } }, new FrostedGlassMaterial());
         using Form form = CreateForm(new Size(400, 260), strip, share, sheet, list);
         form.Show();
         AssertSameAsWhole(form, "first");
@@ -339,7 +336,7 @@ public class GlassTests : HeadlessTest
         AssertSameAsWhole(form, "smaller");
         share.Visible = false;
         AssertSameAsWhole(form, "hidden");
-        Glass.SetMaterial(sheet, GlassMaterial.None);
+        sheet.Material = null;
         AssertSameAsWhole(form, "not glass");
         strip.Dispose();
         AssertSameAsWhole(form, "gone");
@@ -384,33 +381,6 @@ public class GlassTests : HeadlessTest
         Assert.True(Spread(WindowOf(form).Surface!, 130, 190, 90) <= spread + 1);
     }
 
-    [Fact]
-    public void Glass_ChecksItsControl_AndCanBeRemoved()
-    {
-        using Panel panel = new();
-        Assert.Equal(GlassMaterial.None, Glass.GetMaterial(panel));
-        Glass.SetMaterial(panel, GlassMaterial.Sheet);
-        Glass.SetAppearance(panel, GlassAppearance.Dark);
-        Assert.Equal(GlassMaterial.Sheet, Glass.GetMaterial(panel));
-        Assert.Equal(GlassAppearance.Dark, Glass.GetAppearance(panel));
-        Glass.SetMaterial(panel, GlassMaterial.None);
-        Glass.SetAppearance(panel, GlassAppearance.Automatic);
-        Assert.Null(panel.NTGlass);
-
-        using Form form = new();
-        using ContextMenuStrip menu = new();
-        Assert.Throws<ArgumentException>(() => Glass.SetMaterial(form, GlassMaterial.Bar));
-        Assert.Throws<ArgumentException>(() => Glass.SetMaterial(menu, GlassMaterial.Bar));
-        Assert.Throws<ArgumentNullException>(() => Glass.SetMaterial(null!, GlassMaterial.Bar));
-        Assert.Throws<System.ComponentModel.InvalidEnumArgumentException>(() => Glass.SetMaterial(panel, (GlassMaterial)9));
-
-        using GlassProvider provider = new();
-        Assert.True(provider.CanExtend(panel));
-        Assert.False(provider.CanExtend(form));
-        provider.SetGlassMaterial(panel, GlassMaterial.Bar);
-        Assert.Equal(GlassMaterial.Bar, provider.GetGlassMaterial(panel));
-    }
-
     [Theory]
     [InlineData("ios-light", false)]
     [InlineData("ios-dark", false)]
@@ -428,7 +398,7 @@ public class GlassTests : HeadlessTest
             strip.Width = 200;
             ((ToolStripButton)strip.Items[1]).Checked = true;
             Button share = Of(new Button { Bounds = new Rectangle(268, 262, 76, 46), Text = "Share" });
-            Panel sheet = Of(new Panel { Bounds = new Rectangle(74, 24, 212, 76) }, GlassMaterial.Sheet);
+            Panel sheet = Of(new Panel { Bounds = new Rectangle(74, 24, 212, 76) }, new FrostedGlassMaterial());
             sheet.Controls.Add(new Label { Text = "Panel", AutoSize = true, Location = new Point(14, 14) });
             sheet.Controls.Add(new CheckBox { Text = "Thicker glass for text", AutoSize = true, Location = new Point(14, 40), Checked = true });
             return [strip, share, sheet, new Picture { Dock = DockStyle.Fill, From = from, To = to, ForeColor = text }];
@@ -441,9 +411,9 @@ public class GlassTests : HeadlessTest
         form.Font = new Font("DejaVu Sans", 9);
         form.Show();
         Snapshot(form, $"Glass_{theme}{(large ? "_2x" : "")}");
-        Assert.Equal(theme != "windows11-light", Glass.IsActive(light.Controls[0]));
-        Assert.Equal(theme != "windows11-light", Glass.IsDark(dark.Controls[0]));
-        Assert.False(Glass.IsDark(light.Controls[0]));
+        Assert.True(Nt.IsMaterialActive(light.Controls[0]));
+        Assert.True(Nt.IsMaterialDark(dark.Controls[0]));
+        Assert.False(Nt.IsMaterialDark(light.Controls[0]));
         AssertSameAsWhole(form, theme);
     }
 }

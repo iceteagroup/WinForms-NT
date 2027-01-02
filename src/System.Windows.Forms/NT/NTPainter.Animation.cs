@@ -31,7 +31,7 @@ internal static partial class NTPainter
         {
             if (child.NTPane is { } still)
             {
-                PaintGlass(child, still, g, origin, clip);
+                PaintMaterial(child, still, g, origin, clip);
             }
 
             PaintTree(child, g, origin, clip);
@@ -56,7 +56,7 @@ internal static partial class NTPainter
         using NTScrollLayer.ComposeDisabledScope noCompose = NTScrollLayer.DisableCompose();
         if (child.NTPane is { } pane)
         {
-            PaintAnimatedGlass(child, pane, visual, g, matrix, clip);
+            PaintAnimatedMaterial(child, pane, visual, g, matrix, clip);
         }
 
         if (visual.UsesLayer)
@@ -73,7 +73,7 @@ internal static partial class NTPainter
     ///  The glass of an animated control, on the picture behind it and not in the layer: where the control is now, and
     ///  mixed with that picture when it is fading.
     /// </summary>
-    private static void PaintAnimatedGlass(Control child, NTGlassPane pane, NTControlVisual visual, Graphics g, Matrix3x2 matrix, Rectangle clip)
+    private static void PaintAnimatedMaterial(Control child, NTMaterialPane pane, NTControlVisual visual, Graphics g, Matrix3x2 matrix, Rectangle clip)
     {
         Rectangle whole = new(Point.Empty, child.Size);
         Rectangle area = NTControlVisual.TransformBounds(matrix, Rectangle.Inflate(whole, pane.Reach, pane.Reach), PointF.Empty);

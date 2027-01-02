@@ -153,7 +153,7 @@ public interface IPlatform : IDisposable
 
     /// <summary>
     ///  Whether the user asked the system for less transparency (Windows: transparency effects off; macOS and iOS: Reduce
-    ///  transparency; browsers: prefers-reduced-transparency). <see cref="Glass"/> is then solid. Defaults to
+    ///  transparency; browsers: prefers-reduced-transparency). <see cref="Nt"/> is then solid. Defaults to
     ///  <see langword="false"/>. Read about once a second while there is glass.
     /// </summary>
     bool PrefersReducedTransparency => false;

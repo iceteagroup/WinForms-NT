@@ -156,8 +156,8 @@ public class ToolStripProfessionalRenderer : ToolStripRenderer
         return true;
     }
 
-    /// <summary>NT: the glass an item is on (<see cref="Glass"/>); null without.</summary>
-    private static NTGlassPane? NTPaneOf(ToolStripItem item) => item.IsOnDropDown || item.BackgroundImage is not null ? null : item.Owner?.NTPane;
+    /// <summary>NT: the glass an item is on (<see cref="Nt"/>); null without.</summary>
+    private static NTMaterialPane? NTPaneOf(ToolStripItem item) => item.IsOnDropDown || item.BackgroundImage is not null ? null : item.Owner?.NTPane;
 
     private static int NTItemState(ToolStripItem item)
         => item.Pressed ? NTItemPressed

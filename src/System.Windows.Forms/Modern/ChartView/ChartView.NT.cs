@@ -337,7 +337,7 @@ public partial class ChartView
         _geometry = geo;
 
         // On glass, or with a transparent BackColor, the chart shows what is behind it.
-        geo.Clear = NTIsClearOnGlass || (ShouldSerializeBackColor() && BackColor.A < 255);
+        geo.Clear = NTIsClearOnMaterial || (ShouldSerializeBackColor() && BackColor.A < 255);
         if (!geo.Clear)
         {
             g.Clear(geo.Background);

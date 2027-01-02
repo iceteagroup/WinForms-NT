@@ -279,9 +279,9 @@ rules, lists of animations, an Animator extender for the designer (show, hide, h
 and closing animations of the windows of each theme (Windows 11, macOS, GNOME, Material, iOS), frames paced by the
 display and the system's reduce motion setting; see [docs/ANIMATIONS.md](docs/ANIMATIONS.md).
 
-**Glass.** Glass.SetMaterial(toolStrip, GlassMaterial.Bar) makes a toolbar, a button or a panel of glass: it blurs and
-bends what is behind it, and turns light or dark with it. Glass in the iOS themes, a solid surface in the others; see
-[docs/GLASS.md](docs/GLASS.md).
+**Materials.** toolStrip.Material = new GlassMaterial() makes a toolbar, a button or a panel of glass that blurs and bends
+what is behind it, and turns light or dark with it. FrostedGlassMaterial, AcrylicMaterial and MetalMaterial work the same
+way, and Nt.Material="Glass" in XAML; see [docs/MATERIALS.md](docs/MATERIALS.md).
 
 **Custom title bars.** form.WindowChrome = new WindowChrome { CaptionHeight = 40 } extends the client area over the
 caption and borders as WPF's WindowChrome: tabs, a search box or a toolbar in the title bar

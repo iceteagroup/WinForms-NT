@@ -1,0 +1,10 @@
+<Form x:Class="System.Windows.Forms.Tests.Xaml.Design.MaterialForm"
+      xmlns="http://schemas.winforms-nt.org/xaml"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Button x:Name="button1" Nt.Material="Metal" Nt.CornerRadius="5" />
+  <Panel x:Name="panel1" Size="200, 100">
+    <Nt.Material>
+      <GlassMaterial Blur="12" Tint="128, 0, 0, 255" />
+    </Nt.Material>
+  </Panel>
+</Form>

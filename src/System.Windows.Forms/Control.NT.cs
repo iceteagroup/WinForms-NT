@@ -476,17 +476,20 @@ public partial class Control
     /// </summary>
     internal Animation.NTControlVisual? NTVisual { get; set; }
 
-    /// <summary>The settings of <see cref="Glass"/> for this control; null without.</summary>
-    internal NTGlassPane? NTGlass { get; set; }
+    /// <summary>The settings of <see cref="Nt"/> for this control; null without.</summary>
+    internal NTMaterialPane? NTMaterial { get; set; }
+
+    /// <summary>The corners of the material in logical pixels; -1 for those of the theme (<see cref="Nt.SetCornerRadius"/>).</summary>
+    internal int NTCornerRadius { get; set; } = -1;
 
     /// <summary>The glass (or the solid surface in its place) the control has instead of a background; null without.</summary>
-    internal NTGlassPane? NTPane => NTGlass is { Material: not GlassMaterial.None } pane ? pane : null;
+    internal NTMaterialPane? NTPane => NTMaterial is { Material: not null } pane ? pane : null;
 
     /// <summary>
     ///  Whether <see cref="ForeColor"/> is the black or white of a glass control this one is on: neither it nor a control
     ///  between the two has a color of its own.
     /// </summary>
-    internal bool NTHasGlassForeColor
+    internal bool NTHasMaterialForeColor
     {
         get
         {
@@ -508,7 +511,7 @@ public partial class Control
     }
 
     /// <summary>Whether this control is on glass, and nothing between the two has a background of its own.</summary>
-    internal bool NTIsClearOnGlass
+    internal bool NTIsClearOnMaterial
     {
         get
         {
@@ -533,7 +536,7 @@ public partial class Control
     internal bool NTHasBackColor => !RawBackColor.IsEmpty;
 
     /// <summary>Repaints the control with what its glass reaches (or reached) around it.</summary>
-    internal void NTInvalidateGlass(int reach)
+    internal void NTInvalidateMaterial(int reach)
     {
         if (reach > NTHaloReach && IsHandleCreated && Visible && NTTopLevel is { } window)
         {
@@ -544,7 +547,7 @@ public partial class Control
     }
 
     /// <summary>Glass became solid or the other way, or light or dark: the colors the control and its children inherit changed.</summary>
-    internal void NTNotifyGlassChanged()
+    internal void NTNotifyMaterialChanged()
     {
         if (Properties.GetValueOrDefault<Color>(s_foreColorProperty).IsEmpty)
         {
@@ -645,7 +648,7 @@ public partial class Control
             // A part with its own theme (Application.SetTheme(Control, ...)) is measured with it.
             using NTTheme.Scope scope = NTTheme.GetControlTheme(control) is { } theme ? NTTheme.Enter(theme) : default;
             control.NTOnMetricsChanged();
-            control.NTGlass?.Refresh();
+            control.NTMaterial?.Refresh();
             control.NTUpdateNonClient();
             if (control.ChildControls is { } children)
             {
@@ -1107,7 +1110,7 @@ public partial class Control
 
         // The pre-painted scroll margin of the control being dragged or flung: created, moved along or released.
         // Not with glass on the content: a band of the layer does not have what is behind it.
-        NTScrollLayer.OnScrolled(this, moved && (glass = NTGlassPane.Over(this, area)) is null && !NTGlassPane.AnyIn(this));
+        NTScrollLayer.OnScrolled(this, moved && (glass = NTMaterialPane.Over(this, area)) is null && !NTMaterialPane.AnyIn(this));
 
         if (!moved)
         {

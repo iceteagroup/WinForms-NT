@@ -10,7 +10,7 @@ public abstract partial class ButtonBase
     /// <summary>The identifier passed to the visual style renderers (the HWND of upstream).</summary>
     internal nint HWNDInternal => IsHandleCreated ? HandleInternal : 0;
 
-    /// <summary>The style the button is drawn in: glass (<see cref="Glass"/>) has no flat and popup look.</summary>
+    /// <summary>The style the button is drawn in: glass (<see cref="Nt"/>) has no flat and popup look.</summary>
     private FlatStyle NTAdapterStyle => NTPane is null ? FlatStyle : FlatStyle.Standard;
 
     internal override void NTOnMouseUp(Point location, MouseButtons button)

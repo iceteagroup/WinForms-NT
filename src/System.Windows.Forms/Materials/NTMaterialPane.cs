@@ -8,7 +8,7 @@ using System.Windows.Forms.Animation;
 namespace System.Windows.Forms;
 
 /// <summary>
-///  The glass of one control (<see cref="Glass"/>): what it looks like now, and how it is drawn. <see cref="NTPainter"/>
+///  The material of one control (<see cref="Nt"/>): what it looks like now, and how it is drawn. <see cref="NTPainter"/>
 ///  draws it at the place of the control in the z-order, on what is painted so far, before the control paints itself.
 /// </summary>
 /// <remarks>
@@ -16,7 +16,7 @@ namespace System.Windows.Forms;
 ///  always painted again together with the pane: <see cref="Extend"/> lets every invalid rectangle that touches one cover
 ///  all of it. Nothing else has to know about glass.
 /// </remarks>
-internal sealed class NTGlassPane
+internal sealed class NTMaterialPane
 {
     private const int FadeMilliseconds = 160;
 
@@ -25,7 +25,7 @@ internal sealed class NTGlassPane
     private const float LightAbove = 0.5f;
 
     private static readonly Lock s_lock = new();
-    private static readonly List<WeakReference<NTGlassPane>> s_all = [];
+    private static readonly List<WeakReference<NTMaterialPane>> s_all = [];
 
     private readonly Control _control;
     private NTTimer? _fadeTimer;
@@ -33,16 +33,15 @@ internal sealed class NTGlassPane
     private float _fadeFrom;
     private float _darkness;
     private bool _painted;
+    private int _paintedReach;
     private bool _notifying;
 
-    private NTGlassPane(Control control) => _control = control;
+    private NTMaterialPane(Control control) => _control = control;
 
     /// <summary>Whether any control of the process ever was glass: the others do not look further.</summary>
     internal static bool InUse { get; private set; }
 
-    internal GlassMaterial Material { get; set; }
-
-    internal GlassAppearance Appearance { get; set; }
+    internal SurfaceMaterial? Material { get; set; }
 
     /// <summary>Whether the control shows glass, and not a solid surface.</summary>
     internal bool IsActive { get; private set; }
@@ -58,62 +57,59 @@ internal sealed class NTGlassPane
     private Color SolidColor => _control.NTHasBackColor && _control.BackColor is { A: > 0 } color ? color : SystemColors.Window;
 
     /// <summary>How far the glass draws and reads past the control, in logical pixels.</summary>
-    internal int Reach => IsActive ? (int)MathF.Ceiling(Style.Margin) + 1 : 0;
+    internal int Reach => IsActive ? (int)MathF.Ceiling(Material is MetalMaterial ? NTMetalPainter.Margin : Style.Margin) + 1 : 0;
 
-    private bool Follows => IsActive && Material == GlassMaterial.Bar && Appearance == GlassAppearance.Automatic;
+    private bool Follows => IsActive && Material is BackdropMaterial { FollowsPicture: true };
 
-    /// <summary>Changes the glass of <paramref name="control"/>; a control that has none left keeps nothing.</summary>
-    internal static void Set(Control control, Action<NTGlassPane> change)
+    /// <summary>Makes <paramref name="control"/> of <paramref name="material"/>, or gives it its own background again.</summary>
+    internal static void Set(Control control, SurfaceMaterial? material)
     {
-        NTGlassPane? pane = control.NTGlass;
-        bool isNew = pane is null;
-        pane ??= new NTGlassPane(control);
-        int reach = pane.Reach;
-        change(pane);
-        if (isNew && pane.Material == GlassMaterial.None && pane.Appearance == GlassAppearance.Automatic)
+        NTMaterialPane? pane = control.NTMaterial;
+        if (pane?.Material == material)
         {
             return;
         }
 
-        bool remove = pane.Material == GlassMaterial.None && pane.Appearance == GlassAppearance.Automatic;
-        if (isNew)
+        int reach = pane?.Reach ?? 0;
+        if (material is null)
         {
-            InUse = true;
-            lock (s_lock)
-            {
-                s_all.RemoveAll(static w => !w.TryGetTarget(out NTGlassPane? p) || p._control.IsDisposed);
-                s_all.Add(new WeakReference<NTGlassPane>(pane));
-            }
-
-            control.NTGlass = pane;
-        }
-        else if (remove)
-        {
-            pane._fadeTimer?.Stop();
+            pane!._fadeTimer?.Stop();
             pane.IsActive = false;
+            pane.Material = null;
             lock (s_lock)
             {
-                s_all.RemoveAll(w => !w.TryGetTarget(out NTGlassPane? p) || p == pane);
+                s_all.RemoveAll(w => !w.TryGetTarget(out NTMaterialPane? p) || p == pane);
             }
-        }
 
-        if (remove)
-        {
-            control.NTGlass = null;
+            control.NTMaterial = null;
         }
         else
         {
+            if (pane is null)
+            {
+                pane = new NTMaterialPane(control);
+                InUse = true;
+                lock (s_lock)
+                {
+                    s_all.RemoveAll(static w => !w.TryGetTarget(out NTMaterialPane? p) || p._control.IsDisposed);
+                    s_all.Add(new WeakReference<NTMaterialPane>(pane));
+                }
+
+                control.NTMaterial = pane;
+            }
+
+            pane.Material = material;
             pane.Update();
         }
 
-        control.NTInvalidateGlass(Math.Max(reach, pane.Reach));
-        control.NTNotifyGlassChanged();
+        control.NTInvalidateMaterial(Math.Max(reach, pane.Reach));
+        control.NTNotifyMaterialChanged();
     }
 
     /// <summary>A setting of the system or the process changed.</summary>
     internal static void UpdateAll()
     {
-        foreach (NTGlassPane pane in All())
+        foreach (NTMaterialPane pane in All())
         {
             Control control = pane._control;
             if (control.IsHandleCreated && control.InvokeRequired)
@@ -127,14 +123,35 @@ internal sealed class NTGlassPane
         }
     }
 
-    private static NTGlassPane[] All()
+    /// <summary>A property of <paramref name="material"/> changed: the controls made of it show it.</summary>
+    internal static void OnMaterialChanged(SurfaceMaterial material)
+    {
+        if (!InUse)
+        {
+            return;
+        }
+
+        foreach (NTMaterialPane pane in All())
+        {
+            if (pane.Material == material)
+            {
+                // The old look may have reached further.
+                int reach = Math.Max(pane._paintedReach, pane.Reach);
+                pane.Update();
+                pane._control.NTInvalidateMaterial(reach);
+                pane._control.NTNotifyMaterialChanged();
+            }
+        }
+    }
+
+    private static NTMaterialPane[] All()
     {
         lock (s_lock)
         {
-            List<NTGlassPane> panes = [];
-            foreach (WeakReference<NTGlassPane> reference in s_all)
+            List<NTMaterialPane> panes = [];
+            foreach (WeakReference<NTMaterialPane> reference in s_all)
             {
-                if (reference.TryGetTarget(out NTGlassPane? pane) && !pane._control.IsDisposed)
+                if (reference.TryGetTarget(out NTMaterialPane? pane) && !pane._control.IsDisposed)
                 {
                     panes.Add(pane);
                 }
@@ -152,8 +169,8 @@ internal sealed class NTGlassPane
         Update();
         if (active != IsActive || dark != IsDark)
         {
-            _control.NTInvalidateGlass(Math.Max(reach, Reach));
-            _control.NTNotifyGlassChanged();
+            _control.NTInvalidateMaterial(Math.Max(reach, Reach));
+            _control.NTNotifyMaterialChanged();
         }
     }
 
@@ -161,12 +178,14 @@ internal sealed class NTGlassPane
     {
         using NTTheme.Scope scope = NTTheme.Enter(_control);
         bool was = IsActive;
-        IsActive = Material != GlassMaterial.None && NTTheme.GetMetric("Glass", 0) != 0 && !Glass.PreferSolid
-            && !SystemInformation.HighContrast && !NTPlatform.Current.PrefersReducedTransparency;
-        bool dark = Appearance switch
+        MetalMaterial? metal = Material as MetalMaterial;
+        IsActive = Material is not null && !SystemInformation.HighContrast
+            && (metal is not null || (!Nt.PreferSolid && !NTPlatform.Current.PrefersReducedTransparency));
+        bool dark = Material switch
         {
-            GlassAppearance.Light => false,
-            GlassAppearance.Dark => true,
+            MetalMaterial => NTMetalPainter.IsDark(NTTheme.Resolve(metal!.Color)),
+            BackdropMaterial { Appearance: MaterialAppearance.Light } => false,
+            BackdropMaterial { Appearance: MaterialAppearance.Dark } => true,
             _ when Follows && was => IsDark,
             _ => NTTheme.Current.IsDark,
         };
@@ -180,28 +199,9 @@ internal sealed class NTGlassPane
         _darkness = dark ? 1 : 0;
     }
 
-    private float CornerRadius => _control.LogicalToDeviceUnits(NTTheme.GetMetric("GlassCornerRadius", 8));
+    private float CornerRadius => _control.LogicalToDeviceUnits(_control.NTCornerRadius >= 0 ? _control.NTCornerRadius : NTTheme.GetMetric("MaterialCornerRadius", 8));
 
-    /// <summary>The looks of MAUI-NT's and WPF-NT's glass, so that the toolkits show the same.</summary>
-    private GlassStyle Style
-    {
-        get
-        {
-            bool sheet = Material == GlassMaterial.Sheet;
-            GlassStyle style = GlassStyle.Light;
-            if (sheet)
-            {
-                style.BlurRadius = 12;
-            }
-
-            Color light = sheet ? Color.FromArgb(188, 250, 251, 255) : style.Tint;
-            Color dark = sheet ? Color.FromArgb(178, 36, 38, 46) : GlassStyle.Dark.Tint;
-            float t = _darkness;
-            int Mix(int a, int b) => (int)MathF.Round(a + ((b - a) * t));
-            style.Tint = Color.FromArgb(Mix(light.A, dark.A), Mix(light.R, dark.R), Mix(light.G, dark.G), Mix(light.B, dark.B));
-            return style;
-        }
-    }
+    private GlassStyle Style => ((BackdropMaterial)Material!).GetStyle(_darkness);
 
     /// <summary>
     ///  Draws the glass, or the solid surface, of the control on what is painted so far; <paramref name="bounds"/> is the
@@ -214,6 +214,13 @@ internal sealed class NTGlassPane
         if (!IsActive)
         {
             PaintSolid(g, bounds);
+            return;
+        }
+
+        if (Material is MetalMaterial metal)
+        {
+            _paintedReach = Reach;
+            NTMetalPainter.Draw(g, bounds, CornerRadius, NTTheme.Resolve(metal.Color), metal.Finish == MetalFinish.Polished, metal.Highlight);
             return;
         }
 
@@ -230,6 +237,7 @@ internal sealed class NTGlassPane
 
         if (Follows && ImageEffects.MeasureBrightness(g, bounds) is { } brightness)
         {
+            brightness = ((BackdropMaterial)Material!).Over(brightness);
             bool dark = IsDark ? brightness < LightAbove : brightness < DarkBelow;
             if (dark != IsDark)
             {
@@ -240,6 +248,7 @@ internal sealed class NTGlassPane
         }
 
         _painted = true;
+        _paintedReach = Reach;
         ImageEffects.DrawGlass(g, bounds, CornerRadius, Style);
     }
 
@@ -317,7 +326,7 @@ internal sealed class NTGlassPane
             _fadeTimer!.Stop();
         }
 
-        _control.NTInvalidateGlass(0);
+        _control.NTInvalidateMaterial(0);
     }
 
     /// <summary>Tells the control and the ones in it that their text color changed, after the paint that found out.</summary>
@@ -334,7 +343,7 @@ internal sealed class NTGlassPane
             _notifying = false;
             if (!_control.IsDisposed)
             {
-                _control.NTNotifyGlassChanged();
+                _control.NTNotifyMaterialChanged();
             }
         });
     }
@@ -380,7 +389,7 @@ internal sealed class NTGlassPane
 
         FollowSettings();
         List<Rectangle> areas = [];
-        foreach (NTGlassPane pane in All())
+        foreach (NTMaterialPane pane in All())
         {
             if (pane.AreaIn(window) is { IsEmpty: false } area)
             {
@@ -433,7 +442,7 @@ internal sealed class NTGlassPane
         if (settings != s_settings)
         {
             s_settings = settings;
-            foreach (NTGlassPane pane in All())
+            foreach (NTMaterialPane pane in All())
             {
                 if (pane._control.IsHandleCreated)
                 {
@@ -455,7 +464,7 @@ internal sealed class NTGlassPane
         List<Rectangle>? found = null;
         if (InUse && scrolled.NTTopLevel is { } window)
         {
-            foreach (NTGlassPane pane in All())
+            foreach (NTMaterialPane pane in All())
             {
                 if (pane.AreaIn(window) is { IsEmpty: false } glass && glass.IntersectsWith(area))
                 {

@@ -272,7 +272,7 @@ internal sealed partial class NTTopLevelWindow : IPlatformWindowSink, IPlatformT
         float scale = DeviceScale;
         EnsureSurface(size, scale);
         NTAccessibility.OnPainted(this);
-        Rectangle[] rects = NTGlassPane.Extend(this, _dirtyRects.Count > 0 ? [.. _dirtyRects] : [_dirty]);
+        Rectangle[] rects = NTMaterialPane.Extend(this, _dirtyRects.Count > 0 ? [.. _dirtyRects] : [_dirty]);
         ClearDirty();
 
         Rectangle deviceDirty = Rectangle.Empty;
@@ -281,7 +281,7 @@ internal sealed partial class NTTopLevelWindow : IPlatformWindowSink, IPlatformT
         if (HaloChanged && !_dirty.IsEmpty)
         {
             // A control was painted raised or no longer raised: its surroundings show it in the same frame.
-            rects = NTGlassPane.Extend(this, _dirtyRects.Count > 0 ? [.. _dirtyRects] : [_dirty]);
+            rects = NTMaterialPane.Extend(this, _dirtyRects.Count > 0 ? [.. _dirtyRects] : [_dirty]);
             ClearDirty();
             PaintRectangles();
         }

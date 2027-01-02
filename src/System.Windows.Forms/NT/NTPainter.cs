@@ -318,7 +318,7 @@ internal static partial class NTPainter
 
                 if (child.NTPane is { } pane)
                 {
-                    PaintGlass(child, pane, g, ChildOrigin(clientDevice, child, mirrored), clientVisible);
+                    PaintMaterial(child, pane, g, ChildOrigin(clientDevice, child, mirrored), clientVisible);
                 }
 
                 PaintTree(child, g, ChildOrigin(clientDevice, child, mirrored), clientVisible);
@@ -344,7 +344,7 @@ internal static partial class NTPainter
     private static int t_paintingLayer;
 
     /// <summary>Draws the glass of a control (or the solid surface in its place) on what is painted so far; its shadow is around it.</summary>
-    private static void PaintGlass(Control child, NTGlassPane pane, Graphics g, Point origin, Rectangle clip)
+    private static void PaintMaterial(Control child, NTMaterialPane pane, Graphics g, Point origin, Rectangle clip)
     {
         if (child.Width <= 0 || child.Height <= 0 || !Rectangle.Inflate(new Rectangle(origin, child.Size), pane.Reach, pane.Reach).IntersectsWith(clip))
         {

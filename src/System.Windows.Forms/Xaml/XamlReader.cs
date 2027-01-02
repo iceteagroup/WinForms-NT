@@ -685,6 +685,10 @@ internal sealed class XamlReader
         if (member != null)
             return Tuple.Create(member.MemberType, (XamlValue)new XamlReference(member));
 
+        // a static class that adds properties to every control: Nt.Material="Glass".
+        if (type != null && type.IsAbstract && type.IsSealed)
+            return Tuple.Create(type, (XamlValue)new XamlConstant(null));
+
         if (type != null)
         {
             for (var parent = node.Parent; parent != null; parent = parent.Parent)
@@ -699,8 +703,9 @@ internal sealed class XamlReader
 
     private XamlSetExtender CreateExtender(XObject source, string prefix, string name, Tuple<Type, XamlValue> provider, XamlNode node)
     {
+        var isStatic = provider.Item1.IsAbstract && provider.Item1.IsSealed;
         var setter = provider.Item1
-            .GetMethods(BindingFlags.Instance | BindingFlags.Public)
+            .GetMethods((isStatic ? BindingFlags.Static : BindingFlags.Instance) | BindingFlags.Public)
             .Where(m => m.Name == "Set" + name && m.GetParameters().Length == 2 && m.GetParameters()[0].ParameterType.IsAssignableFrom(node.Type))
             .OrderBy(m => m.GetParameters()[0].ParameterType == typeof(object) ? 1 : 0)
             .FirstOrDefault();

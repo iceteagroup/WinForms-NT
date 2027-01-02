@@ -134,7 +134,10 @@ PlatformNotSupportedException as upstream), Windows UI Automation. RichTextBox: 
   - W18 verification: the new Windows (UIA client test), macOS (tools/mac-smoke) and iOS (Gallery smoke) checks wait for
     a CI run; the iOS code was compile-checked against the iOS reference assembly (no iOS workload here); the Android
     spans, labeled-by and collection changes were built, not run on the emulator (tools/android-a11y unchanged).
-  - Not tried with the real screen readers (Narrator/NVDA/JAWS, VoiceOver, TalkBack, which the AOSP emulator image
-    does not have, Orca): the checks use the platform accessibility APIs as the screen readers do.
+  - Not tried with Narrator, NVDA, JAWS, VoiceOver or TalkBack (which the AOSP emulator image does not have): the checks
+    use the platform accessibility APIs as the screen readers do. Orca 46 was run on a small form (X11, Xvfb; its log
+    read, without sound): it reads the label, role and value or state of a text box, combo box, check box, track bar and
+    button as Tab reaches them, and a check box's new state. It does not say the new item when the arrow keys change a
+    combo box.
   - 10 upstream accessibility test members stay excluded as by-design (the role of a control is answered before its
     handle exists; the MSAA state of a native window); none as `uia` or native.

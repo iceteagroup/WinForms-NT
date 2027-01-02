@@ -282,6 +282,18 @@ public class AtSpiMappingTests : HeadlessTest
 
         Assert.Equal(AtSpiRole.RadioButton, AtSpiRoleOf(NodeOf(tree, radio.AccessibilityObject)));
 
+        // The space bar held down on a check box or a radio button is not reported: Orca would read the old state first.
+        AccessibleStates both = AccessibleStates.Checked | AccessibleStates.Pressed;
+        foreach (PlatformAccessibleNode checkable in new[] { checkNode, NodeOf(tree, radio.AccessibilityObject) })
+        {
+            AccessibleStates before = checkable.States;
+            checkable.States |= AccessibleStates.Pressed;
+            Assert.False(Has(AtSpiStatesOf(checkable), AtSpiState.Pressed));
+            Assert.Empty(AtSpiStateChanges(checkable, AccessibleStates.Pressed));
+            Assert.Equal(["checked"], AtSpiStateChanges(checkable, both).Select(change => change.Name));
+            checkable.States = before;
+        }
+
         PlatformAccessibleNode textNode = NodeOf(tree, textBox.AccessibilityObject);
         Assert.Equal(AtSpiRole.Text, AtSpiRoleOf(textNode));
         ulong textStates = AtSpiStatesOf(textNode);

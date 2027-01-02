@@ -319,7 +319,7 @@ public static partial class PlatformAccessibilityMapping
             Add(AtSpiState.Indeterminate);
         }
 
-        if ((states & AccessibleStates.Pressed) != 0)
+        if ((states & AccessibleStates.Pressed) != 0 && ReportsPressed(node))
         {
             Add(AtSpiState.Pressed);
         }
@@ -409,6 +409,13 @@ public static partial class PlatformAccessibilityMapping
     }
 
     /// <summary>
+    ///  Whether the pressed state of a node is reported. Not for check boxes, toggle and radio buttons: theirs is the space
+    ///  bar or the mouse button held down, before the state changes, and Orca reads a control again at each change of
+    ///  <c>pressed</c> ("checked", the old state, then "not checked" twice). Their state is <c>checked</c>.
+    /// </summary>
+    private static bool ReportsPressed(PlatformAccessibleNode node) => node.Role is not (AccessibleRole.CheckButton or AccessibleRole.RadioButton);
+
+    /// <summary>
     ///  The AT-SPI2 states (their names in <c>object:state-changed:&lt;name&gt;</c> events) that a change of
     ///  <paramref name="changed"/> affects, with their new value on <paramref name="node"/>.
     /// </summary>
@@ -446,7 +453,7 @@ public static partial class PlatformAccessibilityMapping
             yield return ("sensitive", node.IsEnabled);
         }
 
-        if ((changed & AccessibleStates.Pressed) != 0)
+        if ((changed & AccessibleStates.Pressed) != 0 && ReportsPressed(node))
         {
             yield return ("pressed", (states & AccessibleStates.Pressed) != 0);
         }

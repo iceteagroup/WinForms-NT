@@ -30,6 +30,20 @@ internal static unsafe class Win32Theme
         }
     }
 
+    /// <summary>Whether the transparency effects of Windows are off (Personalize, EnableTransparency = 0).</summary>
+    public static bool ReducedTransparency()
+    {
+        try
+        {
+            using RegistryKey? key = Registry.CurrentUser.OpenSubKey(PersonalizeKey);
+            return key?.GetValue("EnableTransparency") is int enabled && enabled == 0;
+        }
+        catch (Exception ex) when (ex is Security.SecurityException or UnauthorizedAccessException or IOException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>The accent (colorization) color of the desktop, or <see langword="null"/>.</summary>
     public static Color? AccentColor()
     {

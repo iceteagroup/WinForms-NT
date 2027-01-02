@@ -59,7 +59,12 @@ internal static unsafe partial class SdlMotion
     internal static bool IsReducedClientAreaAnimation(int clientAreaAnimation) => clientAreaAnimation == 0;
 
     /// <summary>macOS: NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion.</summary>
-    internal static bool MacReducedMotion()
+    internal static bool MacReducedMotion() => MacDisplayOption("accessibilityDisplayShouldReduceMotion"u8);
+
+    /// <summary>macOS: NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceTransparency.</summary>
+    internal static bool MacReducedTransparency() => MacDisplayOption("accessibilityDisplayShouldReduceTransparency"u8);
+
+    private static bool MacDisplayOption(ReadOnlySpan<byte> selector)
     {
         if (!OperatingSystem.IsMacOS())
         {
@@ -75,7 +80,7 @@ internal static unsafe partial class SdlMotion
             }
 
             nint workspace = objc_msgSend_id(workspaceClass, sel_registerName("sharedWorkspace"u8));
-            return workspace != 0 && objc_msgSend_bool(workspace, sel_registerName("accessibilityDisplayShouldReduceMotion"u8)) != 0;
+            return workspace != 0 && objc_msgSend_bool(workspace, sel_registerName(selector)) != 0;
         }
         catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException)
         {

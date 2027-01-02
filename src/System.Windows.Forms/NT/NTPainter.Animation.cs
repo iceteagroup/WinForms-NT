@@ -29,6 +29,11 @@ internal static partial class NTPainter
 
         if (visual.IsIdentity && !visual.UsesLayer)
         {
+            if (child.NTPane is { } still)
+            {
+                PaintGlass(child, still, g, origin, clip);
+            }
+
             PaintTree(child, g, origin, clip);
             return;
         }
@@ -49,6 +54,11 @@ internal static partial class NTPainter
 
         // The pre-painted scroll margin copies surface pixels: not under a transform.
         using NTScrollLayer.ComposeDisabledScope noCompose = NTScrollLayer.DisableCompose();
+        if (child.NTPane is { } pane)
+        {
+            PaintAnimatedGlass(child, pane, visual, g, matrix, clip);
+        }
+
         if (visual.UsesLayer)
         {
             PaintFromLayer(child, visual, g, matrix, local, clip);
@@ -59,12 +69,83 @@ internal static partial class NTPainter
         }
     }
 
+    /// <summary>
+    ///  The glass of an animated control, on the picture behind it and not in the layer: where the control is now, and
+    ///  mixed with that picture when it is fading.
+    /// </summary>
+    private static void PaintAnimatedGlass(Control child, NTGlassPane pane, NTControlVisual visual, Graphics g, Matrix3x2 matrix, Rectangle clip)
+    {
+        Rectangle whole = new(Point.Empty, child.Size);
+        Rectangle area = NTControlVisual.TransformBounds(matrix, Rectangle.Inflate(whole, pane.Reach, pane.Reach), PointF.Empty);
+        area.Intersect(clip);
+        if (IsVoid(area))
+        {
+            return;
+        }
+
+        bool behind = t_paintingLayer == 0 && matrix.M12 == 0 && matrix.M21 == 0;
+        Bitmap? before = null;
+        if (visual.Opacity < 1)
+        {
+            before = NTScrollLayer.CopySurface(g, area, CurrentDeviceScale);
+        }
+
+        g.ResetTransform();
+        g.ResetClip();
+        g.SetClip(area);
+        GraphicsState state = g.Save();
+        using (Matrix transform = new(matrix.M11, matrix.M12, matrix.M21, matrix.M22, matrix.M31, matrix.M32))
+        {
+            g.MultiplyTransform(transform);
+        }
+
+        if (visual.HasClip)
+        {
+            g.SetClip(visual.ClipRectangle(), CombineMode.Intersect);
+        }
+
+        pane.Paint(g, whole, behind);
+        g.Restore(state);
+        if (before is null)
+        {
+            return;
+        }
+
+        using (before)
+        using (ImageAttributes attributes = NTControlVisual.OpacityAttributes(1 - visual.Opacity))
+        {
+            Rectangle device = NTTopLevelWindow.ToDeviceRectangle(area, CurrentDeviceScale);
+            float scale = CurrentDeviceScale;
+            RectangleF destination = new(device.X / scale, device.Y / scale, before.Width / scale, before.Height / scale);
+            g.InterpolationMode = InterpolationMode.NearestNeighbor;
+            g.PixelOffsetMode = PixelOffsetMode.Half;
+            g.DrawImage(
+                before,
+                [destination.Location, new PointF(destination.Right, destination.Y), new PointF(destination.X, destination.Bottom)],
+                new RectangleF(0, 0, before.Width, before.Height),
+                GraphicsUnit.Pixel,
+                attributes);
+            g.PixelOffsetMode = PixelOffsetMode.Default;
+            g.InterpolationMode = InterpolationMode.Default;
+        }
+    }
+
     private static void PaintFromLayer(Control child, NTControlVisual visual, Graphics g, Matrix3x2 matrix, Rectangle local, Rectangle clip)
     {
         float scale = CurrentDeviceScale;
         float previousScale = t_deviceScale;
         PointF previousSnap = t_snap;
-        Bitmap layer = visual.EnsureLayer(scale, (lg, dirty) => PaintTree(child, lg, Point.Empty, dirty, scale));
+        Bitmap layer;
+        t_paintingLayer++;
+        try
+        {
+            layer = visual.EnsureLayer(scale, (lg, dirty) => PaintTree(child, lg, Point.Empty, dirty, scale));
+        }
+        finally
+        {
+            t_paintingLayer--;
+        }
+
         t_deviceScale = previousScale;
         t_snap = previousSnap;
 

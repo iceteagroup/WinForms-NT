@@ -945,7 +945,8 @@ public partial class Control :
             Control? parent = ParentInternal;
             if (parent is not null && parent.CanAccessProperties)
             {
-                c = parent.BackColor;
+                // NT: what is on glass is transparent (Glass).
+                c = parent.NTPane is { } pane ? pane.InheritedBackColor : parent.BackColor;
                 if (IsValidBackColor(c))
                 {
                     return c;
@@ -1838,6 +1839,12 @@ public partial class Control :
             if (!color.IsEmpty)
             {
                 return color;
+            }
+
+            if (NTPane is { } pane)
+            {
+                // NT: black or white on glass (Glass).
+                return pane.ForeColor;
             }
 
             if (ParentInternal is { } parent && parent.CanAccessProperties)

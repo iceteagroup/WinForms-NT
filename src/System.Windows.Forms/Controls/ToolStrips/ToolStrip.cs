@@ -3358,7 +3358,7 @@ public partial class ToolStrip : ScrollableControl, IArrangedElement, ISupportTo
         bool excludedTransparentRegion = false;
 
         Rectangle viewableArea = DisplayRectangle;
-        using Region? transparentRegion = Renderer.GetTransparentRegion(this);
+        using Region? transparentRegion = NTPane is null ? Renderer.GetTransparentRegion(this) : null;
 
         // Paint the items
         //
@@ -3433,7 +3433,10 @@ public partial class ToolStrip : ScrollableControl, IArrangedElement, ISupportTo
 
         // Painting the edge effects...
         // These would include things like (shadow line on the bottom, some overflow effects)
-        Renderer.DrawToolStripBorder(new ToolStripRenderEventArgs(toolstripGraphics, this));
+        if (NTPane is null)
+        {
+            Renderer.DrawToolStripBorder(new ToolStripRenderEventArgs(toolstripGraphics, this));
+        }
 
         // Restoring the clip region to its original state...
         // the transparent region should be added back in as the insertion mark should paint over it.
@@ -3477,6 +3480,11 @@ public partial class ToolStrip : ScrollableControl, IArrangedElement, ISupportTo
     protected override void OnPaintBackground(PaintEventArgs e)
     {
         base.OnPaintBackground(e);
+        if (NTPane is not null)
+        {
+            // NT: the glass is there already (Glass).
+            return;
+        }
 
         Graphics g = e.GraphicsInternal;
         GraphicsState graphicsState = g.Save();

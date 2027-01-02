@@ -103,6 +103,9 @@ public sealed class HeadlessPlatform : IPlatform, IPlatformSystemPalette, IPlatf
     /// </summary>
     public bool PrefersReducedMotion { get; set; } = true;
 
+    /// <summary>Whether the platform reports less transparency (<see cref="IPlatform.PrefersReducedTransparency"/>).</summary>
+    public bool PrefersReducedTransparency { get; set; }
+
     /// <summary>
     ///  A manual frame clock for deterministic animation tests (<see cref="HeadlessFrameClock.Advance"/>), or
     ///  <see langword="null"/> (the default): animations then tick with the dispatcher timer.

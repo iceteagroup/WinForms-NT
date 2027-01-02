@@ -383,6 +383,13 @@ internal sealed class NTControlVisual
         Point origin = Control.NTWindowOriginOnSurface;
         Rectangle local = ClipRectangle();
         Rectangle transformed = TransformBounds(Matrix(origin), new RectangleF(local.X + origin.X, local.Y + origin.Y, local.Width, local.Height), origin);
+        if (Control.NTPane is { IsActive: true } pane)
+        {
+            // With the shadow around it.
+            int reach = (int)MathF.Ceiling(pane.Reach * Math.Max(1, Math.Max(MathF.Abs(Scale.Width), MathF.Abs(Scale.Height))));
+            transformed.Inflate(reach, reach);
+        }
+
         return MapInvalidation(Control, transformed, includeSelf: false);
     }
 

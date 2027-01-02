@@ -135,6 +135,12 @@ public class ToolStripProfessionalRenderer : ToolStripRenderer
     private bool NTRenderItem(ToolStripItemRenderEventArgs e)
     {
         ToolStripItem item = e.Item;
+        if (NTPaneOf(item) is { } pane)
+        {
+            pane.PaintState(e.Graphics, new Rectangle(Point.Empty, item.Size), item.Selected, item.Pressed, item is ToolStripButton { CheckState: not CheckState.Unchecked });
+            return true;
+        }
+
         if (item.BackgroundImage is not null || !NTIsStyled(item.Owner) || item.IsOnDropDown
             || (item.Owner is { } owner && item.BackColor != owner.BackColor))
         {
@@ -149,6 +155,9 @@ public class ToolStripProfessionalRenderer : ToolStripRenderer
 
         return true;
     }
+
+    /// <summary>NT: the glass an item is on (<see cref="Glass"/>); null without.</summary>
+    private static NTGlassPane? NTPaneOf(ToolStripItem item) => item.IsOnDropDown || item.BackgroundImage is not null ? null : item.Owner?.NTPane;
 
     private static int NTItemState(ToolStripItem item)
         => item.Pressed ? NTItemPressed
@@ -236,7 +245,7 @@ public class ToolStripProfessionalRenderer : ToolStripRenderer
         Rectangle button = horizontal
             ? new(rightToLeft ? 0 : item.Width - _overflowButtonWidth, 0, _overflowButtonWidth, item.Height)
             : new(0, item.Height - _overflowButtonWidth, item.Width, _overflowButtonWidth);
-        Color arrowColor = SystemColors.ControlText;
+        Color arrowColor = NTPaneOf(item)?.ForeColor ?? SystemColors.ControlText;
         if (NTStockGlyphs.DrawArrow(g, NTStockGlyph.OverflowArrow, direction, new(button.X + (button.Width / 2), button.Y + (button.Height / 2)), ref arrowColor, item.Enabled))
         {
             return;
@@ -338,7 +347,7 @@ public class ToolStripProfessionalRenderer : ToolStripRenderer
 
         if (NTRenderItem(e))
         {
-            DrawArrow(new ToolStripArrowRenderEventArgs(g, item, item.DropDownButtonBounds, SystemColors.ControlText, ArrowDirection.Down));
+            DrawArrow(new ToolStripArrowRenderEventArgs(g, item, item.DropDownButtonBounds, NTPaneOf(item)?.ForeColor ?? SystemColors.ControlText, ArrowDirection.Down));
             return;
         }
 
@@ -642,6 +651,12 @@ public class ToolStripProfessionalRenderer : ToolStripRenderer
             return; // no highlights are painted behind a system menu item
         }
 
+        if (NTPaneOf(item) is not null)
+        {
+            NTRenderItem(e);
+            return;
+        }
+
         if (NTFluentMenus)
         {
             // NT: Windows 11 menus (theme metric "Menu.Fluent"): a subtle rounded highlight, the text keeps its color.
@@ -772,7 +787,7 @@ public class ToolStripProfessionalRenderer : ToolStripRenderer
 
         if (item is ToolStripDropDownItem)
         {
-            e.DefaultArrowColor = item.Enabled ? SystemColors.ControlText : SystemColors.ControlDark;
+            e.DefaultArrowColor = item.Enabled ? NTPaneOf(item)?.ForeColor ?? SystemColors.ControlText : SystemColors.ControlDark;
         }
 
         base.OnRenderArrow(e);
@@ -1575,6 +1590,15 @@ public class ToolStripProfessionalRenderer : ToolStripRenderer
     {
         bool isSeparator = item is ToolStripSeparator;
         bool isHorizontalSeparatorNotOnDropDownMenu = false;
+        if (isSeparator && NTPaneOf(item) is { } pane)
+        {
+            using SolidBrush line = new(Color.FromArgb(64, NTTheme.Resolve(pane.ForeColor)));
+            g.FillRectangle(line, vertical
+                ? new Rectangle(bounds.X + (bounds.Width / 2), bounds.Y + (bounds.Height / 5), 1, bounds.Height - (2 * (bounds.Height / 5)))
+                : new Rectangle(bounds.X + (bounds.Width / 5), bounds.Y + (bounds.Height / 2), bounds.Width - (2 * (bounds.Width / 5)), 1));
+            return;
+        }
+
 
         if (isSeparator)
         {

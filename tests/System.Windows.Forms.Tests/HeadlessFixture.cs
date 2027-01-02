@@ -44,6 +44,8 @@ public abstract class HeadlessTest : IDisposable
         Platform.ModifierKeys = Keys.None;
         Platform.PrefersOverlayScrollBars = false;
         Platform.PrefersReducedMotion = true;
+        Platform.PrefersReducedTransparency = false;
+        Glass.ResetPreferSolid();
         Platform.AnimationClock = null;
         Animation.AnimationSettings.ReduceMotion = null;
         Animation.AnimationSettings.ThemeAnimationsEnabled = true;

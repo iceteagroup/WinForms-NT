@@ -420,6 +420,11 @@ professional renderer's `ProfessionalColorTable` is computed from the theme's sy
 be set in the palette as `ToolStrip.<name>` (the `KnownColors` names, e.g. `ToolStrip.msocbvcrCBMenuBkgd` for the
 dropdown background, `ToolStrip.ButtonSelectedHighlight`). Internal API: `NTTheme.Current`, `NTTheme.Load(stream)`, `NTTheme.SetTheme(theme)`.
 
+## Glass
+
+`Glass` (0, and 1 in the iOS themes) makes the controls with a `Glass` material real glass; without it they are solid
+surfaces. `GlassCornerRadius` (8, iOS 23) rounds both. See docs/GLASS.md.
+
 ## Menus, lists and text (windows11 themes)
 
 | Metric | Default | windows11 | Meaning |

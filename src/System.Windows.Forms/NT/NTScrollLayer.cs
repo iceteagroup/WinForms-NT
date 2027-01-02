@@ -1310,6 +1310,28 @@ internal sealed class NTScrollLayer
         t_surface = null;
     }
 
+    /// <summary>
+    ///  A copy of the pixels of <paramref name="area"/> (logical units) painted so far, when <paramref name="g"/> is the
+    ///  graphics of the window paint in progress; null otherwise.
+    /// </summary>
+    internal static Bitmap? CopySurface(Graphics g, Rectangle area, float scale)
+    {
+        if (t_surface is not { } surface || t_surfaceGraphics != g)
+        {
+            return null;
+        }
+
+        Rectangle device = Rectangle.Intersect(NTTopLevelWindow.ToDeviceRectangle(area, scale), new Rectangle(Point.Empty, surface.Size));
+        if (device.Width <= 0 || device.Height <= 0)
+        {
+            return null;
+        }
+
+        Bitmap copy = new(device.Width, device.Height, PixelFormat.Format32bppArgb);
+        CopyPixels(surface, device, copy, Point.Empty);
+        return copy;
+    }
+
     /// <summary>Whether <paramref name="control"/> is the owner of the layer (checked before <see cref="TryCompose"/>).</summary>
     internal static bool IsOwner(Control control) => s_current is { } layer && layer._owner == control;
 

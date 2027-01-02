@@ -20,6 +20,9 @@ public sealed partial class IOSPlatform
     /// <summary>Reduce motion (Settings, Accessibility, Motion).</summary>
     public bool PrefersReducedMotion => UIAccessibility.IsReduceMotionEnabled;
 
+    /// <summary>Reduce transparency (Settings, Accessibility, Display and text size).</summary>
+    public bool PrefersReducedTransparency => UIAccessibility.IsReduceTransparencyEnabled;
+
     /// <summary>A CADisplayLink added to the main run loop when a frame is requested and invalidated when none is.</summary>
     private sealed class DisplayLinkFrameClock : IPlatformFrameClock
     {

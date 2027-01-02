@@ -63,6 +63,7 @@ public sealed partial class BrowserPlatform : IPlatform, IPlatformFrameClock
         _scale = (float)info[2];
         _reducedMotion = info[4] != 0;
         _touch = info[5] != 0;
+        PrefersReducedTransparency = info.Length > 6 && info[6] != 0;
         _metrics = CreateMetrics(info[3] != 0);
     }
 
@@ -689,6 +690,9 @@ public sealed partial class BrowserPlatform : IPlatform, IPlatformFrameClock
     public PlatformMetrics Metrics => _metrics;
 
     public bool PrefersReducedMotion => _reducedMotion;
+
+    /// <summary>The page's prefers-reduced-transparency media query (read when the application starts).</summary>
+    public bool PrefersReducedTransparency { get; }
 
     public void Beep() => BrowserInterop.Beep();
 

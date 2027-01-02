@@ -31,7 +31,8 @@ In the designer, add a `GlassProvider` to the form: the controls get the propert
 
 - Text is black or white. The glass control and the controls in it get that color as their `ForeColor` and raise
   `ForeColorChanged` when it changes. A `ForeColor` set on a control stays.
-- Labels, check boxes and other controls without a `BackColor` of their own are transparent.
+- Labels, check boxes, charts and other controls without a `BackColor` of their own are transparent.
+- A button on a glass panel keeps its own face, and the text color the theme has for it (white on a filled default button).
 - Buttons and the items of a tool strip show a rounded highlight under the mouse, when pressed and when checked.
 - Images are drawn as they are. To choose others for dark glass, ask `Glass.IsDark(control)` in `ForeColorChanged`.
 

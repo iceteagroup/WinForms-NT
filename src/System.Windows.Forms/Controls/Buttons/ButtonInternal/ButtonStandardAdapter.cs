@@ -193,14 +193,16 @@ internal class ButtonStandardAdapter : ButtonBaseAdapter
         else
         {
             // WinForms-NT: a themed button with the default fore color uses the theme's text color for its state (the
-            // filled default button of the modern themes needs a light text).
+            // filled default button of the modern themes needs a light text), and so does one on glass, whose fore color
+            // is the black or white of the glass: the button has a face of its own.
             Color textColor = colors.WindowText;
-            if (Application.RenderWithVisualStyles && Control.Enabled && Control.ForeColor == SystemColors.ControlText
+            bool defaultColor = Control.ForeColor == SystemColors.ControlText || Control.NTHasGlassForeColor;
+            if (Application.RenderWithVisualStyles && Control.Enabled && defaultColor
                 && NTVisualStyles.GetColor("BUTTON", 1, (int)DetermineState(up), VisualStyles.ColorProperty.TextColor) is { } themed)
             {
                 textColor = themed;
             }
-            else if (Application.RenderWithVisualStyles && !Control.Enabled && Control.ForeColor == SystemColors.ControlText
+            else if (Application.RenderWithVisualStyles && !Control.Enabled && defaultColor
                 && NTVisualStyles.GetColor("BUTTON", 1, (int)PushButtonState.Disabled, VisualStyles.ColorProperty.TextColor) is { } disabledText
                 && NTVisualStyles.GetColor("BUTTON", 1, (int)PushButtonState.Disabled, VisualStyles.ColorProperty.FillColor) is { } disabledFace
                 && Math.Abs(NTTheme.Resolve(colors.ButtonShadow).GetBrightness() - disabledFace.GetBrightness()) < 0.1f)

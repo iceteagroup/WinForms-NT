@@ -60,7 +60,7 @@ public abstract class DataGridViewVisualCell : DataGridViewCell
             Color back = selected && (paintParts & DataGridViewPaintParts.SelectionBackground) != 0 ? cellStyle.SelectionBackColor : cellStyle.BackColor;
             if (back.A > 0)
             {
-                using SolidBrush brush = new(back);
+                using SolidBrush brush = new(NTTheme.Resolve(back));
                 graphics.FillRectangle(brush, inner);
             }
         }

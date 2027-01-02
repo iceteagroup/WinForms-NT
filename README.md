@@ -8,6 +8,8 @@
 
 **Website, samples and docs: [winforms-nt.org](https://winforms-nt.org)**
 
+**Release date: January 12, 2027**
+
 Windows Forms for Windows, macOS, Linux, Android, iOS and the browser (WebAssembly): the Windows Forms controls and
 API, rewritten without any native operating system call or window message. Everything is C#; all drawing is done by
 [System.Drawing.Managed](https://github.com/iceteagroup/System.Drawing.Managed) (SDM).

@@ -47,6 +47,7 @@ public sealed unsafe partial class WebKitGtkWebView : WebKitWebViewBase, IPlatfo
     private Point _pointer;
     private bool _menuFromKeyboard = true;
     private char _highSurrogate;
+    private readonly WebKitInputMethod _inputMethod;
 
     internal WebKitGtkWebView(IPlatformWindow host, nint context)
     {
@@ -60,6 +61,8 @@ public sealed unsafe partial class WebKitGtkWebView : WebKitWebViewBase, IPlatfo
 
         // The Web Inspector opens in a window of its own: attached, it would be inside the offscreen window.
         GObject.Connect(WebKitNative.GetInspector(_webView), "attach", (nint)(delegate* unmanaged<nint, nint, int>)&OnInspectorAttach, self);
+
+        _inputMethod = new WebKitInputMethod(webView, OnPageCaret, () => CompositionEnded?.Invoke(this, EventArgs.Empty));
 
         _window = WebKitGtkFrameWindow.Create(webView);
         GObject.Connect(_window, "damage-event", (nint)(delegate* unmanaged<nint, nint, nint, int>)&OnDamage, self);
@@ -381,8 +384,30 @@ public sealed unsafe partial class WebKitGtkWebView : WebKitWebViewBase, IPlatfo
         Gtk.GdkEventFree(gdkEvent);
     }
 
+    public void SendComposition(string text, int cursor)
+    {
+        if (!_disposed)
+        {
+            _inputMethod.Compose(text, cursor);
+        }
+    }
+
+    public Rectangle PageCaret { get; private set; }
+
+    public event EventHandler? PageCaretChanged;
+
+    public event EventHandler? CompositionEnded;
+
+    private void OnPageCaret(Rectangle caret)
+    {
+        float scale = (float)Math.Max(1, _host.Scale);
+        PageCaret = new Rectangle(DesktopScaling.ToLogicalPoint(caret.X, caret.Y, scale), DesktopScaling.ToLogicalSize(caret.Size, scale));
+        PageCaretChanged?.Invoke(this, EventArgs.Empty);
+    }
+
     public void SendKey(Keys keyData, bool down)
     {
+        _inputMethod.End();
         uint keyValue = GdkInput.KeyValue(keyData);
         if (keyValue != 0)
         {
@@ -393,6 +418,11 @@ public sealed unsafe partial class WebKitGtkWebView : WebKitWebViewBase, IPlatfo
 
     public void SendCharacter(char character, Keys modifiers)
     {
+        if (_inputMethod.Append(character))
+        {
+            return;
+        }
+
         if (char.IsHighSurrogate(character))
         {
             _highSurrogate = character;
@@ -718,6 +748,7 @@ public sealed unsafe partial class WebKitGtkWebView : WebKitWebViewBase, IPlatfo
 
         Gtk.WidgetDestroy(_window);
         _window = 0;
+        _inputMethod.Dispose();
         _frame?.Dispose();
         _frame = null;
     }

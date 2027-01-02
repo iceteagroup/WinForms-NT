@@ -151,6 +151,27 @@ internal static unsafe partial class GObject
     [LibraryImport(Lib, EntryPoint = "g_type_register_static_simple", StringMarshalling = StringMarshalling.Utf8)]
     internal static partial nuint RegisterType(nuint parent, string name, uint classSize, nint classInit, uint instanceSize, nint instanceInit, int flags);
 
+    /// <summary><c>G_TYPE_STRING</c>.</summary>
+    internal const nuint TypeString = 16 << 2;
+
+    [LibraryImport(Lib, EntryPoint = "g_signal_lookup", StringMarshalling = StringMarshalling.Utf8)]
+    internal static partial uint SignalLookup(string name, nuint type);
+
+    [LibraryImport(Lib, EntryPoint = "g_signal_emitv")]
+    internal static partial void SignalEmit(nint* values, uint signal, uint detail, nint result);
+
+    [LibraryImport(Lib, EntryPoint = "g_value_init")]
+    internal static partial nint ValueInit(nint* value, nuint type);
+
+    [LibraryImport(Lib, EntryPoint = "g_value_set_object")]
+    internal static partial void ValueSetObject(nint* value, nint instance);
+
+    [LibraryImport(Lib, EntryPoint = "g_value_set_string", StringMarshalling = StringMarshalling.Utf8)]
+    internal static partial void ValueSetString(nint* value, string text);
+
+    [LibraryImport(Lib, EntryPoint = "g_value_unset")]
+    internal static partial void ValueUnset(nint* value);
+
     [LibraryImport(Lib, EntryPoint = "g_type_class_ref")]
     internal static partial nint ClassRef(nuint type);
 
@@ -311,6 +332,12 @@ internal static unsafe partial class Cairo
 internal static unsafe partial class WebKitNative
 {
     private const string Lib = "libwebkit2gtk-4.1.so.0";
+
+    [LibraryImport(Lib, EntryPoint = "webkit_input_method_context_get_type")]
+    internal static partial nuint InputMethodContextGetType();
+
+    [LibraryImport(Lib, EntryPoint = "webkit_web_view_set_input_method_context")]
+    internal static partial void SetInputMethodContext(nint webView, nint context);
 
     internal const int PolicyNavigationAction = 0;
     internal const int PolicyNewWindowAction = 1;

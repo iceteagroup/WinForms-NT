@@ -459,13 +459,14 @@ function watchScale() {
   setInterval(checkScale, 500);
 }
 
-/** [width, height, devicePixelRatio, prefers dark (0/1), reduced motion (0/1), touch (0/1)]. */
+/** [width, height, devicePixelRatio, prefers dark (0/1), reduced motion (0/1), touch (0/1), less transparency (0/1)]. */
 export function screenInfo() {
   return [
     window.innerWidth, window.innerHeight, window.devicePixelRatio,
     window.matchMedia('(prefers-color-scheme: dark)').matches ? 1 : 0,
     window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 0,
     window.matchMedia('(pointer: coarse)').matches ? 1 : 0,
+    window.matchMedia('(prefers-reduced-transparency: reduce)').matches ? 1 : 0,
   ];
 }
 

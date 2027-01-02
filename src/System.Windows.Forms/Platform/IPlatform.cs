@@ -152,6 +152,13 @@ public interface IPlatform : IDisposable
     bool PrefersReducedMotion => false;
 
     /// <summary>
+    ///  Whether the user asked the system for less transparency (Windows: transparency effects off; macOS and iOS: Reduce
+    ///  transparency; browsers: prefers-reduced-transparency). <see cref="Glass"/> is then solid. Defaults to
+    ///  <see langword="false"/>. Read about once a second while there is glass.
+    /// </summary>
+    bool PrefersReducedTransparency => false;
+
+    /// <summary>
     ///  Whether the main form of the application (<see cref="ApplicationContext.MainForm"/> of the running message
     ///  loop) is the surface the platform gives the application, not a window on it: a web page (the browser backend's
     ///  page mode, docs/WASM.md). WinForms-NT then gives that form no non-client area (no caption, borders, caption

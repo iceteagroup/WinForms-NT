@@ -850,6 +850,9 @@ public sealed unsafe class Win32Platform : IPlatform, IPlatformDragSource, IPlat
     /// </summary>
     public bool PrefersReducedMotion => Win32FrameTiming.ReducedMotion();
 
+    /// <summary>"Transparency effects" off in Settings (Accessibility, Visual effects).</summary>
+    public bool PrefersReducedTransparency => Win32Theme.ReducedTransparency();
+
     // ---------------------------------------------------------------------------------------------------------
     // Web views
     // ---------------------------------------------------------------------------------------------------------

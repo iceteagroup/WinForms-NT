@@ -279,6 +279,10 @@ rules, lists of animations, an Animator extender for the designer (show, hide, h
 and closing animations of the windows of each theme (Windows 11, macOS, GNOME, Material, iOS), frames paced by the
 display and the system's reduce motion setting; see [docs/ANIMATIONS.md](docs/ANIMATIONS.md).
 
+**Glass.** Glass.SetMaterial(toolStrip, GlassMaterial.Bar) makes a toolbar, a button or a panel of glass: it blurs and
+bends what is behind it, and turns light or dark with it. Glass in the iOS themes, a solid surface in the others; see
+[docs/GLASS.md](docs/GLASS.md).
+
 **Custom title bars.** form.WindowChrome = new WindowChrome { CaptionHeight = 40 } extends the client area over the
 caption and borders as WPF's WindowChrome: tabs, a search box or a toolbar in the title bar
 (WindowChrome.SetIsHitTestVisibleInChrome), the theme's caption buttons, border and rounded corners drawn over the

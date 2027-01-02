@@ -985,9 +985,9 @@ public abstract partial class ButtonBase : Control, ICommandBindingTargetProvide
         get
         {
             if (_adapter is null
-                || FlatStyle != _cachedAdapterType)
+                || NTAdapterStyle != _cachedAdapterType)
             {
-                switch (FlatStyle)
+                switch (NTAdapterStyle)
                 {
                     case FlatStyle.Standard:
                     case FlatStyle.System:
@@ -1004,7 +1004,7 @@ public abstract partial class ButtonBase : Control, ICommandBindingTargetProvide
                         break;
                 }
 
-                _cachedAdapterType = FlatStyle;
+                _cachedAdapterType = NTAdapterStyle;
             }
 
             return _adapter;

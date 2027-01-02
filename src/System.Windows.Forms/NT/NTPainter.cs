@@ -316,6 +316,11 @@ internal static partial class NTPainter
                     continue;
                 }
 
+                if (child.NTPane is { } pane)
+                {
+                    PaintGlass(child, pane, g, ChildOrigin(clientDevice, child, mirrored), clientVisible);
+                }
+
                 PaintTree(child, g, ChildOrigin(clientDevice, child, mirrored), clientVisible);
             }
         }
@@ -332,6 +337,22 @@ internal static partial class NTPainter
                 }
             }
         }
+    }
+
+    /// <summary>More than 0 while the tree is painted into a layer, which does not have the picture behind it.</summary>
+    [ThreadStatic]
+    private static int t_paintingLayer;
+
+    /// <summary>Draws the glass of a control (or the solid surface in its place) on what is painted so far; its shadow is around it.</summary>
+    private static void PaintGlass(Control child, NTGlassPane pane, Graphics g, Point origin, Rectangle clip)
+    {
+        if (child.Width <= 0 || child.Height <= 0 || !Rectangle.Inflate(new Rectangle(origin, child.Size), pane.Reach, pane.Reach).IntersectsWith(clip))
+        {
+            return;
+        }
+
+        SetState(g, clip, region: null, origin);
+        pane.Paint(g, new Rectangle(Point.Empty, child.Size), behind: t_paintingLayer == 0);
     }
 
     /// <summary>

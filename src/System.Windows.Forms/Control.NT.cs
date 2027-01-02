@@ -476,6 +476,43 @@ public partial class Control
     /// </summary>
     internal Animation.NTControlVisual? NTVisual { get; set; }
 
+    /// <summary>The settings of <see cref="Glass"/> for this control; null without.</summary>
+    internal NTGlassPane? NTGlass { get; set; }
+
+    /// <summary>The glass (or the solid surface in its place) the control has instead of a background; null without.</summary>
+    internal NTGlassPane? NTPane => NTGlass is { Material: not GlassMaterial.None } pane ? pane : null;
+
+    /// <summary>Whether the control has a background color of its own.</summary>
+    internal bool NTHasBackColor => !RawBackColor.IsEmpty;
+
+    /// <summary>Repaints the control with what its glass reaches (or reached) around it.</summary>
+    internal void NTInvalidateGlass(int reach)
+    {
+        if (reach > NTHaloReach && IsHandleCreated && Visible && NTTopLevel is { } window)
+        {
+            window.Invalidate(Rectangle.Inflate(new Rectangle(NTWindowOriginOnSurface, Size), reach, reach));
+        }
+
+        NTInvalidateInParent();
+    }
+
+    /// <summary>Glass became solid or the other way, or light or dark: the colors the control and its children inherit changed.</summary>
+    internal void NTNotifyGlassChanged()
+    {
+        if (Properties.GetValueOrDefault<Color>(s_foreColorProperty).IsEmpty)
+        {
+            OnForeColorChanged(EventArgs.Empty);
+        }
+
+        if (ChildControls is { } children)
+        {
+            for (int i = 0; i < children.Count; i++)
+            {
+                children[i].OnParentBackColorChanged(EventArgs.Empty);
+            }
+        }
+    }
+
     /// <summary>The animations and transitions of the control that run or hold values.</summary>
     internal List<Animation.NTAnimationPlayer>? NTAnimationPlayers { get; set; }
 
@@ -561,6 +598,7 @@ public partial class Control
             // A part with its own theme (Application.SetTheme(Control, ...)) is measured with it.
             using NTTheme.Scope scope = NTTheme.GetControlTheme(control) is { } theme ? NTTheme.Enter(theme) : default;
             control.NTOnMetricsChanged();
+            control.NTGlass?.Refresh();
             control.NTUpdateNonClient();
             if (control.ChildControls is { } children)
             {
@@ -990,10 +1028,12 @@ public partial class Control
         t_ntScrollingControl = this;
         t_ntContentBefore = contentBefore;
         bool moved;
+        List<Rectangle>? glass = null;
+        Rectangle area = Rectangle.Empty;
         try
         {
             moved = NTTopLevel is { } topLevel
-                && NTCanScrollPixels(out Rectangle area)
+                && NTCanScrollPixels(out area)
                 && topLevel.ScrollSurface(
                     area,
                     NTClientToSurface(contentBefore),
@@ -1019,12 +1059,25 @@ public partial class Control
         }
 
         // The pre-painted scroll margin of the control being dragged or flung: created, moved along or released.
-        NTScrollLayer.OnScrolled(this, moved);
+        // Not with glass on the content: a band of the layer does not have what is behind it.
+        NTScrollLayer.OnScrolled(this, moved && (glass = NTGlassPane.Over(this, area)) is null && !NTGlassPane.AnyIn(this));
 
         if (!moved)
         {
             Invalidate(true);
             return;
+        }
+
+        if (glass is not null)
+        {
+            // The glass over the area shows other content now; the pixels it had moved with the content.
+            foreach (Rectangle pane in glass)
+            {
+                foreach (Rectangle stale in (ReadOnlySpan<Rectangle>)[pane, new Rectangle(pane.X + dx, pane.Y + dy, pane.Width, pane.Height)])
+                {
+                    NTTopLevel?.Invalidate(Rectangle.Intersect(stale, area));
+                }
+            }
         }
 
         // What is drawn over the area without scrolling with it: overlay scroll indicators (of the control and of its
@@ -1108,8 +1161,10 @@ public partial class Control
                     break;
                 }
 
-                if (sibling.Visible && new Rectangle(sibling.NTWindowOriginOnSurface, sibling.Size).IntersectsWith(area))
+                if (sibling.Visible && new Rectangle(sibling.NTWindowOriginOnSurface, sibling.Size).IntersectsWith(area)
+                    && sibling.NTPane is not { IsActive: true })
                 {
+                    // (Glass is painted again after the move.)
                     return false;
                 }
             }
@@ -1459,7 +1514,7 @@ public partial class Control
     }
 
     /// <summary>How far the shadows of the control, or of the ones inside it, can reach past its bounds.</summary>
-    internal int NTHaloReach => NTHalo?.Reach ?? (ChildControls is { Count: > 0 } ? System.Windows.Forms.NTHalo.MaxReach : 0);
+    internal int NTHaloReach => Math.Max(NTPane?.Reach ?? 0, NTHalo?.Reach ?? (ChildControls is { Count: > 0 } ? System.Windows.Forms.NTHalo.MaxReach : 0));
 
     // Set by the control while it paints itself as a raised part.
     private NTHalo? _ntPaintedHalo;
@@ -1533,6 +1588,17 @@ public partial class Control
     internal void PaintBackground(PaintEventArgs e, Rectangle rectangle, Color backColor, Point scrollOffset = default)
     {
         ArgumentNullException.ThrowIfNull(e);
+        if (NTPane is not null)
+        {
+            // The glass is there already (NTPainter).
+            if (BackgroundImage is null)
+            {
+                return;
+            }
+
+            backColor = Color.Transparent;
+        }
+
         bool renderColorTransparent = RenderColorTransparent(backColor);
 
         // Transparent areas need no work: the parent painted below in the same surface.
@@ -1722,6 +1788,7 @@ public partial class Control
         try
         {
             // Paint the tree as if this control were at the top-left of targetBounds.
+            NTPane?.Paint(g, new Rectangle(targetBounds.Location, Size), behind: false);
             NTPainter.PaintTree(this, g, targetBounds.Location, clip, 1f);
         }
         finally
@@ -1812,6 +1879,12 @@ public partial class Control
 
                 if (IsHandleCreated)
                 {
+                    if (NTHaloReach > 0)
+                    {
+                        // With the shadow around the control: the parent only repaints its bounds.
+                        NTInvalidateInParent();
+                    }
+
                     DestroyHandle();
                 }
 

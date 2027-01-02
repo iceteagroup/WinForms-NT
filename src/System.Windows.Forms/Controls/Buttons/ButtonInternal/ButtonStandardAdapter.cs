@@ -43,8 +43,15 @@ internal class ButtonStandardAdapter : ButtonBaseAdapter
 
     internal override void PaintOver(PaintEventArgs e, CheckState state) => PaintUp(e, state);
 
-    private void PaintThemedButtonBackground(PaintEventArgs e, Rectangle bounds, bool up)
+    private void PaintThemedButtonBackground(PaintEventArgs e, Rectangle bounds, bool up, bool pressed, bool isChecked)
     {
+        if (Control.NTPane is { } pane)
+        {
+            // NT: the glass is there already; what the button is doing is drawn on it.
+            pane.PaintState(e.GraphicsInternal, bounds, Control.MouseIsOver && Control.Enabled, pressed, isChecked);
+            return;
+        }
+
         PushButtonState pbState = DetermineState(up);
 
         // First handle transparent case.
@@ -103,6 +110,8 @@ internal class ButtonStandardAdapter : ButtonBaseAdapter
 
     private void PaintWorker(PaintEventArgs e, bool up, CheckState state)
     {
+        bool pressed = !up;
+        NTGlassPane? pane = Control.NTPane;
         up = up && state == CheckState.Unchecked;
 
         ColorData colors = PaintRender(e.GraphicsInternal).Calculate();
@@ -118,9 +127,9 @@ internal class ButtonStandardAdapter : ButtonBaseAdapter
         }
 
         _ = Control as Button;
-        if (Application.RenderWithVisualStyles)
+        if (Application.RenderWithVisualStyles || pane is not null)
         {
-            PaintThemedButtonBackground(e, Control.ClientRectangle, up);
+            PaintThemedButtonBackground(e, Control.ClientRectangle, up, pressed, state != CheckState.Unchecked);
         }
         else
         {
@@ -160,7 +169,13 @@ internal class ButtonStandardAdapter : ButtonBaseAdapter
             layout.Focus.Inflate(1, 1);
         }
 
-        if (up & IsHighContrastHighlighted())
+        if (pane is not null)
+        {
+            // NT: black or white on glass, and a gray that shows on both.
+            colors.ButtonShadow = Color.FromArgb(142, 142, 147);
+            PaintField(e, layout, colors, Control.ForeColor, drawFocus: true);
+        }
+        else if (up & IsHighContrastHighlighted())
         {
             Color highlightTextColor = SystemColors.HighlightText;
             PaintField(e, layout, colors, highlightTextColor, drawFocus: false);
@@ -199,7 +214,7 @@ internal class ButtonStandardAdapter : ButtonBaseAdapter
             PaintField(e, layout, colors, textColor, drawFocus: true);
         }
 
-        if (!Application.RenderWithVisualStyles)
+        if (!Application.RenderWithVisualStyles && pane is null)
         {
             Rectangle r = Control.ClientRectangle;
             if (Control.IsDefault)

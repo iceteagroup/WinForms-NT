@@ -1258,7 +1258,7 @@ ios_parts = {
 }
 # iOS alerts center their title and message, with buttons of equal width (the GNOME dialog layout: Dialog.Style 4).
 ios_metrics = {"Window.Mac": 1, "Window.CornerRadius": 12, "ToolTip.Radius": 10, "Balloon.Radius": 13,
-               "Menu.CornerRadius": 13, "Dialog.Style": 4, "Dialog.CornerRadius": 14}
+               "Menu.CornerRadius": 13, "Dialog.Style": 4, "Dialog.CornerRadius": 14, "Glass": 1, "GlassCornerRadius": 23}
 
 il = ios_palette("light")
 check_keys(il)

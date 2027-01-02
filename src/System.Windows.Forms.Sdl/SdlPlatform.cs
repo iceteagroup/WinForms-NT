@@ -381,6 +381,14 @@ public sealed unsafe class SdlPlatform : IPlatform, IPlatformPrimarySelection, I
         }
     }
 
+    /// <summary>
+    ///  Less transparency, which SDL does not report: "Transparency effects" on Windows (Personalize,
+    ///  EnableTransparency), NSWorkspace's accessibilityDisplayShouldReduceTransparency on macOS.
+    /// </summary>
+    public bool PrefersReducedTransparency => OperatingSystem.IsWindows()
+        ? Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "EnableTransparency", 1) is 0
+        : SdlMotion.MacReducedTransparency();
+
     private IPlatformMediaPlayback? _media;
 
     /// <summary>
